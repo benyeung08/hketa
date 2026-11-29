@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  CN_ANDROID17_GLASS / NO_BLUR fallback — AOSP《窗口模糊處理》要求：
+  cross-window blur 被系統／國內 ROM 停用時，唔好留一個透明窗口直接透落
+  底層內容；提高 drawable alpha（呢個係實色 #FF...）保持字可讀。
+  幾何同其他變體完全一致：28dp 圓角 = 56dp 高度一半。
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#FF26262A" />
+    <corners android:radius="28dp" />
+    <stroke
+        android:width="1dp"
+        android:color="#33FFFFFF" />
+    <padding
+        android:bottom="4dp"
+        android:left="6dp"
+        android:right="6dp"
+        android:top="4dp" />
+</shape>
