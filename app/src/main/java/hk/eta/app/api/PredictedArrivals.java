@@ -41,9 +41,14 @@ public final class PredictedArrivals {
     public static EtaModels.EtaItem firstForRoute(List<EtaModels.EtaItem> etas,
                                                    String route) {
         if (etas == null || route == null) return null;
+        // AUDIT_FIX_E5: LRT 詳情頁 filter 可以係 "ALL"／空；
+        // 用 LrtFilter.matches() 放寬，具體路線號仍然精確比對，唔撈第條線。
+        // null 仍然係「無效輸入」返回 null，保持舊 harness 語義。
+        String filter = route;
         EtaModels.EtaItem best = null;
         for (EtaModels.EtaItem e : etas) {
-            if (e == null || !route.equals(e.getRoute())) continue;
+            if (e == null || !AuditFixes.LrtFilter.matches(filter, e.getRoute()))
+                continue;
             if (best == null || e.getEtaMillis() < best.getEtaMillis()) best = e;
         }
         return best;

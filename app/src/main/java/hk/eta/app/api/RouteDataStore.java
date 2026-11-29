@@ -292,16 +292,25 @@ public final class RouteDataStore {
                 tasks.add(new Callable<Boolean>() {
                     @Override
                     public Boolean call() {
-                        try {
-                            String body = HttpJson.getText(url);
-                            if (body == null || body.isEmpty()) {
-                                return Boolean.FALSE;
+                        // AUDIT_FIX_A2: calendar_dates.txt 實測 3 次中 1 次
+                        // 21s timeout；單檔失敗即刻重試一次，仍然如實報缺檔。
+                        for (int attempt = 1;
+                             attempt <= AuditFixes.MAX_GTFS_ATTEMPTS; attempt++) {
+                            try {
+                                String body = HttpJson.getText(url);
+                                if (body != null && !body.isEmpty()) {
+                                    writeAtomic(new File(gdir, name), body);
+                                    return Boolean.TRUE;
+                                }
+                            } catch (Exception ignored) {
+                                // 試下一次；兩次都失敗先返回 FALSE。
                             }
-                            writeAtomic(new File(gdir, name), body);
-                            return Boolean.TRUE;
-                        } catch (Exception e) {
-                            return Boolean.FALSE;
+                            if (!AuditFixes.GtfsDownload.retry(
+                                    attempt, AuditFixes.MAX_GTFS_ATTEMPTS)) {
+                                break;
+                            }
                         }
+                        return Boolean.FALSE;
                     }
                 });
             }
@@ -671,7 +680,11 @@ public final class RouteDataStore {
         try {
             // getFirst() retries every URL with both an app and a browser UA,
             // and rejects the HTML WAF pages that caused the HTTP 403 report.
-            body = d.json ? HttpJson.getFirst(d.urls) : HttpJson.getFirstText(d.urls);
+            // AUDIT_FIX_A1: CTB 目錄用 8s 快速 failover，其餘來源維持 15s。
+            boolean fast = CTB_ROUTES.equals(d.file);
+            body = fast
+                    ? HttpJson.getFirstFast(d.urls)
+                    : (d.json ? HttpJson.getFirst(d.urls) : HttpJson.getFirstText(d.urls));
         } catch (Exception first) {
             error = first.getMessage() == null ? "連線失敗" : first.getMessage();
         }

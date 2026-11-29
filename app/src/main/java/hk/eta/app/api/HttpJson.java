@@ -80,6 +80,15 @@ public final class HttpJson {
     }
 
     /**
+     * AUDIT_FIX_A1: CTB 目錄端點實測間歇 timeout（無斜線 4/4 timeout、
+     * 有斜線 3/4 200）。用 8s 而唔係 15s，令 3 個 URL × 2 UA 嘅最壞情況
+     * 由 90s 降到 48s，快速 failover 到下一個變體。
+     */
+    public static String getFirstFast(String... urls) throws IOException {
+        return first(urls, false, AuditFixes.CTB_FAST_TIMEOUT_MS);
+    }
+
+    /**
      * One official single-stop lookup. Short timeout so a route with many
      * stops never blocks the UI for long when the operator is unreachable.
      */

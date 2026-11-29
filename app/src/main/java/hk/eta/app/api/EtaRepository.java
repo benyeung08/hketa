@@ -63,12 +63,17 @@ public final class EtaRepository {
     private static final Map<String, Map<String, String>> NAME_CACHE = new ConcurrentHashMap<>();
     private static final Map<String, String> NLB_ROUTE_IDS = new ConcurrentHashMap<>();
     private static final Map<String, String> GMB_ROUTE_CODES = new ConcurrentHashMap<>();
+    /** AUDIT_FIX_E2: 一個 MTR Bus POST 已含成套路線所有站 ETA。 */
+    private static final Map<String, JSONObject> MTR_BUS_CACHE = new ConcurrentHashMap<>();
+    private static final Map<String, Long> MTR_BUS_CACHE_AT = new ConcurrentHashMap<>();
 
     /** Called by RouteDataStore after a catalogue update / clear. */
     public static void clearCaches() {
         NAME_CACHE.clear();
         NLB_ROUTE_IDS.clear();
         GMB_ROUTE_CODES.clear();
+        MTR_BUS_CACHE.clear();
+        MTR_BUS_CACHE_AT.clear();
     }
 
     /** Local snapshot first, live official API as fallback (with 403 retry). */
@@ -119,6 +124,17 @@ public final class EtaRepository {
     }
 
     public List<EtaItem> etaFor(StopOption stop) throws Exception {
+        return etaFor(stop, true);
+    }
+
+    /**
+     * AUDIT_FIX_E4: includePartner=false 畀「第二站起預計到站」用。
+     * predictions 只需要該站該路線最早一班；partner 用同一個 stopId 打
+     * 第間公司命名空間實測只返空 data[]（KMB 16 位 hash vs CTB 6 位數字），
+     * 18 站 = 18 次注定空嘅請求。主頁卡片／上車站三班次仍用 true，
+     * 聯營逐班「該班次：城巴／九巴」完全唔受影響。
+     */
+    public List<EtaItem> etaFor(StopOption stop, boolean includePartner) throws Exception {
         // JOINT_KMB_CTB: primary operator first, then a best-effort partner
         // lookup for jointly-operated routes so each arrival can be labelled
         // 城巴 / 九巴. A failed partner lookup never hides the primary ETA.
@@ -152,7 +168,7 @@ public final class EtaRepository {
                     primary = Collections.emptyList();
             }
         }
-        return JointRoutes.augment(primary, stop, this);
+        return includePartner ? JointRoutes.augment(primary, stop, this) : primary;
     }
 
     /** All-route ETA for one nearby stop (no route number required). */
@@ -932,8 +948,21 @@ public final class EtaRepository {
     // ============================================================ MTR Bus
 
     private JSONObject postSchedule(String route) throws Exception {
+        // AUDIT_FIX_E2: loadStopPredictions() 對最多 18 個站逐個呼叫
+        // mtrBusEta() -> postSchedule()。無 cache 會重複 18 次相同 POST 同
+        // 18 次解析同一份 payload。10s TTL 內共用一份，之後自動失效。
+        long now = System.currentTimeMillis();
+        JSONObject hit = MTR_BUS_CACHE.get(route);
+        Long at = MTR_BUS_CACHE_AT.get(route);
+        if (hit != null && at != null
+                && AuditFixes.MtrBusCache.fresh(at, now, AuditFixes.MTR_BUS_TTL_MS)) {
+            return hit;
+        }
         String body = "{\"language\":\"zh\",\"routeName\":\"" + jsonEscape(route) + "\"}";
-        return HttpJson.postJson(MTR_BASE + "/bus/getSchedule", body);
+        JSONObject root = HttpJson.postJson(MTR_BASE + "/bus/getSchedule", body);
+        MTR_BUS_CACHE.put(route, root);
+        MTR_BUS_CACHE_AT.put(route, now);
+        return root;
     }
 
     private List<StopOption> mtrBusStops(String route) throws Exception {
