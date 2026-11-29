@@ -85,6 +85,8 @@ class RouteDetailActivity : AppCompatActivity() {
     private var autoSelected = false
     /** SECOND_STOP_PREDICTIONS：同一組站序／上車站／方向只查一次官方 ETA。 */
     private var predictKey = ""
+    /** AUDIT_FIX_E1: 轉方向後強制重新揀上車站，舊 selectedId 唔再殘留。 */
+    private var renderBound = ""
     private var emptyNotified = false
     private var circular = false
     private var auditText = ""
@@ -387,6 +389,15 @@ class RouteDetailActivity : AppCompatActivity() {
     }
 
     private fun render(state: UiState) {
+        // AUDIT_FIX_E1: 撳 ⇅ 改 activeBound 後，舊 selectedId 可能唔喺新
+        // visible，而 autoSelected 已 true 唔會重設 -> ViewModel 會見到 -1。
+        // 呢度重置，令下面 auto-select 重新揀新方向第一站，predictKey 亦強制重算。
+        if (state.activeBound != renderBound) {
+            renderBound = state.activeBound
+            autoSelected = false
+            selectedId = ""
+            predictKey = ""
+        }
         // DIRECTION_TITLE_SYNC: 撳 ⇅ 之後紅頂標題要跟住方向轉。
         syncDirectionTitle(state)
         // LOCAL_SERVICE_HOURS: 日曆 dialog 改讀本機路線資料；只有通知 dialog

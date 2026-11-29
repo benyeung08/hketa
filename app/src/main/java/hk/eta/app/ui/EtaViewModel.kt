@@ -14,6 +14,7 @@ import hk.eta.app.api.CircularRoutes
 import hk.eta.app.api.EtaRepository
 import hk.eta.app.api.JointRoutes
 import hk.eta.app.api.PredictedArrivals
+import hk.eta.app.api.AuditFixes
 import hk.eta.app.api.RouteSearch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -495,7 +496,15 @@ class EtaViewModel(app: Application) : AndroidViewModel(app) {
         selectedId: String,
         route: String
     ) {
-        val selectedIndex = visible.indexOfFirst { it.stopId == selectedId }
+        // AUDIT_FIX_E1: 轉方向後舊 selectedId 可能唔喺新 visible，
+        // indexOfFirst 會變 -1；-1 會令 targets() 由第 0 站開始，
+        // 「第二站起」錯成「第一站起」連上車站都重複查。
+        val found = visible.indexOfFirst { it.stopId == selectedId }
+        if (AuditFixes.SelectedIndex.shouldSkip(found)) {
+            patch { copy(stopPredictions = emptyMap()) }
+            return
+        }
+        val selectedIndex = AuditFixes.SelectedIndex.guard(found)
         val indices = PredictedArrivals.targets(
             visible.size, selectedIndex, PredictedArrivals.MAX_STOPS
         )
@@ -505,14 +514,17 @@ class EtaViewModel(app: Application) : AndroidViewModel(app) {
         }
         viewModelScope.launch {
             val out = LinkedHashMap<String, Pair<String, String>>()
-            val now = System.currentTimeMillis()
             for (batch in indices.toList().chunked(12)) {
                 val results = batch.map { i ->
                     async(Dispatchers.IO) {
                         val s = visible[i]
                         try {
-                            s to repo.etaFor(s)
+                            // AUDIT_FIX_E4: predictions 唔打注定空嘅 partner。
+                            s to repo.etaFor(s, AuditFixes.PartnerLookup.needed("predictions"))
                         } catch (e: Exception) {
+                            // AUDIT_FIX_E3: CancellationException 要 propagate，
+                            // 否則 Activity destroy 後協程照跑完 delay + patch。
+                            if (e is kotlinx.coroutines.CancellationException) throw e
                             s to emptyList<EtaItem>()
                         }
                     }
@@ -520,8 +532,10 @@ class EtaViewModel(app: Application) : AndroidViewModel(app) {
                 for ((s, etas) in results) {
                     val first = PredictedArrivals.firstForRoute(etas, route)
                     if (first != null) {
+                        // AUDIT_FIX_E6: 用即時時間，唔用協程開始時嘅固定 now，
+                        // 避免跨分鐘邊界「×× 分鐘」差 1。
                         out[s.stopId] = PredictedArrivals.minutesLabel(
-                            first.etaMillis, now
+                            first.etaMillis, System.currentTimeMillis()
                         ) to PredictedArrivals.clockLabel(first.etaMillis)
                     }
                 }
