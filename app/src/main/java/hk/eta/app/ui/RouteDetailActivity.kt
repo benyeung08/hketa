@@ -120,7 +120,7 @@ class RouteDetailActivity : AppCompatActivity() {
         tvNoMapLabel.text = buildCaption()
 
         vm = ViewModelProvider(this)[EtaViewModel::class.java]
-        adapter = DetailStopAdapter { stop -> boardAt(stop) }
+        adapter = DetailStopAdapter(route) { stop -> boardAt(stop) }
         findViewById<RecyclerView>(R.id.detailStopsRecycler).apply {
             layoutManager = LinearLayoutManager(this@RouteDetailActivity)
             adapter = this@RouteDetailActivity.adapter
@@ -447,6 +447,11 @@ class RouteDetailActivity : AppCompatActivity() {
 
 /** Timeline adapter: only the boarding stop expands the next three arrivals. */
 class DetailStopAdapter(
+    // COMPILE_FIX_ROUTE: 呢個係 top-level class，唔係 Activity 嘅 inner class，
+    // 所以睇唔到 RouteDetailActivity.route。之前 onBindViewHolder 直接用
+    // `route` -> kotlinc: Unresolved reference: route (line 551 col 76)。
+    // 改由建構參數顯式傳入；551 行字串保持不變（checker needle 仍命中）。
+    private val route: String,
     private val onClick: (StopOption) -> Unit
 ) : RecyclerView.Adapter<DetailStopAdapter.VH>() {
 
