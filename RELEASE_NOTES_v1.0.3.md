@@ -1,11 +1,11 @@
 # HK ETA v1.0.3 · 香港實時到站 / Hong Kong real-time ETA
 
 > **收錄範圍：2026-11-25 至最新（2026-11-27）**｜**Scope: 2026-11-25 through the latest (2026-11-27)**。
-> 本版收錄 `v1.0.2` 之後嘅**全部後續改動**：開 App 更新一次、香港出行易式分類、代碼優化、顯示所有路線、液態玻璃加入液態、中國版 Android OS 17 進階材質、單一服務商只顯示一間、循環線頂欄兩顆動作、三個圖標語義，同埋服務時間及班次改由政府公開資料（運輸署 GTFS）獲取；再加 **⑪ 取消「僅在 Wi-Fi 下自動更新」限制**、**⑫ 取消「必須啟用手機網絡」網絡預檢、補齊 `INTERNET`／`ACCESS_NETWORK_STATE` 兩個網絡權限**，同 **⑬ 第二站起顯示沿途各站嘅官方預計到站時間（兩層「×× 分鐘／××:××」）**。
-> This release covers **every follow-up change** after `v1.0.2`: refresh route data once on app launch, HKeMobility-style search categories, code optimisation, all-routes display, the liquid layer on the glass bar, China-ROM Android OS 17 advanced material, single-operator routes showing exactly one operator, circular routes showing two header actions, the three header-icon meanings, and service hours & trips now coming from government open data (Transport Department GTFS), plus **⑪ the Wi-Fi-only restriction removed**, **⑫ the "mobile network must be enabled" pre-check removed, with both `INTERNET` / `ACCESS_NETWORK_STATE` permissions declared**, and **⑬ official predicted arrival times for every stop from the second stop onwards (two layers: "×× min / ××:××")**.
+> 本版收錄 `v1.0.2` 之後嘅**全部後續改動**：開 App 更新一次、香港出行易式分類、代碼優化、顯示所有路線、液態玻璃加入液態、中國版 Android OS 17 進階材質、單一服務商只顯示一間、循環線頂欄兩顆動作、三個圖標語義，同埋服務時間及班次改由政府公開資料（運輸署 GTFS）獲取；再加 **⑪ 取消「僅在 Wi-Fi 下自動更新」限制**、**⑫ 取消「必須啟用手機網絡」網絡預檢、補齊 `INTERNET`／`ACCESS_NETWORK_STATE` 兩個網絡權限**，、**⑬ 第二站起顯示沿途各站嘅官方預計到站時間（兩層「×× 分鐘／××:××」）**，同 **⑭ 審計後 P1/P2 修復（轉方向上車站重置、MTRB POST 快取、聯營 partner 減量、CTB 8s failover、GTFS retry、LRT ALL）**。
+> This release covers **every follow-up change** after `v1.0.2`: refresh route data once on app launch, HKeMobility-style search categories, code optimisation, all-routes display, the liquid layer on the glass bar, China-ROM Android OS 17 advanced material, single-operator routes showing exactly one operator, circular routes showing two header actions, the three header-icon meanings, and service hours & trips now coming from government open data (Transport Department GTFS), plus **⑪ the Wi-Fi-only restriction removed**, **⑫ the "mobile network must be enabled" pre-check removed, with both `INTERNET` / `ACCESS_NETWORK_STATE` permissions declared**, , and **⑭ post-audit P1/P2 fixes (boarding-stop reset on direction switch, MTR Bus POST cache, fewer joint-partner calls, CTB 8s failover, GTFS retry, LRT ALL filter)**.
 
-> **版本分界／Version boundary**：`RELEASE_NOTES_v1.0.0.md` 截至 2026-11-19；`RELEASE_NOTES_v1.0.1.md` 由 2026-11-20 起整理資料層、班次邏輯同發布鏈；`RELEASE_NOTES_v1.0.2.md` 收錄 2026-11-24 嘅搜尋介面、定位、卡片、導航、本地資料同 Kotlin 編譯修正；**`v1.0.3` 收錄 11-25 起至最新嘅**十三組**後續改動**。`v1.0.2` 說明已移除相應 highlight，舊檔保留作歷史、唔郁已簽名 APK／tag。
-> `RELEASE_NOTES_v1.0.0.md` covers through 2026-11-19; `RELEASE_NOTES_v1.0.1.md` starts at 2026-11-20 with the data-layer, trip-logic and release-pipeline work; `RELEASE_NOTES_v1.0.2.md` covers 2026-11-24 (search UI, location, cards, navigation, local data and the Kotlin compile fix); **`v1.0.3` covers **thirteen** follow-up change groups from 11-25 through the latest**. The matching bullets were removed from the `v1.0.2` notes; older files are kept as history and no signed APK or tag is touched.
+> **版本分界／Version boundary**：`RELEASE_NOTES_v1.0.0.md` 截至 2026-11-19；`RELEASE_NOTES_v1.0.1.md` 由 2026-11-20 起整理資料層、班次邏輯同發布鏈；`RELEASE_NOTES_v1.0.2.md` 收錄 2026-11-24 嘅搜尋介面、定位、卡片、導航、本地資料同 Kotlin 編譯修正；**`v1.0.3` 收錄 11-25 起至最新嘅**十四組**後續改動**。`v1.0.2` 說明已移除相應 highlight，舊檔保留作歷史、唔郁已簽名 APK／tag。
+> `RELEASE_NOTES_v1.0.0.md` covers through 2026-11-19; `RELEASE_NOTES_v1.0.1.md` starts at 2026-11-20 with the data-layer, trip-logic and release-pipeline work; `RELEASE_NOTES_v1.0.2.md` covers 2026-11-24 (search UI, location, cards, navigation, local data and the Kotlin compile fix); **`v1.0.3` covers **fourteen** follow-up change groups from 11-25 through the latest**. The matching bullets were removed from the `v1.0.2` notes; older files are kept as history and no signed APK or tag is touched.
 
 > 本檔係**純文字中英雙語 Release 說明**，可直接貼入 GitHub Release 描述框；`RELEASE_NOTES_${TAG}.md` 會由 `v1.0.3` tag build 自動選用做該版本 Release 內文。
 > This is a **plain-text bilingual Release note** you can paste straight into the GitHub Release description; `RELEASE_NOTES_${TAG}.md` is selected automatically by the `v1.0.3` tag build as that version's Release body.
@@ -130,11 +130,11 @@
 
 ### ✅ 驗證與資料來源
 
-- `preflight` **142 個必要檔案**齊全；`static checks` **436 條全綠**（含 `LAUNCH_CATALOGUE_REFRESH` 8 條、`HKE_MOBILITY_CATEGORIES` 8 條、`ALL_ROUTES` 3 條、`NAV_LIQUID`、`CN_ADVANCED_MATERIAL`、`SINGLE_OPERATOR_DISPLAY`、`CIRCULAR_TWO_ACTIONS`、`DETAIL_THREE_ICONS` 、`LOCAL_SERVICE_HOURS` 與 `GOV_SERVICE_HOURS` 斷言）
+- `preflight` **143 個必要檔案**齊全；`static checks` **442 條全綠**（含 `LAUNCH_CATALOGUE_REFRESH` 8 條、`HKE_MOBILITY_CATEGORIES` 8 條、`ALL_ROUTES` 3 條、`NAV_LIQUID`、`CN_ADVANCED_MATERIAL`、`SINGLE_OPERATOR_DISPLAY`、`CIRCULAR_TWO_ACTIONS`、`DETAIL_THREE_ICONS` 、`LOCAL_SERVICE_HOURS` 與 `GOV_SERVICE_HOURS` 斷言）
 - 決策等價模擬：`claimOnce()` 一次冷啟動一次、8 組分類所屬、`NavLiquid` 6 情境、`NavGlassMaterial` **11 情境**＋無障礙優先 3×2、`springScale` 端點同 overshoot 全過
 - 14 個 `.java` 以 ECJ 17 實編譯 `exit 0`（68 class）；**7 個 Java harness（Circular 39→47、LocalServiceHours 23、GovServiceHours **36→66**、Joint 52）＋ 38 項 published-release backfill 全過**；`RouteSearchHarness` 預載 **53 列**含 `LRT 505`／`GMB 20M`／`CTB 2`／`MTR AEL`／`MTRB 506`，`search("1")` 仍係原本 4 列
 - Kotlin 符號對照 15 個關鍵檔／78 個 receiver／0 未定義；8 Python／13 Java／59 XML·YAML／30 bash／29 Kotlin 語法、括號、`R.*` 資源 0 缺失；色盤 10 個 `search_*` 值 + `values-night` 零覆寫
-- inline preflight **194 情境** drift 全部 0 秒精確命中（All **194** inline-preflight drift scenarios detected in 0 seconds）；`scripts/preflight.py` 另有 **191 情境**；README 中英 23 章 125 條對稱；**6 份** Release 說明中英對稱（**6** bilingual Release-note files symmetric）；舊 repo 用合併包覆蓋 → 全專案 hash 0 差異
+- inline preflight **197 情境** drift 全部 0 秒精確命中（All **197** inline-preflight drift scenarios detected in 0 seconds）；`scripts/preflight.py` 另有 **194 情境**；README 中英 23 章 125 條對稱；**6 份** Release 說明中英對稱（**6** bilingual Release-note files symmetric）；舊 repo 用合併包覆蓋 → 全專案 hash 0 差異
 - 路線／站名／座標來自香港政府官方開放數據（DATA.GOV.HK、data.etabus.gov.hk、rt.data.gov.hk、data.etagmb.gov.hk）；實時到站時間向官方 API 即時查詢
 
 **⑩ 九巴路線不顯示龍運、龍運路線不顯示九巴（KMB_LWB_SPLIT）**
@@ -160,6 +160,12 @@
 - **🕑 兩層排版**：圖一上車站（第 1 站）照舊展開官方三班次；圖二原本得返時間軸紅線、右邊全空白，而家由**第二站起**每站補上「預計到站」兩層 —— **第一層「×× 分鐘」**（藍色大字）、**第二層「××:××」**（HKT 時鐘）；左邊時間軸舊「落車／—」placeholder 收起，唔再同右邊重複（`predictContainer`／`tvPredictMin`／`tvPredictClock`）
 - **📡 數字係官方即時 ETA，唔係推算**：新增純 Java `PredictedArrivals.java`（零 Android／可離線測）揀選中站之後最多 18 個站，`EtaViewModel.loadStopPredictions()` 每批 12 個 `async` + 120ms 讓路逐站查 `repo.etaFor()`，只認同路線最早一班；官方冇回報就如實顯示「暫無預計到站（官方未回報）」，**唔按站距估、唔編時間表、唔捏造數字**
 - **🧠 唔撞 429、唔跟 30 秒 loop 重查**：`predictKey`（站序＋上車站＋路線＋方向）去重，`state.stopPredictions` patch 後唔會再打 API；只喺入頁／轉方向／改上車站／下拉時更新；`detail_footer_honest` 分清「沿途站預計到站時間」（有官方 ETA）同「車資／預計落車時間」（仍然「—」）
+
+**⑭ 審計後 P1/P2 修復（AUDIT_FIX）**
+
+- **🔁 E1 撳 ⇅ 之後唔再「第一站起」**：`indexOfFirst` 轉方向後會變 `-1`，舊碼令 `targets()` 由第 0 站開始、連上車站都重複查；而家 `AuditFixes.java` 嘅 `AuditFixes.SelectedIndex.shouldSkip(-1)` 即時清空返回，詳情頁 `renderBound` 變時重設 `autoSelected`／`selectedId`／`predictKey`，重新揀新方向第一站
+- **📦 E2 MTRB 由 18 次 POST 變 1 次**：`postSchedule(route)` 一個 POST 已含成套路線所有站 ETA，加 **10s TTL** `MTR_BUS_CACHE`（`clearCaches()` 一齊清）；E4 再令 predictions 用 `etaFor(stop, false)` 關閉注定空嘅聯營 partner 查詢，主頁卡片／上車站三班次嘅 `augment` 完全保留
+- **⚡ A1／A2／E3／E5／E6**：CTB 目錄改 `HttpJson.getFirstFast()` **8s** 快速 failover（最壞 90s→48s）；GTFS 單檔失敗 `GtfsDownload.retry` 一次（`calendar_dates.txt` 實測 3 次中 1 次 21s timeout）；`CancellationException` rethrow 唔再吞 cancel；LRT `filter=ALL` 經 `LrtFilter.matches()` 認官方 `route_no`；「×× 分鐘」改用即時 `System.currentTimeMillis()` 唔再差 1
 
 ### ⚠️ 已知限制
 
@@ -294,7 +300,7 @@
 
 ### ✅ Verification and data sources
 
-- `preflight`: **142 required files** present; **436 static checks** green (including 8 `LAUNCH_CATALOGUE_REFRESH`, 8 `HKE_MOBILITY_CATEGORIES`, 3 `ALL_ROUTES`, plus the `NAV_LIQUID`, `CN_ADVANCED_MATERIAL`, `SINGLE_OPERATOR_DISPLAY`, `CIRCULAR_TWO_ACTIONS`, `DETAIL_THREE_ICONS` `LOCAL_SERVICE_HOURS` and `GOV_SERVICE_HOURS` assertions)
+- `preflight`: **143 required files** present; **442 static checks** green (including 8 `LAUNCH_CATALOGUE_REFRESH`, 8 `HKE_MOBILITY_CATEGORIES`, 3 `ALL_ROUTES`, plus the `NAV_LIQUID`, `CN_ADVANCED_MATERIAL`, `SINGLE_OPERATOR_DISPLAY`, `CIRCULAR_TWO_ACTIONS`, `DETAIL_THREE_ICONS` `LOCAL_SERVICE_HOURS` and `GOV_SERVICE_HOURS` assertions)
 - Decision-equivalence simulations: `claimOnce()` once per cold start, 8 category-membership cases, 6 `NavLiquid` scenarios, **11** `NavGlassMaterial` scenarios + 3×2 accessibility-priority cases, and `springScale` endpoints / overshoot all pass
 - 14 `.java` files compiled with ECJ 17, `exit 0` (68 classes); **7 Java harnesses (Circular 39→47, LocalServiceHours 23, GovServiceHours **36→66**, Joint 52) + 38 published-Release backfill checks pass**; `RouteSearchHarness` preloads **53 rows** including `LRT 505` / `GMB 20M` / `CTB 2` / `MTR AEL` / `MTRB 506`, while `search("1")` still returns the original 4 rows
 - Kotlin symbol cross-check across 15 key files / 78 receivers / 0 undefined; 8 Python / 13 Java / 59 XML·YAML / 30 bash / 29 Kotlin syntax, brackets and `R.*` resources: 0 missing; 10 `search_*` colours with zero `values-night` overrides
@@ -325,6 +331,12 @@
 - **📡 Official live ETA, NOT a guessed timetable**: pure-Java `PredictedArrivals.java` (zero Android imports, offline-testable) selects up to 18 stops after the boarding stop; `EtaViewModel.loadStopPredictions()` queries `repo.etaFor()` in batches of 12 `async` calls with a 120 ms pause, keeping only the earliest SAME-route arrival. If the official feed reports nothing, the row honestly shows "no predicted arrival (not reported)" — **no distance-based estimation, no invented timetable, no fabricated numbers**
 - **🧠 No 429 storm, no 30-second re-query**: `predictKey` (stop ids + boarding stop + route + direction) de-duplicates, so patching `state.stopPredictions` never re-issues requests; it refreshes only on entry / direction switch / boarding-stop change / pull-to-refresh. `detail_footer_honest` now separates "per-stop predicted arrival" (real official ETA) from "fare / predicted alighting time" (still "—")
 
+**⑭ Post-audit P1/P2 fixes (AUDIT_FIX)**
+
+- **🔁 E1 direction switch no longer starts from stop 1**: `indexOfFirst` became `-1` after a direction change, so `targets()` began at index 0 and even re-queried the boarding stop. `AuditFixes.java` / `AuditFixes.SelectedIndex.shouldSkip(-1)` now clears and returns; the detail page resets `autoSelected` / `selectedId` / `predictKey` whenever `renderBound` changes and re-selects the first stop of the new bound
+- **📦 E2 MTR Bus: 18 POSTs → 1**: one `postSchedule(route)` POST already carries ETA for every stop of the route; a **10 s TTL** `MTR_BUS_CACHE` is added (also cleared by `clearCaches()`). E4 additionally makes predictions call `etaFor(stop, false)`, skipping the partner lookup that can only return an empty `data[]`; `augment` for home cards and the three boarding-stop arrivals is fully preserved
+- **⚡ A1 / A2 / E3 / E5 / E6**: CTB catalogue uses `HttpJson.getFirstFast()` with an **8 s** timeout (worst case 90 s → 48 s); each GTFS file retries once via `GtfsDownload.retry` (`calendar_dates.txt` timed out once in three live probes); `CancellationException` is rethrown instead of swallowed; LRT `filter=ALL` now matches official `route_no` via `LrtFilter.matches()`; "×× min" uses live `System.currentTimeMillis()` instead of a stale coroutine-start timestamp
+
 ### ⚠️ Known limitations
 
 - **Kotlin was not actually compiled here**: no `kotlinc` / Android SDK / Gradle / repo access; Kotlin received symbol and static checks only, Java was really compiled with ECJ, and **no compiled APK was delivered and no push was made** — real-device behaviour depends on the next CI run and the device
@@ -341,4 +353,4 @@
 ---
 
 > 📌 **改說明唔等於改 APK／Editing notes never touches the APK / tag**：改 Release 描述唔使重跑 CI，亦唔會改動已簽名嘅 APK；實際功能由對應 tag 嘅 source 構建。Editing a Release body needs no CI re-run and changes no signed APK; the actual features come from that tag's own source build.
-> 📌 `v1.0.2` 之後嘅全部十三組後續改動現行描述以本檔為準；`RELEASE_NOTES_v1.0.2.md` 已移除相應 highlight。All thirteen follow-up change groups after `v1.0.2` are described here; the matching bullets were removed from `RELEASE_NOTES_v1.0.2.md`.
+> 📌 `v1.0.2` 之後嘅全部十四組後續改動現行描述以本檔為準；`RELEASE_NOTES_v1.0.2.md` 已移除相應 highlight。All fourteen follow-up change groups after `v1.0.2` are described here; the matching bullets were removed from `RELEASE_NOTES_v1.0.2.md`.
