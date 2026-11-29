@@ -6,7 +6,6 @@
          Wi-Fi 或流動數據去擋低任何功能；請求成敗交畀實際連線如實回報。 -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- In-app APK update: user-initiated install via the system installer. -->
