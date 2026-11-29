@@ -1,14 +1,12 @@
 package hk.eta.app.ui
 
 import android.content.Context
-import hk.eta.app.api.RouteDataStore
 
 /** SharedPreferences for the "線路資料更新" section in Settings. */
 object RouteDataPrefs {
 
     private const val PREF = "hketa_settings"
     private const val KEY_INTERVAL_DAYS = "route_update_interval_days"
-    private const val KEY_WIFI_ONLY = "route_update_wifi_only"
     private const val KEY_LAST_CHECK = "route_update_last_check"
 
     /** 0 = manual only, 1 / 3 / 7 = days between automatic checks. */
@@ -27,13 +25,6 @@ object RouteDataPrefs {
     fun intervalIndex(context: Context): Int =
         INTERVAL_DAYS.indexOf(intervalDays(context)).coerceAtLeast(0)
 
-    fun wifiOnly(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_WIFI_ONLY, true)
-
-    fun setWifiOnly(context: Context, enabled: Boolean) {
-        prefs(context).edit().putBoolean(KEY_WIFI_ONLY, enabled).apply()
-    }
-
     fun lastCheck(context: Context): Long =
         prefs(context).getLong(KEY_LAST_CHECK, 0L)
 
@@ -46,7 +37,4 @@ object RouteDataPrefs {
         if (days <= 0) return false
         return System.currentTimeMillis() - lastCheck(context) >= days * 24L * 60L * 60L * 1000L
     }
-
-    fun updateAllowed(context: Context): Boolean =
-        !wifiOnly(context) || RouteDataStore.onWifi()
 }
