@@ -52,6 +52,8 @@ REQUIRED = [
     "RELEASE_NOTES_v1.0.3.md",
     # SECOND_STOP_PREDICTIONS
     "app/src/main/java/hk/eta/app/api/PredictedArrivals.java",
+    # AUDIT_FIX
+    "app/src/main/java/hk/eta/app/api/AuditFixes.java",
     # Resources
     "app/src/main/res/xml/file_paths.xml",
     "app/src/main/res/values/strings.xml",
@@ -1025,6 +1027,19 @@ def main() -> int:
          'private var predictKey = ""',
          'RouteDetailActivity.kt 仍係舊版（缺 predictKey 去重／兩層 bind）',
          '由完整 zip 覆蓋 app/src/main/java/hk/eta/app/ui/RouteDetailActivity.kt'),
+        # AUDIT_FIX
+        ('app/src/main/java/hk/eta/app/api/AuditFixes.java',
+         'MAX_GTFS_ATTEMPTS = 2',
+         'AuditFixes.java 唔見咗或仍係舊版（審計修復決策層失效）',
+         '由完整 zip 覆蓋 app/src/main/java/hk/eta/app/api/AuditFixes.java'),
+        ('app/src/main/java/hk/eta/app/api/EtaRepository.java',
+         'MTR_BUS_CACHE.put(route, root)',
+         'EtaRepository.java 仍係舊版（MTRB 18 次重複 POST 未修）',
+         '由完整 zip 覆蓋 app/src/main/java/hk/eta/app/api/EtaRepository.java'),
+        ('app/src/main/java/hk/eta/app/ui/EtaViewModel.kt',
+         'AuditFixes.SelectedIndex.shouldSkip(found)',
+         'EtaViewModel.kt 仍係舊版（轉方向 -1 邊界未修）',
+         '由完整 zip 覆蓋 app/src/main/java/hk/eta/app/ui/EtaViewModel.kt'),
         ('RELEASE_NOTES_v1.0.2.md', '收錄範圍：2026-11-24（今日）',
          'RELEASE_NOTES_v1.0.2.md 唔見咗或仍係舊版（今日說明未建立）',
          '由完整 zip 覆蓋 RELEASE_NOTES_v1.0.2.md'),

@@ -1922,7 +1922,7 @@ check("RELEASE_NOTES_v1.0.3.md exists, is BILINGUAL and fully symmetric",
       and len(re.findall(r"^- ", _v103_zh, re.M)) >= 30
       and len(re.findall(r"^- ", _v103_zh, re.M))
           == len(re.findall(r"^- ", _v103_en, re.M)))
-check("RELEASE_NOTES_v1.0.3.md covers ALL THIRTEEN v1.0.2 follow-up change groups",
+check("RELEASE_NOTES_v1.0.3.md covers ALL FOURTEEN v1.0.2 follow-up change groups",
       all(s in _v103_text for s in (
           "開 App 就更新線路資料一次", "還原香港出行易式分類",
           "refresh route data once on app launch",
@@ -1999,7 +1999,7 @@ check("RELEASE_NOTES_v1.0.3.md covers ALL THIRTEEN v1.0.2 follow-up change group
           "switches the red header", "1 往 竹園邨",
           # API_AUDIT
           "API_AUDIT", "route/CTB/", "service_type", "stop-eta",
-          "sha256", "194 情境", "436 static checks",
+          "sha256", "197 情境", "442 static checks",
           # ⑪ 取消「僅在 Wi-Fi 下自動更新」
           "NO_WIFI_LIMIT", "取消「僅在 Wi-Fi 下自動更新」限制",
           "Wi-Fi-only restriction removed", "任何網絡都自動更新",
@@ -2014,7 +2014,12 @@ check("RELEASE_NOTES_v1.0.3.md covers ALL THIRTEEN v1.0.2 follow-up change group
           "SECOND_STOP_PREDICTIONS", "第二站起顯示沿途各站",
           "Predicted arrival times for every stop", "PredictedArrivals.java",
           "loadStopPredictions(", "predictContainer",
-          "tvPredictMin", "tvPredictClock", "十三組", "thirteen"))
+          "tvPredictMin", "tvPredictClock", "十四組", "fourteen",
+          # ⑭ 審計後 P1/P2 修復
+          "AUDIT_FIX", "審計後 P1/P2 修復", "Post-audit P1/P2 fixes",
+          "AuditFixes.java", "MTR_BUS_CACHE", "getFirstFast",
+          "GtfsDownload.retry", "LrtFilter.matches", "renderBound",
+          "CancellationException", "442 static checks", "197 情境"))
       and "LOCAL_SERVICE_HOURS" in read(API / "LocalServiceHours.java")
       and len(re.findall(r"^\*\*[①-⑨] ", _v103_zh, re.M)) == 9
       and len(re.findall(r"^\*\*[①-⑨] ", _v103_en, re.M)) == 9)
@@ -2035,7 +2040,7 @@ check("RELEASE_NOTES_v1.0.3.md install / asset / fingerprint facts are correct",
 check("RELEASE_NOTES_v1.0.3.md verification numbers match the repo and limitations are honest",
       all(s in _v103_text for s in (
           "ECJ 17", "68 class", "7 個 Java harness", "7 Java harnesses",
-          "38 項", "38 published-Release", "194 情境", "194** inline-preflight", "191 情境",
+          "38 項", "38 published-Release", "197 情境", "197** inline-preflight", "194 情境",
           "6 份", "6** bilingual", "呢邊冇真跑 Kotlin 編譯",
           "Kotlin was not actually compiled here", "冷啟動", "cold start",
           "唔捏造", "nothing is invented")))
@@ -2083,8 +2088,8 @@ check("NO_WIFI_LIMIT: every production Wi-Fi gate symbol is gone",
 check("NO_WIFI_LIMIT: v1.0.3 notes document group ⑪ in BOTH languages",
       "**⑪ 取消「僅在 Wi-Fi 下自動更新」限制（NO_WIFI_LIMIT）**" in _v103_text
       and "**⑪ Wi-Fi-only restriction removed (NO_WIFI_LIMIT)**" in _v103_text
-      and "十三組" in _v103_text and "thirteen" in _v103_text.lower()
-      and "436 static checks" in _v103_text)
+      and "十四組" in _v103_text and "fourteen" in _v103_text.lower()
+      and "442 static checks" in _v103_text)
 
 # --- NO_NETWORK_GATE: 取消「必須啟用手機網絡」預檢 ---------------------------
 _all_app_src = "\n".join(
@@ -2136,8 +2141,8 @@ check("NO_NETWORK_GATE: all six entries keep honest catch / Report degradation",
 check("NO_NETWORK_GATE: v1.0.3 notes document group ⑫ cancellation in BOTH languages",
       "**⑫ 取消「必須啟用手機網絡」網絡預檢（NO_NETWORK_GATE）**" in _v103_text
       and "**⑫ Network pre-check removed (NO_NETWORK_GATE)**" in _v103_text
-      and "十三組" in _v103_text and "thirteen" in _v103_text.lower()
-      and "436 static checks" in _v103_text)
+      and "十四組" in _v103_text and "fourteen" in _v103_text.lower()
+      and "442 static checks" in _v103_text)
 
 # --- SECOND_STOP_PREDICTIONS: 第二站起沿途各站預計到站時間 ---------------------
 _pred_java = read(API / "PredictedArrivals.java")
@@ -2167,8 +2172,55 @@ check("SECOND_STOP_PREDICTIONS: two-layer ViewModel / adapter wiring, no invente
 check("SECOND_STOP_PREDICTIONS: v1.0.3 notes document group ⑬ in BOTH languages",
       "**⑬ 第二站起顯示沿途各站預計到站時間（SECOND_STOP_PREDICTIONS）**" in _v103_text
       and "**⑬ Predicted arrival times for every stop from the second stop onwards (SECOND_STOP_PREDICTIONS)**" in _v103_text
-      and "十三組" in _v103_text and "thirteen" in _v103_text.lower()
-      and "436 static checks" in _v103_text)
+      and "十四組" in _v103_text and "fourteen" in _v103_text.lower()
+      and "442 static checks" in _v103_text)
+
+# --- AUDIT_FIX: 審計後 P1/P2 修復 ---------------------------------------------
+_fix_java = read(API / "AuditFixes.java")
+_fix_pred = read(API / "PredictedArrivals.java")
+_fix_repo = read(API / "EtaRepository.java")
+_fix_http = read(API / "HttpJson.java")
+_fix_store = read(API / "RouteDataStore.java")
+_fix_vm = read(UI / "EtaViewModel.kt")
+_fix_act = read(UI / "RouteDetailActivity.kt")
+check("AUDIT_FIX: pure-Java decision layer + offline harness exist",
+      "public final class AuditFixes" in _fix_java
+      and "MTR_BUS_TTL_MS = 10_000L" in _fix_java
+      and "CTB_FAST_TIMEOUT_MS = 8_000" in _fix_java
+      and "MAX_GTFS_ATTEMPTS = 2" in _fix_java
+      and "SelectedIndex" in _fix_java and "MtrBusCache" in _fix_java
+      and "PartnerLookup" in _fix_java and "GtfsDownload" in _fix_java
+      and "LrtFilter" in _fix_java and "android." not in _fix_java)
+check("AUDIT_FIX E1: -1 index is skipped AND boarding stop resets on bound change",
+      "AuditFixes.SelectedIndex.shouldSkip(found)" in _fix_vm
+      and "AuditFixes.SelectedIndex.guard(found)" in _fix_vm
+      and "private var renderBound = """ in _fix_act
+      and "state.activeBound != renderBound" in _fix_act
+      and "selectedId = """ in _fix_act
+      and "predictKey = """ in _fix_act)
+check("AUDIT_FIX E2/E4: MTR Bus POST cache + predictions skip empty partner",
+      "MTR_BUS_CACHE" in _fix_repo
+      and "AuditFixes.MtrBusCache.fresh(" in _fix_repo
+      and "MTR_BUS_CACHE.clear()" in _fix_repo
+      and "etaFor(StopOption stop, boolean includePartner)" in _fix_repo
+      and "includePartner ? JointRoutes.augment" in _fix_repo
+      and 'AuditFixes.PartnerLookup.needed("predictions")' in _fix_vm)
+check("AUDIT_FIX A1/A2: CTB 8s fast failover + GTFS single-file retry",
+      "getFirstFast(String... urls)" in _fix_http
+      and "AuditFixes.CTB_FAST_TIMEOUT_MS" in _fix_http
+      and "HttpJson.getFirstFast(d.urls)" in _fix_store
+      and "AuditFixes.GtfsDownload.retry(" in _fix_store
+      and "AuditFixes.MAX_GTFS_ATTEMPTS" in _fix_store)
+check("AUDIT_FIX E3/E5/E6: cancel rethrow, LRT ALL, live clock",
+      "kotlinx.coroutines.CancellationException" in _fix_vm
+      and "if (e is kotlinx.coroutines.CancellationException) throw e" in _fix_vm
+      and "System.currentTimeMillis()" in _fix_vm
+      and "AuditFixes.LrtFilter.matches(filter, e.getRoute())" in _fix_pred)
+check("AUDIT_FIX: v1.0.3 notes document group ⑭ in BOTH languages",
+      "**⑭ 審計後 P1/P2 修復（AUDIT_FIX）**" in _v103_text
+      and "**⑭ Post-audit P1/P2 fixes (AUDIT_FIX)**" in _v103_text
+      and "十四組" in _v103_text and "fourteen" in _v103_text.lower()
+      and "442 static checks" in _v103_text and "197 情境" in _v103_text)
 
 # --- V103_VERSION_BUMP: 正式 bump 到 1.0.3 / 4 -------------------------------
 check("V103_VERSION_BUMP: update_pill preview matches gradle 1.0.3 / 4",
