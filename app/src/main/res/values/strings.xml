@@ -184,7 +184,7 @@
     <string name="joint_trip_prefix">該班次：</string>
     <string name="joint_operator_ctb">城巴</string>
     <string name="joint_operator_kmb">九巴</string>
-    <string name="detail_footer_honest">沿途各站嘅「預計到站時間」係官方即時 ETA，按站逐個查、兩層顯示「×× 分鐘／××:××」，官方冇回報就如實「—」；車資同「預計落車時間」公開 ETA 仍然唔包含，繼續顯示「—」，唔捏造 $5.6／15:31 呢類數字；上車站三班次同站名全部嚟自官方即時 API。</string>
+    <string name="detail_footer_honest">沿途各站嘅「預計到站時間」係官方即時 ETA，按站逐個查、還原 App1933 版式喺左側淺灰圓角藥丸兩層顯示「×× 分鐘／××:××」，官方冇回報就如實「—」；呢個藥丸唔係「落車」功能，車資同「預計落車時間」公開 ETA 仍然唔包含，繼續顯示「—」，唔捏造 $5.6／15:31 呢類數字；上車站三班次同站名全部嚟自官方即時 API。</string>
     <string name="detail_fare_na">車資 —</string>
     <string name="detail_alight">落車</string>
     <string name="detail_na">—</string>
