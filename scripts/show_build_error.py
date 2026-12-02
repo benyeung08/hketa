@@ -65,7 +65,7 @@ HINTS = [
      "2790 bytes，開頭 30 82）。網頁上傳有機會變成文字／損毀 → 由 zip 重新覆蓋。"),
     ("Could not resolve", "依賴下載失敗／網絡暫時性：直接撳 Re-run jobs 多數就過。"),
     ("SDK location", "Android SDK 路徑／授權問題：睇返「Locate Android SDK」同「Accept licenses」兩 step 嘅輸出。"),
-    ("license", "Android SDK 授權未接受：睇返「Accept licenses and install SDK 34」step。"),
+    ("license", "Android SDK 授權未接受：睇返「Accept licenses and install SDK 37 (API 37.0)」step。"),
 ]
 
 MAX_LINES = 45

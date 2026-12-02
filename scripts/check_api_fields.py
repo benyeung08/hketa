@@ -890,7 +890,24 @@ check("geometry scales with screen width; re-applied on rotation / resume",
       and '離底約 12%' in read(RES / "values/strings.xml")
       and "override fun onConfigurationChanged" in main_kt
       and "NavGlass.apply(this, bottomTabs)" in main_kt
-      and "56dp" in read(RES / "values/strings.xml"))
+      and "56dp" in read(RES / "values/strings.xml")
+      # ANDROID17_LARGE_SCREEN: 純決策層 + 同一 600dp 門檻
+      and all(s in glass_kt for s in (
+          "object LargeScreenSupport {", "SW_LARGE_DP = 600",
+          "SW_EXPANDED_DP = 840", "CONTENT_MAX_WIDTH_DP = 720f",
+          "fun isLargeScreen(", "fun windowSizeClass(",
+          "fun navSideRatio(", "fun contentMaxWidthDp(",
+          "fun bottomInsetDp(", "fun foldPosture(",
+          "fun apply(activity: Activity, config: Configuration,",
+          "smallestScreenWidthDp", "WeakHashMap", "runCatching",
+          "CONFIG_CHANGES ="))
+      # LARGE_SCREEN_PERF: 精確簽名去重（唔係固定閾值）+ per-View 快取
+      and all(s in glass_kt for s in (
+          "lastGlassKeys", "private fun glassKey(",
+          "if (lastGlassKeys[bar] == key) return",
+          "lastGlassKeys.clear()", "private val lastLayoutKeys",
+          "fun layoutKey(", "if (lastLayoutKeys[v] == key) continue"))
+      and "android." not in glass_kt.split("object NavLiquid {", 1)[1])
 check("glass follows system night / high-contrast / reduced-motion settings",
       all(s in glass_kt for s in (
           "fun apply(", "fun selectTab(", "fun status(",
@@ -904,8 +921,32 @@ check("MainActivity re-applies glass on resume / config change; no opaque tabs",
       all(s in main_kt for s in (
           "NavGlass.apply(this, bottomTabs)",
           "override fun onConfigurationChanged",
-          "NavGlass.selectTab(this, tabs[i], tabPages[i] == index)"))
+          "NavGlass.selectTab(this, tabs[i], tabPages[i] == index)",
+          "applyLargeScreenLayout(resources.configuration)",
+          "applyLargeScreenLayout(newConfig)",
+          "LargeScreenSupport.apply("))
+      # ANDROID17_LARGE_SCREEN: 自行處理配置更改 + 三個 Activity 都可調整尺寸
+      and manifest_text.count('android:resizeableActivity="true"') == 3
+      and 'screenOrientation=' not in manifest_text
+      and 'resizeableActivity="false"' not in manifest_text
+      and ('android:configChanges="' +
+           "orientation|screenSize|screenLayout|smallestScreenSize|" +
+           "keyboard|keyboardHidden|navigation|touchscreen|colorMode|" +
+           'density|fontScale|uiMode"') in manifest_text
       and "setBackgroundColor(" not in main_kt
+      # LARGE_SCREEN_PERF: 5 個 RV 固定尺寸 + 7 個 adapter 局部更新
+      and main_kt.count("setHasFixedSize(true)") == 5
+      and "object DiffDispatch {" in read(UI / "Adapters.kt")
+      and "MAX_DIFF_SIZE = 400" in read(UI / "Adapters.kt")
+      and "DiffUtil.Callback()" in read(UI / "Adapters.kt")
+      and "fun useDiff(oldSize: Int, newSize: Int): Boolean" in read(UI / "Adapters.kt")
+      and sum(read(UI / f).count("DiffDispatch.submit(") for f in (
+          "Adapters.kt", "CardAdapters.kt", "SearchAdapters.kt",
+          "RouteDetailActivity.kt")) == 7
+      # R8_READY: keep rules 準備好，但 release 仍未盲開 minify
+      and "R8_READY" in read(ROOT / "app/proguard-rules.pro")
+      and "-keep class hk.eta.app.HkEtaApp" in read(ROOT / "app/proguard-rules.pro")
+      and "isMinifyEnabled = false" in app_gradle
       and "fun setupNavGlassSection" in settings_kt
       and "R.id.swNavGlass" in settings_kt
       and "NavGlass.status(this)" in settings_kt)
@@ -1180,7 +1221,13 @@ check("DETAIL_ALL_BLACK: red header / chips keep white text, blue minutes stay b
       and 'android:background="#FFFFFF"' in detail_markup_clean
       and '<color name="detail_minutes">#1A4E8C</color>' in day_colors)
 check("BOTH Home cards and search rows open the NO-MAP RouteDetailActivity",
-      main_kt.count('Intent(this, RouteDetailActivity::class.java)') >= 2
+      # NEARBY_CARD_OPENS_SEARCH_DETAIL: 重構成一個共用 openDetail() 入口，
+      # 附近卡同搜尋列用完全同一組 EXTRA（唔再各自 new Intent）。
+      main_kt.count('Intent(this, RouteDetailActivity::class.java)') >= 1
+      and 'fun openDetail(item: SearchHistoryItem)' in main_kt
+      and 'openCard(card: RouteCard)' in main_kt
+      and 'openDetail(' in main_kt
+      and 'NearbyCardOpen.pick(' in main_kt
       and 'RouteDetailActivity.EXTRA_STOP_ID' in main_kt
       and 'fun openHistoryItem(item: SearchHistoryItem)' in main_kt
       and 'RouteDetailActivity.EXTRA_BOUND, item.bound' in main_kt
@@ -1555,12 +1602,13 @@ if missing_release_tokens:
 
 # Both published notes files are OPTIONAL: the workflow has an if/else
 # fallback that writes a short version-matched body when a tag has no notes.
-# v1.0.3 is the CURRENT release; v1.0.0 / v1.0.1 / v1.0.2 are kept as history.
+# v1.0.4 is the CURRENT release; v1.0.0 - v1.0.3 are kept as history.
 # A missing / half-written (Chinese-only) file is reported as a drift below.
 release_notes_v100 = ROOT / "RELEASE_NOTES_v1.0.0.md"
 release_notes_v101 = ROOT / "RELEASE_NOTES_v1.0.1.md"
 release_notes_v102 = ROOT / "RELEASE_NOTES_v1.0.2.md"
 release_notes_v103 = ROOT / "RELEASE_NOTES_v1.0.3.md"
+release_notes_v104 = ROOT / "RELEASE_NOTES_v1.0.4.md"
 for _f in (release_notes_v100, release_notes_v101, release_notes_v102):
     if not _f.is_file():
         print(f"[INFO] {_f.name} 未上傳；"
@@ -1662,7 +1710,7 @@ check("in-app updater stays compatible: first .apk asset wins",
       and "break;" in app_update_java
       and 'public static int compareVersions' in app_update_java)
 # RELEASE_NOTES_v1.0.1: gradle fields are the SINGLE SOURCE OF TRUTH.
-# Never hard-code the numbers here — bumping for v1.0.3 must not break CI.
+# Never hard-code the numbers here — bumping for v1.0.4 must not break CI.
 _cur_code = re.search(r"\bversionCode\s*=\s*(\d+)", app_gradle)
 _cur_name = re.search(r'\bversionName\s*=\s*"([^"]+)"', app_gradle)
 _cur_tag = "v" + (_cur_name.group(1) if _cur_name else "?")
@@ -1757,12 +1805,13 @@ check("RELEASE_NOTES_v1.0.1.md exists and is BILINGUAL + symmetric",
                         "hketa-v1.0.1-release.apk", "versionCode = 2",
                         "GMB circular trip fix", "綠小巴循環線班次修正",
                         "FE:7B:35:E1", "RELEASE_NOTES_${TAG}.md")))
-check("CURRENT gradle tag/version matches RELEASE_NOTES_v1.0.3.md (v1.0.2 kept as history)",
+check("CURRENT gradle tag/version matches RELEASE_NOTES_v1.0.4.md (v1.0.3 kept as history)",
       bool(_cur_code) and bool(_cur_name)
-      and _cur_tag == "v1.0.3"
-      and _cur_code.group(1) == "4"
-      and _cur_name.group(1) == "1.0.3"
-      and ("`" + _cur_tag + "`") in release_notes_v103.read_text(encoding="utf-8")
+      and _cur_tag == "v1.0.4"
+      and _cur_code.group(1) == "5"
+      and _cur_name.group(1) == "1.0.4"
+      and ("`" + _cur_tag + "`") in release_notes_v104.read_text(encoding="utf-8")
+      and "versionCode = 5" in release_notes_v104.read_text(encoding="utf-8")
       and "versionCode = 4" in release_notes_v103.read_text(encoding="utf-8")
       and "versionCode = 3" in release_notes_v102.read_text(encoding="utf-8"))
 # RELEASE_NOTES_v1.0.1 YESTERDAY/TODAY — two-day split + standalone day notes.
@@ -2051,13 +2100,13 @@ check("ALL 6 bilingual Release-note files are symmetric",
             len(re.findall(r"^### ", f.read_text(encoding="utf-8")
                            .split("## English")[1].split("\n---\n")[0], re.M)))
            for f in (release_notes_v100, release_notes_v101, release_notes_v102,
-                     release_notes_v103)] +
+                     release_notes_v103, release_notes_v104)] +
           [(len(re.findall(r"^- ", f.read_text(encoding="utf-8")
                            .split("## 中文（繁體）")[1].split("\n---\n")[0], re.M)),
             len(re.findall(r"^- ", f.read_text(encoding="utf-8")
                            .split("## English")[1].split("\n---\n")[0], re.M)))
            for f in (release_notes_v100, release_notes_v101, release_notes_v102,
-                     release_notes_v103)]))
+                     release_notes_v103, release_notes_v104)]))
 check("v1.0.2 notes still point forward to v1.0.3 (no orphaned history)",
       "RELEASE_NOTES_v1.0.3.md" in _v102_text
       and "RELEASE_NOTES_v1.0.2.md" in _v103_text
@@ -2166,7 +2215,8 @@ check("SECOND_STOP_PREDICTIONS: two-layer ViewModel / adapter wiring, no invente
       and "tvPredictMin" in _pred_xml and "tvPredictClock" in _pred_xml
       and "tvPredictNa" in _pred_xml
       and "predictKey" in _pred_act
-      and "submit(visible, selectedId, trips, state.stopPredictions)" in _pred_act
+      and "submit(visible, selectedId, trips, state.stopPredictions," in _pred_act
+      and "circular, selectedPos" in _pred_act
       and "detail_predict_na" in _pred_str
       and "detail_footer_honest" in _pred_str)
 check("SECOND_STOP_PREDICTIONS: v1.0.3 notes document group ⑬ in BOTH languages",
@@ -2222,18 +2272,18 @@ check("AUDIT_FIX: v1.0.3 notes document group ⑭ in BOTH languages",
       and "十四組" in _v103_text and "fourteen" in _v103_text.lower()
       and "442 static checks" in _v103_text and "197 情境" in _v103_text)
 
-# --- V103_VERSION_BUMP: 正式 bump 到 1.0.3 / 4 -------------------------------
-check("V103_VERSION_BUMP: update_pill preview matches gradle 1.0.3 / 4",
-      'android:text="v1.0.3"' in pill_xml
-      and 'android:text="4"' in pill_xml
-      and "versionCode = 4" in app_gradle
-      and 'versionName = "1.0.3"' in app_gradle
-      and "1.0.2" not in app_gradle)
-check("V103_VERSION_BUMP: both drift gates require the bumped gradle needle",
-      'versionName = "1.0.3"' in workflow
-      and 'versionName = "1.0.3"' in read(ROOT / "scripts/preflight.py")
-      and "versionCode = 4 / versionName" in workflow
-      and "versionCode = 4 / versionName" in read(ROOT / "scripts/preflight.py"))
+# --- V104_VERSION_BUMP: 正式 bump 到 1.0.4 / 5 -------------------------------
+check("V104_VERSION_BUMP: update_pill preview matches gradle 1.0.4 / 5",
+      'android:text="v1.0.4"' in pill_xml
+      and 'android:text="5"' in pill_xml
+      and "versionCode = 5" in app_gradle
+      and 'versionName = "1.0.4"' in app_gradle
+      and "1.0.3" not in app_gradle)
+check("V104_VERSION_BUMP: both drift gates require the bumped gradle needle",
+      'versionName = "1.0.4"' in workflow
+      and 'versionName = "1.0.4"' in read(ROOT / "scripts/preflight.py")
+      and "versionCode = 5 / versionName" in workflow
+      and "versionCode = 5 / versionName" in read(ROOT / "scripts/preflight.py"))
 
 check("signature strings all defined", all(
       name in settings_strings for name in ("signing_section", "signing_fingerprint",
@@ -2271,8 +2321,12 @@ check("uses runner-preinstalled Android SDK", all(
                               "ANDROID_SDK_ROOT", "cmdline-tools/latest/bin/sdkmanager",
                               "SDKMANAGER=", '"$SDKMANAGER" --licenses',
                               "::error::搵唔到")))
-check("SDK 34 still installed without the action",
-      '"platforms;android-34" "build-tools;34.0.0" "platform-tools"' in workflow)
+check("ANDROID_17_SDK: CI installs API 37.0 platform + legacy AGP hash alias",
+      '"platforms;android-37.0" "build-tools;34.0.0" "platform-tools"' in workflow
+      and 'ln -s android-37.0 "$SDK/platforms/android-37"' in workflow
+      and "build-tools/34.0.0/apksigner" in workflow
+      and "build-tools/34.0.0/aapt" in workflow,
+      "CI 仍裝緊 android-34／缺 android-37 兼容別名 → 由完整包覆蓋 build-apk.yml")
 check("static check runs before toolchain setup",
       workflow.index("Check API field names against official samples")
       < workflow.index("JDK 17"))
@@ -2333,7 +2387,16 @@ check("AGP 8.5.2", 'version "8.5.2"' in root_gradle)
 check("Kotlin 1.9.24", 'version "1.9.24"' in root_gradle)
 check("Gradle 8.7 wrapper", "gradle-8.7-bin.zip" in wrapper)
 check("Gradle 8.7 in CI", "gradle-8.7-bin.zip" in workflow)
-check("compileSdk 34 in app + CI", "compileSdk = 34" in app_gradle and "android-34" in workflow)
+check("ANDROID_17_SDK: app targets API 37 while toolchain stays pinned",
+      "compileSdk = 37" in app_gradle
+      and "targetSdk = 37" in app_gradle
+      and "minSdk = 24" in app_gradle
+      and 'versionName = "1.0.4"' in app_gradle
+      and "versionCode = 5" in app_gradle
+      and "android.suppressUnsupportedCompileSdk=37" in read(ROOT / "gradle.properties")
+      and "Accept licenses and install SDK 37 (API 37.0)" in workflow
+      and '"platforms;android-34"' not in workflow,
+      "app/build.gradle.kts 或 gradle.properties 仍係 SDK 34 → 由完整包覆蓋兩檔")
 # RELEASE_ONLY_ARTIFACT — 2026-11-24: Actions「Artifacts」區只准出正式版 APK。
 # main push 都要出（唔再係「打 tag 先有」），debug APK 連組裝都唔做。
 check("CI assembles ONLY the signed production APK",
@@ -2838,7 +2901,7 @@ check("KMB_LWB_SPLIT: honest degradation strings + no colour / version change",
       and "龍運路線唔會出現" in read(RES / "values/strings.xml")
       and "九巴路線唔會出現" in read(RES / "values/strings.xml")
       and 'name="search_' not in read(RES / "values-night/colors.xml")
-      and "versionCode = 4" in read(ROOT / "app/build.gradle.kts"))
+      and "versionCode = 5" in read(ROOT / "app/build.gradle.kts"))
 
 # --- JOINT_EVERY_TRIP_OPERATOR: 聯營「6 分鐘 11:27」後面逐班顯示營運商 --------
 _fmt3 = read(UI / "App1933Format.kt")
@@ -3017,6 +3080,169 @@ check("MORE_ROUTES_PER_STOP: status string exists, no new colour / View / button
       "nearby_more_routes_tag" in read(RES / "values/strings.xml")
       and "btnNearby" not in main_layout and "btnNearby" not in main_kt
       and "📍 重新定位" not in read(RES / "values/strings.xml"))
+# --- NEARBY_BY_STATION: 分車站顯示 + 最頂「所有最近的車站路線」 --------------
+by_station_kt = read(UI / "NearbyMoreRoutes.kt")
+by_station_card = read(UI / "CardAdapters.kt")
+check("NEARBY_BY_STATION: pure decision layer groups by distance rank, keeps ALL cards",
+      all(s in by_station_kt for s in (
+          "sealed class NearbyRow", "data class NearbyStationGroup",
+          "data class NearbySummary",
+          "fun buildRows(cards: List<RouteCard>): List<NearbyRow>",
+          "fun rowId(row: NearbyRow): String", "getOrPut(c.rank)",
+          "groups.size >= 2", 'joinToString("、")',
+          "rows.add(NearbyRow.Station(g))", "rows.add(NearbyRow.Route(c))"))
+      and "import android." not in by_station_kt
+      and "HttpJson" not in by_station_kt
+      and "setTextColor" not in by_station_kt
+      and ".take(" not in by_station_kt
+      and 'android:id="@+id/homeRecycler"' in main_layout)
+check("NEARBY_BY_STATION: summary is the TOP row, then station headers + cards",
+      all(s in by_station_card for s in (
+          "TYPE_SUMMARY = 0", "TYPE_STATION = 1", "TYPE_ROUTE = 2",
+          "override fun getItemViewType", "NearbyMoreRoutes.buildRows(list)",
+          "NearbyMoreRoutes.rowId(a) == NearbyMoreRoutes.rowId(b)",
+          "R.string.nearby_group_summary_title",
+          "R.string.nearby_group_summary_meta",
+          "R.string.nearby_group_station",
+          "joinToString(", "class VH(view: View)"))
+      and all(f'<string name="{n}">' in read(RES / "values/strings.xml") for n in (
+          "nearby_group_summary_title", "nearby_group_summary_meta",
+          "nearby_group_station"))
+      and "cardAdapter.submit(cards)" in main_kt
+      and "fun submit(list: List<RouteCard>)" in by_station_card
+      and "NearbyMoreRoutes.sortCards(fetchCards(stops))" in more_vm_kt)
+
+# --- NEARBY_SOONEST_FIRST: 站內最快到達路線排最頂 ---------------------------
+soonest_kt = read(UI / "NearbyMoreRoutes.kt")
+check("NEARBY_SOONEST_FIRST: pure arrival key reads ONLY the displayed first trip",
+      all(s in soonest_kt for s in (
+          "fun arrivalMinutes(card: RouteCard): Int",
+          "fun sortBySoonestArrival(cards: List<RouteCard>): List<RouteCard>",
+          "card.trips.firstOrNull()?.label?.trim().orEmpty()",
+          'label == "—"', 'label == "-"', "label.toIntOrNull()",
+          "CLOCK_BASE = 1000", "NO_ARRIVAL = Int.MAX_VALUE",
+          "compareBy<RouteCard> { serviceTier(it) }",
+          "fun arrivalGroup(card: RouteCard): Int = arrivalMinutes(card)"))
+      and "import android." not in soonest_kt
+      and "HttpJson" not in soonest_kt
+      and "etaMillis" not in soonest_kt
+      and "System.currentTimeMillis" not in soonest_kt
+      and ".take(" not in soonest_kt)
+# --- LOOP_TERMINI: 所有巴士／小巴循環線首尾站分開 + 班次狀態 -----------------
+loop_java = read(API / "LoopTermini.java")
+loop_act = read(UI / "RouteDetailActivity.kt")
+loop_xml = read(RES / "layout/item_detail_stop.xml")
+loop_str = read(RES / "values/strings.xml")
+check("LOOP_TERMINI: pure Java decision layer covers ALL buses + minibuses, no Android/network",
+      all(s in loop_java for s in (
+          "public final class LoopTermini",
+          "public static final String NOT_DEPARTED",
+          "public static final String NOT_ARRIVED",
+          "public static boolean isBusOrMinibus(String company)",
+          "EtaRepository.GMB.equals(company)",
+          "EtaRepository.NLB.equals(company)",
+          "EtaRepository.MTRB.equals(company)",
+          "JointRoutes.isJointCompany(company)",
+          "public static boolean isLoop(List<StopOption> stops, String dest, String company)",
+          "CircularRoutes.isCircularSequence(stops)",
+          "CircularRoutes.anyCircularNote(stops)",
+          "public static String phaseTag(int position, int size, boolean loop)",
+          "public static String rowKey(String stopId, int seq, int serviceType)"))
+      and "import android." not in loop_java
+      and "HttpJson" not in loop_java
+      and "System.currentTimeMillis" not in loop_java
+      and ".take(" not in loop_java)
+check("LOOP_TERMINI: first=未開出班次 / last=未到站班次, both ends stay separate rows",
+      all(s in loop_java for s in (
+          'if (position == 0) {', 'return NOT_DEPARTED;',
+          'if (position == size - 1) {', 'return NOT_ARRIVED;',
+          'if (!loop || size < 2', 'public static boolean isFirstTerminus',
+          'public static boolean isLastTerminus'))
+      and all(s in loop_act for s in (
+          "LoopTermini.isLoop(visible, dest, company)",
+          "fun applyHeaderActions()",
+          "LoopTermini.phaseTag(position, stops.size, loop)",
+          "R.string.detail_loop_not_departed",
+          "R.string.detail_loop_not_arrived",
+          "LoopTermini.rowKey(a.stopId, a.seq, a.serviceType)",
+          "val selected = if (selectedPos >= 0)"))
+      and 'android:id="@+id/tvStopPhase"' in loop_xml
+      and all(f'<string name="{n}">' in loop_str for n in (
+          "detail_loop_not_departed", "detail_loop_not_arrived",
+          "detail_loop_split_hint"))
+      and "adapter = DetailStopAdapter(route) { stop -> boardAt(stop) }" in loop_act)
+check("LOOP_TERMINI: circular header actions re-apply from OFFICIAL stop sequence",
+      "if (loop != circular) {" in loop_act
+      and "applyHeaderActions()" in loop_act
+      and "circular = LoopTermini.isBusOrMinibus(company) &&" in loop_act
+      and "CircularRoutes.visibleHeaderActions(circular)" in loop_act)
+
+# --- NEARBY_CARD_OPENS_SEARCH_DETAIL: 附近卡 -> 搜尋詳情頁 -------------------
+open_kt = read(UI / "NearbyCardOpen.kt")
+check("NEARBY_CARD_OPENS_SEARCH_DETAIL: pure Kotlin picker uses PRELOADED official rows",
+      all(s in open_kt for s in (
+          "object NearbyCardOpen", "data class Target",
+          "fun normalizeDest(s: String): String",
+          "fun companyMatches(cardCompany: String, rowCompany: String): Boolean",
+          "fun pick(", "fun fallback(",
+          "val opposite = candidates.firstOrNull",
+          "JointRoutes.isJointCompany(cardCompany)"))
+      and "import android." not in open_kt
+      and "HttpJson" not in open_kt
+      and "RouteSearch.preload()" not in open_kt
+      and ".take(" not in open_kt)
+check("NEARBY_CARD_OPENS_SEARCH_DETAIL: Home card reuses the SAME detail extras as search",
+      all(s in main_kt for s in (
+          "NearbyCardOpen.pick(", "NearbyCardOpen.fallback(",
+          "fun openDetail(item: SearchHistoryItem)",
+          "openDetail(", "SearchHistoryItem(",
+          "RouteDetailActivity.EXTRA_BOUND, item.bound",
+          'RouteDetailActivity.EXTRA_STOP_ID, ""',
+          'RouteDetailActivity.EXTRA_STOP_NAME, ""',
+          "openHistoryItem(item: SearchHistoryItem)", "openDetail(item)"))
+      and "card.stopId" not in main_kt[main_kt.index("private fun openCard"):
+                                       main_kt.index("private fun openDetail")]
+      and "fun openDetail(item: SearchHistoryItem)" in main_kt)
+
+# --- NEARBY_OUT_OF_SERVICE_LAST + NEARBY_SAME_ARRIVAL_GROUP -----------------
+check("NEARBY_OUT_OF_SERVICE_LAST: official 'no service' routes sink to the BOTTOM of their station",
+      all(s in soonest_kt for s in (
+          "fun isOutOfService(card: RouteCard): Boolean",
+          "fun serviceTier(card: RouteCard): Int",
+          "card.trips.firstOrNull() ?: return true",
+          'label == "—"',
+          'tag.contains("沒有服務")', 'tag.contains("暫停服務")',
+          "compareBy<RouteCard> { serviceTier(it) }",
+          "NEARBY_OUT_OF_SERVICE_LAST"))
+      and soonest_kt.index("fun serviceTier(") < soonest_kt.index("fun sortBySoonestArrival(")
+      and "import android." not in soonest_kt
+      and "HttpJson" not in soonest_kt
+      and "LocalServiceHours" not in soonest_kt
+      and "GovServiceHours" not in soonest_kt
+      and "System.currentTimeMillis" not in soonest_kt)
+check("NEARBY_SAME_ARRIVAL_GROUP: routes shown arriving together stay adjacent near the top",
+      all(s in soonest_kt for s in (
+          "fun arrivalGroup(card: RouteCard): Int",
+          "NEARBY_SAME_ARRIVAL_GROUP",
+          ".thenBy { arrivalGroup(it) }",
+          ".thenBy { it.route }",
+          ".thenBy { it.company }",
+          ".thenBy { it.dest }"))
+      and soonest_kt.index("compareBy<RouteCard> { serviceTier(it) }")
+          < soonest_kt.index(".thenBy { arrivalGroup(it) }")
+      and ".take(" not in soonest_kt
+      and "val ordered = sortBySoonestArrival(list)" in soonest_kt)
+
+check("NEARBY_SOONEST_FIRST: each station group is ordered soonest-first, summary follows",
+      all(s in soonest_kt for s in (
+          "val ordered = sortBySoonestArrival(list)",
+          "for (c in ordered) routes.add(c.route)",
+          "routes.toList(), ordered",
+          "rows.add(NearbyRow.Route(c))", "rows.add(NearbyRow.Station(g))"))
+      and "NEARBY_SOONEST_FIRST: buildRows()" in read(UI / "CardAdapters.kt")
+      and "fun submit(list: List<RouteCard>)" in read(UI / "CardAdapters.kt")
+      and "cardAdapter.submit(cards)" in main_kt)
+
 check("MORE_ROUTES_PER_STOP: location permission + foreground tracker intact",
       "fun autoLocateIfAllowed" in main_kt
       and "LocationTracker.start(this, selectedRadius())" in main_kt
@@ -3678,6 +3904,94 @@ check("JOINT_KMB_CTB: wording resources match the Java constants",
           'name="joint_operator_kmb"'))
       and "<string name=\"joint_route_label\">城巴/九巴</string>" in settings_strings
       and "<string name=\"joint_trip_prefix\">該班次：</string>" in settings_strings)
+
+# --- RELEASE_NOTES_v1.0.4：11-27 之後至最新 12-02 嘅中英雙語說明 -------------
+_v104_text = release_notes_v104.read_text(encoding="utf-8") if release_notes_v104.is_file() else ""
+_v104_zh = _v104_text.split("## 中文（繁體）")[1].split("\n---\n")[0] if "## 中文（繁體）" in _v104_text else ""
+_v104_en = _v104_text.split("## English")[1] if "## English" in _v104_text else ""
+_v104_tags = (
+    "NO_WIFI_LIMIT", "NO_NETWORK_GATE", "SECOND_STOP_PREDICTIONS",
+    "API_AUDIT", "AUDIT_FIX", "CI_UPLOAD_FIX", "COMPILE_FIX_ROUTE",
+    "BACKGROUND_AUTO_LOCATE", "ANDROID17_SDK", "ANDROID17_LARGE_SCREEN",
+    "LARGE_SCREEN_PERF", "NEARBY_BY_STATION", "NEARBY_STATION_SORTING",
+    "LOOP_TERMINI", "NEARBY_CARD_OPENS_SEARCH_DETAIL")
+check("RELEASE_NOTES_v1.0.4.md exists, is BILINGUAL and fully symmetric (5 sections / 5 date groups / 13 groups)",
+      release_notes_v104.is_file()
+      and all(s in _v104_text for s in ("## 中文（繁體）", "## English",
+          "### 🆕 本版更新重點", "### 🆕 Highlights",
+          "### ⚠️ 已知限制", "### ⚠️ Known limitations"))
+      and len(re.findall(r"^### ", _v104_zh, re.M)) == 5
+      and len(re.findall(r"^### ", _v104_en, re.M)) == 5
+      and len(re.findall(r"^#### 📅 ", _v104_zh, re.M)) == 5
+      and len(re.findall(r"^#### 📅 ", _v104_en, re.M)) == 5
+      and len(re.findall(r"^\*\*[①-⑬] ", _v104_zh, re.M)) == 13
+      and len(re.findall(r"^\*\*[①-⑬] ", _v104_en, re.M)) == 13
+      and len(re.findall(r"^- ", _v104_zh, re.M)) >= 80
+      and len(re.findall(r"^- ", _v104_zh, re.M))
+          == len(re.findall(r"^- ", _v104_en, re.M)))
+check("RELEASE_NOTES_v1.0.4.md covers ALL THIRTEEN post-v1.0.3 change groups (bilingual)",
+      all(s in _v104_text for s in _v104_tags)
+      and "十三組" in _v104_text and "thirteen" in _v104_text.lower()
+      and "十四組" not in _v104_text
+      and "**① 取消" in _v104_text and "**⑬ 附近卡" in _v104_text
+      and "**① Wi-Fi-only" in _v104_text and "**⑬ Nearby card" in _v104_text)
+check("RELEASE_NOTES_v1.0.4.md states the 2026-11-27 boundary AND hands over from v1.0.3",
+      all(s in _v104_text for s in (
+          "收錄範圍：2026-11-27（v1.0.3 之後）至最新（2026-12-02）",
+          "Scope: 2026-11-27 (after v1.0.3) through the latest (2026-12-02)",
+          "RELEASE_NOTES_v1.0.3.md", "RELEASE_NOTES_v1.0.4.md",
+          "交接／Hand-off", "版本分界", "Version boundary",
+          "2026-11-25 至 2026-11-27", "2026-12-02"))
+      and "RELEASE_NOTES_v1.0.4.md" in _v103_text
+      and "交接（2026-12-02）" in _v103_text
+      and "Hand-off (2026-12-02)" in _v103_text)
+check("RELEASE_NOTES_v1.0.4.md honestly says the version bump is COMPLETE (gradle really bumped)",
+      all(s in _v104_text for s in (
+          "版本已 bump", "Version bump complete",
+          "versionName = 1.0.4", "versionCode = 5",
+          "1.0.4` / `5", "`v1.0.4` tag build",
+          "改說明唔等於改 APK", "Editing notes never touches the APK",
+          "hketa-v1.0.4-release.apk", "RELEASE_VERSION_GATE"))
+      and "Version bump pending" not in _v104_text
+      and "版本待 bump" not in _v104_text
+      and 'versionName = "1.0.4"' in app_gradle
+      and "versionCode = 5" in app_gradle
+      and 'versionName = "1.0.3"' not in app_gradle)
+check("RELEASE_NOTES_v1.0.4.md verification numbers match the CURRENT repo (no stale figures)",
+      all(s in _v104_text for s in (
+          "144 個必要檔案", "462 條 / 0 FAIL", "84 class",
+          "10 個 Java harness", "38 assertions", "22 組決策情境",
+          "144 required files", "462 static checks", "84 classes",
+          "10 Java harnesses", "22 decision scenarios",
+          "yaml.safe_load", "LoopTerminiHarness")))
+check("RELEASE_NOTES_v1.0.4.md is REQUIRED by both preflights and guarded by drift needles",
+      '"RELEASE_NOTES_v1.0.4.md"' in read(ROOT / "scripts/preflight.py")
+      and "'RELEASE_NOTES_v1.0.4.md'" in workflow
+      and "RELEASE_NOTES_v1.0.4.md', 'Version bump complete'" in workflow
+      and "RELEASE_NOTES_v1.0.4.md', 'Version bump complete'" in read(ROOT / "scripts/preflight.py")
+      and 'versionName = "1.0.4"' in workflow
+      and 'versionName = "1.0.4"' in read(ROOT / "scripts/preflight.py")
+      and "收錄範圍：2026-11-27（v1.0.3 之後）至最新（2026-12-02）" in workflow
+      and "收錄範圍：2026-11-27（v1.0.3 之後）至最新（2026-12-02）" in read(ROOT / "scripts/preflight.py"))
+check("RELEASE_NOTES_v1.0.4.md lists honest limitations (no compile / no device / old CI run)",
+      all(s in _v104_text for s in (
+          "compileReleaseKotlin", "kotlinc", "#1008", "65369b3",
+          "warning", "GTFS", "未開出", "未到站", "執行緒",
+          "ACCESS_BACKGROUND_LOCATION", "WindowManager", "R8",
+          "no APK was delivered", "thread")))
+check("README states v1.0.4 is the CURRENT version and the bump is complete",
+      "RELEASE_NOTES_v1.0.4.md" in read(ROOT / "README.md")
+      and "版本已 bump" in read(ROOT / "README.md")
+      and "Version bump complete" in read(ROOT / "README.md")
+      and "versionCode = 5" in read(ROOT / "README.md")
+      and "五份說明互補" in read(ROOT / "README.md")
+      and "Five notes" in read(ROOT / "README.md"))
+check("v1.0.3 notes still point forward to v1.0.4 (no orphaned history)",
+      "RELEASE_NOTES_v1.0.4.md" in _v103_text
+      and "RELEASE_NOTES_v1.0.3.md" in _v104_text
+      and "交接（2026-12-02）" in _v103_text
+      and "Hand-off (2026-12-02)" in _v103_text)
+
 
 if failures:
     print(f"\n{len(failures)} check(s) failed: {', '.join(failures)}")

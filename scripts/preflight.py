@@ -50,6 +50,8 @@ REQUIRED = [
     "RELEASE_NOTES_v1.0.2.md",
     # v1.0.3：11-25 起至最新嘅中英雙語 Release 說明
     "RELEASE_NOTES_v1.0.3.md",
+    # v1.0.4：11-27 之後至最新 12-02 嘅中英雙語 Release 說明
+    "RELEASE_NOTES_v1.0.4.md",
     # SECOND_STOP_PREDICTIONS
     "app/src/main/java/hk/eta/app/api/PredictedArrivals.java",
     # AUDIT_FIX
@@ -991,9 +993,9 @@ def main() -> int:
         ('RELEASE_NOTES_v1.0.1.md', '## English',
          'v1.0.1 Release 說明唔見咗或得中文（缺 English 對稱版）',
          '由完整 zip 覆蓋 RELEASE_NOTES_v1.0.1.md'),
-        ('app/build.gradle.kts', 'versionName = "1.0.3"',
-         'build.gradle.kts 未 bump 到 1.0.3（打 v1.0.3 tag 會被版本閘門擋低）',
-         '改成 versionCode = 4 / versionName = "1.0.3" 並 push，先可打 tag'),
+        ('app/build.gradle.kts', 'versionName = "1.0.4"',
+         'build.gradle.kts 未 bump 到 1.0.4（打 v1.0.4 tag 會被版本閘門擋低）',
+         '改成 versionCode = 5 / versionName = "1.0.4" 並 push，先可打 tag'),
         # RELEASE_NOTES_v1.0.2：今日（2026-11-24）
         # RELEASE_NOTES_v1.0.3：11-25 起至最新嘅中英雙語說明
         ('RELEASE_NOTES_v1.0.3.md', 'Scope: 2026-11-25 through the latest (2026-11-27)',
@@ -1006,6 +1008,13 @@ def main() -> int:
         ('RELEASE_NOTES_v1.0.3.md', '**⑫ 取消「必須啟用手機網絡」',
          'RELEASE_NOTES_v1.0.3.md 仍係舊版（缺取消網絡預檢 ⑫ 說明）',
          '由完整 zip 覆蓋 RELEASE_NOTES_v1.0.3.md'),
+        # RELEASE_NOTES_v1.0.4：11-27 之後至最新 12-02
+        ('RELEASE_NOTES_v1.0.4.md', '收錄範圍：2026-11-27（v1.0.3 之後）至最新（2026-12-02）',
+         'RELEASE_NOTES_v1.0.4.md 唔見咗或仍係舊版（11-27 之後嘅說明未建立）',
+         '由完整 zip 覆蓋 RELEASE_NOTES_v1.0.4.md'),
+        ('RELEASE_NOTES_v1.0.4.md', 'Version bump complete',
+         'RELEASE_NOTES_v1.0.4.md 仍係舊版（缺版本已 bump 嘅如實說明）',
+         '由完整 zip 覆蓋 RELEASE_NOTES_v1.0.4.md'),
         ('app/src/main/java/hk/eta/app/ui/EtaViewModel.kt',
          '// NO_NETWORK_GATE：唔預先擋低；下面 try/catch 會如實報「更新失敗」。',
          'EtaViewModel.kt 仍係舊版（網絡預檢未取消）',
