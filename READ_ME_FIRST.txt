@@ -1,99 +1,78 @@
-HK ETA — 修復 `:app:compileReleaseKotlin` 6 個 `Unresolved reference`
+HK ETA — 還原 App1933 左側「預計到站」藥丸版式（落車功能除外）
 =====================================================================
-【你個 build-release.log 講乜】
-  Welcome to Gradle 9.8.2!            ← Gradle + AGP 9.5.3 + 內置 Kotlin 全部載入 ✅
-  > Task :app:checkReleaseAarMetadata  ← 30 個 AAR 已過 ✅
-  > Task :app:compileReleaseKotlin
-  e: .../NavGlass.kt:320:33 Unresolved reference 'MaterialProbe'
-  e: .../NavGlass.kt:328:15 Unresolved reference 'powerSave'
-  e: .../NavGlass.kt:328:43 Unresolved reference 'backdropEffect'
-  e: .../NavGlass.kt:329:15 Unresolved reference 'oemValue'
-  e: .../NavGlass.kt:329:42 Unresolved reference 'oemKey'
-  e: .../NavGlass.kt:329:62 Unresolved reference 'source'
-  BUILD FAILED in 1m 21s / 21 actionable tasks: 21 executed
+【你嘅指令點理解】
+  「還原 app1933 的預計到功能改為這樣在左邊顯示，除咗這個落車功能」
+  → 把原本放喺**右欄內容區**嘅「兩層預計到站」還原成對照截圖
+    App1933 嘅**左側淺灰圓角藥丸版式**（「落車 18:54 / 18:56」個位）；
+    **「落車」功能本身唔還原、唔改、唔捏造落車時間**。
 
-  好消息：呢個 run 已經行到真正 Kotlin 編譯，前面五段 CI 問題
-  （SDK 平台 / 37.2 對應 / AAR metadata / 9.6.0 preview / KGP plugin）
-  全部清乾淨。**剩低呢一個，係真 source code typo。**
+【做咗乜（6 個同名檔、0 新增檔、0 改 Kotlin/Java 功能碼）】
+  1) app/src/main/res/layout/item_detail_stop.xml
+     - 每一行站嘅左欄改成 **horizontal**：左半（0dp weight=1）放
+       `predictContainer` 淺灰圓角藥丸；右半 20dp 放唯一嘅
+       `detailDot` ＋紅線 —— 同截圖「藥丸喺左、灰色圓圈喺右」水平並排
+     - 藥丸重用既有 `bg_trip_chip`／`@color/input_bg`，
+       0 新色值／0 新 drawable／0 新 id
+     - 藥丸內：`預計到站` 小標題 ＋「×× 分鐘」＋「××:××」
+       兩行 20sp 藍色大字（`detail_minutes`）
+     - **`tvAlight`／`tvAlightTime` 完全冇郁**：id、`@string/detail_alight`、
+       `@string/detail_na`、`View.GONE` bind 全部照舊；藥丸標題係
+       「預計到站」，**唔寫「落車」**
+  2) app/src/main/res/values/strings.xml
+     `detail_footer_honest` 補「還原 App1933 版式喺左側淺灰圓角藥丸」
+     同「呢個藥丸唔係落車功能」，仍然唔捏造 $5.6／15:31
+  3) scripts/check_api_fields.py（仍 **462 條**，改寫現有 1 條）
+     加 `RESTORE_APP1933_LAYOUT`／`EXCEPT THE ALIGHT FEATURE`／
+     左欄順序（tvAlight < predictContainer < detailDot < tvStopTitle）／
+     `bg_trip_chip`／兩個 GONE bind／footer 字串 四重對照
+  4) scripts/preflight.py ＋ 5) workflow inline preflight
+     各加 1 條 `RESTORE_APP1933_LAYOUT` drift needle（144 必要檔數不變）
+  6) RELEASE_NOTES_v1.0.4.md ② 組中英各 2 條改寫
+     （仍 5 章／5 日期／13 組／84:84 bullets 對稱）
 
-【根因：一個 owner 寫錯，連帶 6 個 error】
-  `NavGlassCompat.kt` 同一個檔案有兩個 object：
-    :39   object NavGlassCompat { ... :235 data class MaterialProbe(...) ... }
-    :329  object NavGlassMaterial { ... resolve(...) ... }
-  `MaterialProbe` 係 **NavGlassCompat** 嘅 nested data class，
-  唔係 NavGlassMaterial 嘅成員。
+【刻意保留】
+  - 上車站（selected）仍展開官方三班次，唔出藥丸
+  - 第二站起逐站查官方即時 ETA、`predictKey` 去重、每批 12＋120ms、
+    最多 18 站、冇回報顯示「暫無預計到站（官方未回報）」
+  - 數字仍然係官方 ETA，**唔係按站距推算**、唔係落車時間
+  - 循環線首尾站分開、聯營逐班營運商、附近卡開搜尋詳情頁、
+    版本 `1.0.4/5`、AGP 9.5.3 內置 Kotlin、簽章鏈全部冇郁
 
-  上一輪「大屏效能 P0 精確簽名去重」加 `glassKey()` 時，我將參數寫成
-      probe: NavGlassMaterial.MaterialProbe     ← 錯
-  應該係
-      probe: NavGlassCompat.MaterialProbe       ← 啱
+【如實講兩個判斷位】（想改講聲就得）
+  - 藥丸標題我保留「預計到站」而唔係圖中「落車」—— 因為你講
+    「除咗這個落車功能」。若你其實想連標題都寫「落車」，改 1 個字串即可。
+  - 兩層「×× 分鐘／××:××」照舊保留（你之前明确要求）；圖中只有
+    一個大時鐘，若要改成只剩「18:54」一行都可以。
 
-  Kotlin 解析唔到 `NavGlassMaterial.MaterialProbe` 呢個 type，
-  於是 `probe` 變成 error type，之後 `probe.powerSave` /
-  `probe.backdropEffect` / `probe.oemValue` / `probe.oemKey` /
-  `probe.source` 五個 member access 全部連帶 unresolved —— 所以
-  **6 個 error 其實只係一行**。`NavGlass.kt:349` 個 call site
-  `NavGlassCompat.materialProbe(activity)` 回傳嘅就係正確型別，
-  改返 owner 即刻匹配。
+【上一輪中斷嘅半成品已修好】
+  中斷前留低嘅 XML 註釋含非法 `--`、同埋一個重複嘅圓點 id
+  （`detailDotRail`）—— 已全部清走，`ET.parse` 過、`detailDot` 唯一。
 
-【如實認低】
-  上一輪 static 只斷言 `private fun glassKey(` 存在、
-  `lastGlassKeys` 去重邏輯喺度，**冇查參數型別嘅作用域**；
-  我又冇 `kotlinc` 可用，所以一路報「462 條 0 FAIL」但真 CI 爆。
-  呢個係我嘅盲點，今輪補咗四重對照。
-
-【改咗 5 個同名檔、0 新增檔、0 改其他功能碼】
-  1) app/src/main/java/hk/eta/app/ui/NavGlass.kt
-     :320 `NavGlassMaterial.MaterialProbe` → `NavGlassCompat.MaterialProbe`
-     ＋ 5 行註釋講清楚兩個 object 嘅邊界。其餘 `glassKey` body、
-     `lastGlassKeys` 去重、`NavGlassMaterial.resolve(...)` 全部唔郁。
-  2) scripts/check_api_fields.py（仍 **462 條**，改寫現有兩條）
-     - LARGE_SCREEN_PERF 斷言加：正確 owner、call site、5 個 `probe.*`
-       field，並反向禁止 `NavGlassMaterial.MaterialProbe`
-     - CN_ADVANCED_MATERIAL 斷言加：`data class MaterialProbe(` 必須
-       落喺 `object NavGlassCompat {` 之後、`object NavGlassMaterial {`
-       之前；5 個 field 宣告全部存在
-     - 加精確 hint，還原錯 owner 時 FAIL 行直接點名
-       `CN_ADVANCED_MATERIAL_SCOPE`
-  3) scripts/preflight.py ＋ 4) workflow inline preflight
-     各加 1 條 `probe: NavGlassCompat.MaterialProbe` drift needle
-     （144 必要檔數不變）
-  5) RELEASE_NOTES_v1.0.4.md 中英 4 條改寫
-     「五段 CI → **六段**」，如實補上 compileReleaseKotlin 呢一段；
-     bullets 仍 84:84、5 章 / 5 日期 / 13 組全對稱。
-
-  ⚠️ README、build.gradle.kts、gradle.properties、wrapper、
-     簽章鏈、`1.0.4/5`、res、色盤、其他 Kotlin/Java 一個都冇郁。
-
-【本機對照（唔係 kotlinc）】
-  - 靜態作用域對照：`MaterialProbe` 定義 owner = NavGlassCompat，
-    `glassKey` 參數 owner = NavGlassCompat，call site 回傳同型，
-    用到嘅 5 個 field 全部喺 data class 宣告入面 ✅
-  - 還原上一輪錯 owner → 重現 **6 個** unresolved（MaterialProbe
-    ＋ 5 個 field），同你個 log 逐個對應 ✅
-  - 還原態：preflight + static 都 rc=1 並點名
-    `CN_ADVANCED_MATERIAL_SCOPE`；覆蓋修正版 → 全綠 ✅
-  - 三閘：preflight 144 檔 / static **462 條 0 FAIL** / inline
-    preflight ＋ `yaml.safe_load`；全部 Kotlin 括號平衡
-  - CI install+verify 真實 shell 6 情境、Gradle 9.8.2 checksum
-    match/mismatch 兩情境全過
-  - 5 份 Release 說明中英全對稱；ECJ 84 class + 10 harness 全綠
+【驗證（本機真實執行）】
+  - 全部 res XML well-formed、`yaml.safe_load`、inline preflight、
+    全部 Kotlin 括號平衡
+  - 三閘：preflight **144 檔**／static **462 條 0 FAIL**
+  - R.id 對照：定義 198 個、Kotlin 引用 173 個、**缺 0**
+  - drift：還原舊版（無 App1933 token）→ preflight/static 都 rc=1
+    點名；覆蓋 6 檔 → 全綠
+  - 5 份 Release 說明中英全對稱（v1.0.4：5/5 章、5/5 日期、
+    13/13 組、84/84 bullets）、README 132:132
+  - ECJ 84 class ＋ 10 harness 全綠
 
 【⚠️ 如實限制】
-  呢邊依然冇 `kotlinc` / Android SDK / Gradle / 真機：
-  **未真跑 `compileReleaseKotlin`、未交付 APK、未打 tag、未代 push**。
-  以上係「符號 + 作用域對照」同真 CI shell 邏輯嘅實測，唔係
-  Kotlin compiler 實跑。今次改動只係一個型別名，風險極低，但最終
-  仍要 GitHub runner 行一次 `assembleRelease` 先算數。
-  若仲有第二個 `e: file:`，貼嗰行即可。
-  `#1008`（`65369b3`、11-17、17s）係舊 run、要 Sign in 先睇到 logs；
-  三條 annotation 全部係 warning，唔係失敗原因。
+  呢邊冇 `kotlinc`／Android SDK／真機：**未真跑
+  `compileReleaseKotlin`、未實機睇過 112dp 左欄喺細螢幕嘅排版、
+  未交付 APK、未代 push**。112dp 左欄 + 20dp 時間軸 + 右欄站名
+  喺極窄機可能較逼，上機後若要收窄改一個 `layout_width` 即可。
+  你貼嘅 `#1008`（`65369b3`、11-17、17s）係舊 run、要 Sign in
+  先睇到 logs；三條 annotation（Node 20／setup-java v4／
+  ubuntu-latest）全部係 warning，唔係失敗原因，同本輪無關。
 
 【做法】
   # 最穩（推薦，避免新舊檔混住）：
   unzip -o hketa-github.zip && cd hketa
-  git add . && git commit -m "Fix MaterialProbe owner in glassKey" \
+  git add . && git commit -m "Restore APP1933 left-rail predicted-arrival pill" \
     && git push origin main
-  # 或只覆蓋 5 檔：
-  unzip -o hketa-materialprobe-scope-fix.zip -d <repo 根目錄>
+  # 或只覆蓋 6 檔：
+  unzip -o hketa-app1933-left-pill.zip -d <repo 根目錄>
   cd <repo 根目錄> && git add -A && git commit -m "..." && git push

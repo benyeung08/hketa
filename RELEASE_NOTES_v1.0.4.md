@@ -33,13 +33,13 @@
 
 **② 第二站起顯示沿途各站預計到站時間（SECOND_STOP_PREDICTIONS）**
 
-- **🕑 兩層排版**：上車站照舊展開官方三班次；圖二原本得返紅線嘅空白位，而家由**第二站起**每站補上第一層「×× 分鐘」（藍色大字）＋第二層「××:××」（HKT 時鐘）。
+- **🕑 兩層排版（還原 App1933 左側藥丸）**：上車站照舊展開官方三班次；由**第二站起**每站喺**左邊時間軸欄**還原對照截圖「落車 18:54／18:56」嘅淺灰圓角藥丸（重用既有 `bg_trip_chip`／`input_bg`，0 新色值／drawable），入面第一層「×× 分鐘」＋第二層「××:××」兩行藍色大字；原先放喺右欄嘅同一個 `predictContainer` 搬咗去左欄，id／bind 邏輯一個都冇郁。
 
 - **📡 數字係官方即時 ETA**：新增純 Java `PredictedArrivals.java`（零 Android／可離線測），`EtaViewModel.loadStopPredictions()` 每批 12 個 `async` ＋ 120ms 讓路逐站查 `repo.etaFor()`，只認同路線最早一班，**唔係按站距推算**。
 
 - **🧠 唔撞 429**：`predictKey`（站序＋上車站＋路線＋方向）去重，唔跟 30 秒 ETA loop 重查；長路線最多查 18 個後續站，官方冇回報就如實顯示「暫無預計到站（官方未回報）」。
 
-- **🧾 Footer 分清**：左邊時間軸舊「落車／—」placeholder 收起；`detail_footer_honest` 講明「沿途站預計到站」有官方 ETA，而「車資／預計落車時間」仍然係「—」，唔捏造 $5.6／15:31。
+- **🧾 Footer 分清（除咗落車功能）**：左側藥丸寫「預計到站」，**唔寫「落車」、唔恢復落車功能** —— `tvAlight`／`tvAlightTime` 嘅 id、字串同 `View.GONE` bind 全部原封不動，唔捏造落車時間；`detail_footer_honest` 講明沿途站預計到站有官方 ETA，而「車資／預計落車時間」仍然係「—」，唔捏造 $5.6／15:31。
 
 
 **③ 檢查代碼、性能與真實 API（API_AUDIT ＋ AUDIT_FIX）**
@@ -237,13 +237,13 @@
 
 **② Predicted arrival times for every stop from the second stop onwards (SECOND_STOP_PREDICTIONS)**
 
-- **🕑 Two-layer layout**: the boarding stop still expands the official three arrivals; the blank area of image 2 now shows, from the **second stop onwards**, a first layer "×× minutes" (large blue) and a second layer "××:××" (HKT clock).
+- **🕑 Two-layer layout (APP1933 left-rail pill restored)**: the boarding stop still expands the official three arrivals; from the **second stop onwards** each stop restores the reference "落車 18:54 / 18:56" pale rounded pill in the **LEFT rail** (reusing the existing `bg_trip_chip` / `input_bg`, no new colour or drawable), with "×× minutes" + "××:××" as two large blue lines. The same `predictContainer` moved from the right column; ids and bind logic are untouched.
 
 - **📡 Numbers are official live ETA**: new pure-Java `PredictedArrivals.java` (no Android, offline-testable) drives `EtaViewModel.loadStopPredictions()` — batches of 12 `async` calls with 120ms pauses query `repo.etaFor()` per stop and keep only that route's earliest trip; **no distance-based inference**.
 
 - **🧠 No 429 storms**: `predictKey` (stop sequence + boarding stop + route + bound) de-duplicates and does not re-query on the 30 s ETA loop; long routes query at most 18 following stops, and an unanswered stop honestly shows "no predicted arrival (no official report)".
 
-- **🧾 Honest footer**: the old "alight / —" placeholder is hidden; `detail_footer_honest` distinguishes predicted arrivals (backed by official ETA) from fare / predicted alighting time, which stay "—" — no invented $5.6 / 15:31.
+- **🧾 Honest footer (EXCEPT the alight feature)**: the left pill is labelled "predicted arrival", **never "落車", and the alight feature is NOT restored** — `tvAlight` / `tvAlightTime` keep their exact ids, strings and `View.GONE` binding, with no invented alighting time. `detail_footer_honest` distinguishes predicted arrivals (backed by official ETA) from fare / predicted alighting time, which stay "—": no invented $5.6 / 15:31.
 
 
 **③ Code, performance and real-API audit (API_AUDIT + AUDIT_FIX)**
