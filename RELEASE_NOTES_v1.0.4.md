@@ -98,7 +98,7 @@
 
 - **🧰 Toolchain 保持**：AGP 8.5.2／Gradle 8.7／Kotlin 1.9.24／JDK 17 一個都冇郁；`gradle.properties` 加 `android.suppressUnsupportedCompileSdk=37`（對 37 係 warning 唔係 error）。
 
-- **🤖 CI 裝 platform**：兩處改裝 `platforms;android-37.0`，並加 `android-37 → android-37.0` 兼容別名，避免 `Failed to find target with hash string 'android-37'`。
+- **🤖 CI platform 修正（真 CI log）**：AGP 8.5.2 實報 `Failed to find Platform SDK with path: platforms;android-37`（`lintVitalReportRelease`）；改為明確 `--sdk_root` 優先裝 `platforms;android-37`，repo 只有 `android-37.0` 時先 fallback 並複製成**真正可用**嘅 `android-37/`（唔再靠條件式 symlink），再加 Gradle 前 fail-fast 驗證 `android.jar` ＋ `ApiLevel=37`。
 
 - **📐 行為變更如實**：targetSdk 37 起 sw≥600dp 忽略方向／可調整尺寸限制、部分 `CONFIG_*` 唔再重建 Activity；平板／折疊機排版未實機驗證，v1.0.0／1／2 說明仍保留當時 SDK 34 歷史數字。
 
@@ -194,7 +194,7 @@
 - `RELEASE_NOTES_${TAG}.md` 會由 **`v1.0.4` tag build** 自動選用做該版本 Release 內文；`VERSION_INFO.txt` 記錄實際 badging。
 - `applicationId = hk.eta.app`；Android 7.0+（minSdk 24），target / compile SDK **37（Android 17 / API 37）**；簽章指紋 `FE:7B:35:E1…20:02:57`。
 - 由舊版升級可直接覆蓋安裝（憑證一致）；若曾裝過唔同憑證嘅包，要先解除安裝。
-- Java 17 資料層 + Kotlin 1.9.24 UI／協程｜AGP 8.5.2｜Gradle 8.7｜JDK 17｜Android SDK 37.0 platform｜官方開放數據，免 API key。
+- Java 17 資料層 + Kotlin 1.9.24 UI／協程｜AGP 8.5.2｜Gradle 8.7｜JDK 17｜Android SDK 37 platform｜官方開放數據，免 API key。
 
 ### ✅ 驗證與資料來源
 
@@ -208,7 +208,7 @@
 
 - **⚠️ 版本欄位已 bump，但 APK 未組裝**：gradle 現為 `1.0.4`／`5`，可以直接打 `v1.0.4` tag；但呢邊冇編譯工具，Release 入面嘅 APK 要由 CI 重新組裝並通過 `RELEASE_VERSION_GATE`，唔會用舊 `1.0.3`／`4` 嘅 APK 冒充新版本。
 - **呢邊冇真機／編譯工具**：冇 `kotlinc`／Android SDK／Gradle／repo 權限；Kotlin 只做靜態符號同括號對照，Java 有 ECJ 實編譯，**未真跑 `compileReleaseKotlin`、未實機撳過附近卡、冇交付 APK、冇代為 push**。
-- **本機全綠唔等同 CI 成功**：你貼過嘅 `#1008`（`65369b3`、11-17、17s）係舊 run、要 Sign in 先睇到 logs；三條 annotation（Node 20／setup-java v4／ubuntu-latest）全部係 warning，唔係失敗原因。
+- **本機全綠唔等同 CI 成功**：真 CI log 報過 `Failed to find Platform SDK with path: platforms;android-37`（Gradle 8.7、`lintVitalReportRelease`、1m1s）—— 根因係 CI 只裝 `platforms;android-37.0`、冇 `--sdk_root`、條件式 symlink 冇落地；本輪已改為優先裝 `platforms;android-37` ＋ Gradle 前 fail-fast 驗證。`#1008`（`65369b3`、11-17、17s）係舊 run、要 Sign in 先睇到 logs；三條 annotation（Node 20／setup-java v4／ubuntu-latest）全部係 warning，唔係失敗原因。
 - **政府班次資料係 GTFS、唔係即時**：每兩星期更新、唔反映臨時改道；即時到站仍由官方 ETA 提供，兩者來源清楚分開。
 - **「未開出／未到站班次」係狀態標籤**：唔係新 ETA 數字；官方冇回報就如實留空，唔捏造。
 - **附近卡揀相反方向係按圖一→圖二嘅例子**：單方向／循環線只有一列就用該列；目錄未載入就如實降級，唔捏造第二方向。
@@ -302,7 +302,7 @@
 
 - **🧰 Toolchain unchanged**: AGP 8.5.2 / Gradle 8.7 / Kotlin 1.9.24 / JDK 17 are untouched; `gradle.properties` adds `android.suppressUnsupportedCompileSdk=37` (a warning, not an error, for 37).
 
-- **🤖 CI platform**: both install steps use `platforms;android-37.0` plus an `android-37 → android-37.0` alias, preventing `Failed to find target with hash string 'android-37'`.
+- **🤖 CI platform fixed (real CI log)**: AGP 8.5.2 actually reported `Failed to find Platform SDK with path: platforms;android-37` (`lintVitalReportRelease`); both steps now pin `--sdk_root` and install `platforms;android-37` first, fall back to `android-37.0` only when needed (copying it into a **real usable** `android-37/` tree instead of a conditional symlink), then fail fast before Gradle on `android.jar` + `ApiLevel=37`.
 
 - **📐 Behaviour changes stated honestly**: from targetSdk 37, sw≥600dp ignores orientation / resizability restrictions and some `CONFIG_*` no longer recreate the Activity; tablet / foldable layout is not device-verified, and the v1.0.0 / 1 / 2 notes keep their historical SDK 34 numbers.
 
@@ -398,7 +398,7 @@
 - `RELEASE_NOTES_${TAG}.md` is selected automatically by the **`v1.0.4` tag build** as that Release's body; `VERSION_INFO.txt` records the actual badging.
 - `applicationId = hk.eta.app`; Android 7.0+ (minSdk 24), target / compile SDK **37 (Android 17 / API 37)**; signing fingerprint `FE:7B:35:E1…20:02:57`.
 - Upgrading from an older build installs over the top (same certificate); if a differently signed build was installed before, uninstall it first.
-- Java 17 data layer + Kotlin 1.9.24 UI / coroutines | AGP 8.5.2 | Gradle 8.7 | JDK 17 | Android SDK 37.0 platform | official open data, no API key.
+- Java 17 data layer + Kotlin 1.9.24 UI / coroutines | AGP 8.5.2 | Gradle 8.7 | JDK 17 | Android SDK 37 platform | official open data, no API key.
 
 ### ✅ Verification and data sources
 
@@ -412,7 +412,7 @@
 
 - **⚠️ Version fields bumped, APK not yet assembled**: gradle is `1.0.4` / `5`, so `v1.0.4` can be tagged directly; but with no build tools here the Release APK must be rebuilt by CI and pass `RELEASE_VERSION_GATE` — no old `1.0.3` / `4` APK is passed off as the new version.
 - **No device / compiler here**: no `kotlinc`, Android SDK, Gradle or repo access; Kotlin is checked statically (symbols + brackets) while Java is really compiled by ECJ — **`compileReleaseKotlin` was not run, the nearby card was not tapped on a device, no APK was delivered, nothing was pushed**.
-- **Local green ≠ CI green**: the pasted `#1008` (`65369b3`, 11-17, 17s) is an old run whose logs need Sign in; all three annotations (Node 20 / setup-java v4 / ubuntu-latest) are warnings, not failure causes.
+- **Local green ≠ CI green**: a real CI log reported `Failed to find Platform SDK with path: platforms;android-37` (Gradle 8.7, `lintVitalReportRelease`, 1m1s) — the CI only installed `platforms;android-37.0` without `--sdk_root` and its conditional symlink never landed; this round installs `platforms;android-37` first and fails fast before Gradle. `#1008` (`65369b3`, 11-17, 17s) is an old run whose logs need Sign in; all three annotations (Node 20 / setup-java v4 / ubuntu-latest) are warnings, not failure causes.
 - **Government headway data is GTFS, not live**: updated fortnightly and blind to temporary diversions; live arrivals still come from official ETA, with the two sources clearly separated.
 - **"Not yet departed / not yet arrived" are status labels**: not new ETA numbers; an unanswered stop stays honestly blank, nothing is invented.
 - **Opposite-direction picking follows the image 1 → image 2 example**: single-direction / circular lines use their one row, and a missing catalogue degrades honestly without inventing a second direction.
