@@ -2403,7 +2403,13 @@ check("AGP 9.5.3 stable (9.6.0 is preview-only, max API 37)",
       and "agp-preview" in root_gradle
       and "google()" in settings_txt
       and "gradlePluginPortal()" in settings_txt)
-check("KGP 2.4.20 (published stable)", 'version "2.4.20"' in root_gradle)
+check("AGP 9.5.3 built-in Kotlin: no kotlin-android plugin / legacy jvmTarget DSL",
+      'id("org.jetbrains.kotlin.android")' not in root_gradle
+      and 'id("org.jetbrains.kotlin.android")' not in app_gradle
+      and "    kotlinOptions {" not in app_gradle
+      and "JavaVersion.VERSION_17" in app_gradle
+      and "AGP_9_5_BUILTIN_KOTLIN" in root_gradle
+      and "AGP_9_5_BUILTIN_KOTLIN" in app_gradle)
 check("Gradle 9.8.2 wrapper + pinned SHA-256", "gradle-9.8.2-bin.zip" in wrapper
       and "21bd5da2de49b642904077f38c0efdc7778e92b3ed0889392dca61b97e389607" in wrapper)
 check("Gradle 9.8.2 in CI", "gradle-9.8.2-bin.zip" in workflow
