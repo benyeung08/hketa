@@ -17,8 +17,8 @@
 
 介面由 `v1.0.0` 起採用 **APP1933 風格**：九巴紅色標頭、主頁附近路線卡片、底部三分頁、每條路線顯示未來三班次。**資料層完全冇改**——八種營運商、線路資料更新、App 內更新同簽名一致性全部保留。
 
-目前版本 **`v1.0.3`**（`versionCode = 4`）｜Android 7.0+（minSdk 24）｜target / compile SDK 34。
-中英雙語 Release 說明：[RELEASE_NOTES_v1.0.3.md](RELEASE_NOTES_v1.0.3.md)（現行）、[RELEASE_NOTES_v1.0.2.md](RELEASE_NOTES_v1.0.2.md)（歷史）、[RELEASE_NOTES_v1.0.1.md](RELEASE_NOTES_v1.0.1.md)（歷史）、[RELEASE_NOTES_v1.0.0.md](RELEASE_NOTES_v1.0.0.md)（首版）。
+目前版本 **`v1.0.4`**（`versionCode = 5`）｜**版本已 bump（Version bump complete）**｜Android 7.0+（minSdk 24）｜target / compile SDK **37（Android 17 / API 37）**。
+中英雙語 Release 說明：[RELEASE_NOTES_v1.0.4.md](RELEASE_NOTES_v1.0.4.md)（現行，2026-11-27 之後至 12-02）、[RELEASE_NOTES_v1.0.3.md](RELEASE_NOTES_v1.0.3.md)（歷史 `1.0.3`／`4`）、[RELEASE_NOTES_v1.0.2.md](RELEASE_NOTES_v1.0.2.md)（歷史）、[RELEASE_NOTES_v1.0.1.md](RELEASE_NOTES_v1.0.1.md)（歷史）、[RELEASE_NOTES_v1.0.0.md](RELEASE_NOTES_v1.0.0.md)（首版）。
 
 ### ✨ 功能
 
@@ -28,6 +28,13 @@
 - **⟳ ETA 自動刷新**：主頁附近路線卡片、已選車站、收藏、路線詳情全部前景定時更新；間隔 15／30／45／60 秒可揀、可關掉，唔重新定位、唔背景輪詢
 - **📦 已發佈版本都可補正式版**：`workflow_dispatch` 揀一個**已發佈** Release，用該 tag 自己嘅 source 重建已簽名正式版 APK，清走衝突 `.apk` 後只留一個 `-release.apk`；唔新建 Release、唔改 tag／內文（PUBLISHED_RELEASE_BACKFILL）
 - **🐛 CI 編譯修正（本輪最新）**：上一版改搜尋頁時，連仍被 7 處引用嘅 `permissionHint` 欄位一齊 cut 走，Kotlin 報 `Unresolved reference` 令 `assembleRelease` 失敗；已加返宣告＋`findViewById` 綁定，並新增 2 條符號檢查＋preflight drift，同類錯誤而家 0 秒報出
+- **⬇️ 非服務時間排最底＋同時到達成組（NEARBY_OUT_OF_SERVICE_LAST）**：每站分組入面，官方 ETA 回報「沒有服務／暫停服務／時段沒有服務」或完全冇班次嘅路線，**全部排喺該車站最底**；有顯示到達嘅路線一齊排喺較頂，**同一分鐘／同「-」／同時鐘到達**嘅路線成組相鄰、唔會被其他分鐘數插入。排序鍵只認官方即時 ETA 顯示嘅 label／tag，唔用日曆推算、唔另查 API、唔捏造服務時段；站際距離序同全部路線數不變。
+- **⚡ 站內最快到達先（NEARBY_SOONEST_FIRST）**：每個車站分組入面，**最快一班嘅路線排喺該站最頂**（站標題之後第一張卡）；總覽每行嘅路線號亦由快到慢。排序鍵只讀卡片實際顯示嘅第一班 label（`-`＝即將到站／`0–60` 分鐘／`HH:mm` 時鐘／`—`＝沒有服務放最後），純函式、唔另查網絡、唔用 `etaMillis`、唔捏造時間表；站際仍按距離序、卡片內容／路線總數完全不變。
+- **🔁 所有巴士／小巴循環線首尾站分開（LOOP_TERMINI）**：官方站序首尾同一個總站 id 都當**兩列獨立顯示**（用 `position + seq` 做身份，唔再用 `stopId` 令兩列共用 highlight／預計到站）；第一個站標「**未開出班次**」、最尾一個站標「**未到站班次**」，其餘站不變。判定覆蓋九巴／城巴／嶼巴／小巴／港鐵接駁巴士＋聯營，用官方 dest／首尾同站／循環 note，唔用路線號白名單；標籤只係狀態，官方三班次同預計到站數字完全唔改、唔捏造。
+- **🔗 附近卡撳入去 = 搜尋詳情頁（NEARBY_CARD_OPENS_SEARCH_DETAIL）**：圖一「12 往 尖沙咀東(麼地道) · 海麗邨巴士總站」嘅附近卡，而家開圖二「**12 往 海麗邨**」嘅路線詳情 —— 由已預載嘅官方目錄列揀**相反方向**（bound＋官方 dest），**唔帶附近站 id／站名**、標題唔再加 `(366341F6311738C5)`、auto-select 改揀官方站序第一站。附近卡同搜尋列共用同一個 `openDetail()`（零 IO、零新網絡請求、唔寫入搜尋紀錄）；目錄搵唔到就如實降級。
+- **📍 附近路線分車站顯示（NEARBY_BY_STATION）**：最頂一列「**所有最近的車站路線**」總覽，逐站列出**全部**路線號（由近至遠、唔 truncate）；之後每個車站一個標題（站名 · 路線數 · 距離）＋該站所有路線卡片。分組用卡片既有 `rank`（`fetchCards` 合併 KMB／CTB 同一實體站嘅 bucket key），唔會被兩家公司嘅站號／站名差異拆開；單站模式唔出總覽、唔重複。純決策層 `buildRows()`，主頁 RV 三種 view type，重用既有 `item_route_card.xml`，**0 新增檔／色值／drawable／權限**。
+- **⚡ 摺疊機／平板效能優化（LARGE_SCREEN_PERF）**：配置回調改用**精確簽名**去重（視窗尺寸／密度／深色／用戶偏好／模糊能力／材質探測），連續展開／摺合事件唔再重複改 View、cancel/recreate 動畫同做反射；**唔用**「闊度差 <50dp 就丟棄」呢類固定閾值（小變化都可能跨資源斷點）。五個 RecyclerView 由 7 處 `notifyDataSetChanged()` 改為 `DiffUtil` 局部更新（`DiffDispatch`，>400 列退回全量避免主線程 O(n²)），並加 `setHasFixedSize(true)`；ETA 刷新／定位仍喺背景、狀態留喺 ViewModel。`proguard-rules.pro` 已補 R8 keep rules，但 **release 仍 `isMinifyEnabled = false`** —— 未經真 Gradle 驗證唔盲開。
+- **📱 Android 17 摺疊機／平板適配（ANDROID17_LARGE_SCREEN）**：三個 Activity 明確 `resizeableActivity="true"`、唔鎖方向／比例；MainActivity 自行處理 `configChanges`（旋轉、展開／摺合、分割畫面、密度、深色），用 `Configuration.smallestScreenWidthDp` 分 COMPACT／MEDIUM／EXPANDED，即時重算懸浮玻璃位置、五個捲動頁底部預留（200–260dp）同大屏內容最大寬 720dp，狀態由 ViewModel 保留、唔靠重建。**唔加 WindowManager 依賴**，所以唔讀 hinge 角度／桌面感測器，姿態只按視窗尺寸誠實分類。
 - **🇨🇳 本輪最新：中國版 Android 17 液態玻璃相容＋取消導航欄下「☆ 加入收藏」掣**：新增 `NavGlassCompat.kt`（`CN_ANDROID17_GLASS`），依 AOSP《窗口模糊處理》查 `WindowManager#isCrossWindowBlurEnabled`；國內 ROM／省電模式停用 cross-window blur 時改用提高不透明度嘅實色玻璃（同一 56dp／28dp 藥丸），唔留透明欄透落底層；反射＋`runCatching`、唔引用 SDK 34 以上常數、唔靠 GMS 或廠商私有設定，設定頁如實顯示「系統停用視窗模糊 · 實色玻璃」。同時移除主頁列表底、懸浮導航欄下嘅「☆ 加入收藏」長條掣（`NAV_NO_FAV_BUTTON`）——**收藏功能冇取消**，路線詳情頁「收藏」動作、收藏分頁同長按移除照舊，只更新空頁文案
 - **🧩 真實 CI 回報修正**：`compileReleaseKotlin` 報 `EtaViewModel.kt:385 Unresolved reference: app` —— `app` 只係主建構函數參數（無 `val`）、唔係類別成員，`loadNearbyRoutes()` 直接用咗 `app.getString(...)`；已喺區塊內補 `val app = getApplication<Application>()`（同 `refreshNearbyCards()` 一致），checker 新增通用 `app.` 作用域掃描＋2 條硬閘＋preflight/workflow drift，修復前版本 0 秒擋低
 - **🚀 開 App 就更新線路資料一次（v1.0.3）**：`HkEtaApp.onCreate()` 每個 process 觸發一次 `RouteDataStore.refresh(false)`；`LaunchCatalogueRefresh.claimOnce()` 純 Kotlin process 閘保證一次冷啟動只下載一次（ViewModel 共用 gate 做後備），唔再受「每日／每 3 日／每星期」同「0 = 手動」節流；**「僅 Wi-Fi」限制同「必須啟用手機網絡」預檢都已取消**，`BUSY` 讓路；成功後寫 `markChecked`，`CatalogueRefreshNotifier` 通知搜尋頁即刻用新快照重新預載。設定頁手動更新唔受影響，連線失敗如實回報、唔自動重試
@@ -43,7 +50,7 @@
 - **📝 v1.0.0 雙語說明（截至 2026-11-19）**：`RELEASE_NOTES_v1.0.0.md` 中英各 5 章 33 條對稱，收錄 APP1933 搜尋／無地圖詳情／定位授權／懸浮導航欄／ETA 自動刷新，明確唔收 11-20 改動；純文字，唔使 push code
 - **📝 v1.0.2 雙語說明（2026-11-24，歷史）**：`RELEASE_NOTES_v1.0.2.md` 中英各 **5 章 43 條**完全對稱、2 段 `#### 📅` 分組（上午／收尾），收錄截圖式搜尋頁、`permissionHint` 編譯修正、只出正式版 APK、前景位置更新、同站更多路線、同號分卡、取消進階＋導航欄移位、恢復本地資料；`app/build.gradle.kts` 同步 bump 到 `versionCode = 3`／`versionName = 1.0.2`，`RELEASE_NOTES_${TAG}.md` 自動對應 `v1.0.2` tag，舊兩份說明加歷史註記、唔郁已簽名 APK
 - **📝 v1.0.1 雙語說明（本輪：2026-11-20 至最新）**：`RELEASE_NOTES_v1.0.1.md` 重寫為**只列 20 號至最新**，中英各 5 章 33 條對稱；移除「昨天／今天」舊分組同重複條目，完整收錄聯營／站名規則／正式版對應／backfill／CI 修正／GMB 循環線班次／說明分界／離線驗證
-- **🧩 四份說明互補、舊檔保留歷史**：`v1.0.0` 截至 11-19、`v1.0.1` 由 11-20 起（當時「至最新」係歷史表述）、`v1.0.2` 收錄 11-24、**`v1.0.3` 收錄 11-25 起至最新（現行，`1.0.3`／`4`）**；`RELEASE_NOTES_${TAG}.md` 按 tag 各自選用，改說明唔郁 APK／tag、唔使重跑 CI
+- **🧩 五份說明互補、舊檔保留歷史**：`v1.0.0` 截至 11-19、`v1.0.1` 由 11-20 起（當時「至最新」係歷史表述）、`v1.0.2` 收錄 11-24、`v1.0.3` 收錄 11-25 至 11-27（歷史 `1.0.3`／`4`）、**`v1.0.4` 收錄 11-27 之後至 12-02（現行 `1.0.4`／`5`）**；`RELEASE_NOTES_${TAG}.md` 按 tag 各自選用，改說明唔郁 APK／tag、唔使重跑 CI
 - **📝 v1.0.1 中英雙語 Release 說明**：`RELEASE_NOTES_v1.0.1.md` 兩版各 5 章、33 條要點完全對稱，`RELEASE_NOTES_${TAG}.md` 自動對應 tag，唔會誤用 v1.0.0 內文
 - **🆕 本輪交付**：`HK_ETA_v1.0.1_Release_說明_中英雙語_2026-11-20至最新.md` 可直接貼；另附最小包、合併包與完整專案 zip
 - **🔁 綠小巴循環線班次修正**：第一站顯示三個**唔同**班次而唔係三個同一班次；最後一站顯示**自己**嘅三個唔同班次、唔再同第一站重複（資料驅動、唔捏造班次）
@@ -81,7 +88,7 @@ FE:7B:35:E1:9D:90:F5:88:09:1B:08:1B:05:28:40:12:71:56:52:24:13:2D:9A:EB:1C:C0:53
 
 ### 🛠 由原始碼建置
 
-需要 **JDK 17**、**Android SDK 34 / Build Tools 34.0.0**、**Gradle 8.7**。
+需要 **JDK 17**、**Android SDK 37.0（API 37）/ Build Tools 34.0.0**、**Gradle 8.7**；CI 會為舊 AGP 建立 `android-37` 平台別名。
 
 ```bash
 gradle assembleRelease --no-daemon
@@ -92,12 +99,14 @@ gradle assembleRelease --no-daemon
 
 推送到 `main` **或**打 `v*` tag，`.github/workflows/build-apk.yml` 都會組裝**正式版（signed release）APK**，Actions「Artifacts」區從此只有一個 `hketa-release-apk`；**唔再組裝／上傳 debug APK**。打 tag 時額外跑版本三重校驗並發布到該版本嘅 Release：
 
+> ✅ **版本已 bump 到 `v1.0.4`／`5`（Version bump complete）**：`app/build.gradle.kts`、`update_pill.xml` 設計預覽、兩個 drift gate 同版本 checker 斷言已同步；下面示例可直接用。**本輪只改版本欄位／說明／CI needle，冇重新編譯 APK、冇打 tag、冇代為 push**。
+
 ```bash
 # 1) 先 bump 兩個版本欄位
-#    app/build.gradle.kts: versionCode = 4 / versionName = "1.0.3"
-git add app/build.gradle.kts && git commit -m "Bump to 1.0.3" && git push origin main
+#    app/build.gradle.kts: versionCode = 5 / versionName = "1.0.4"
+git add app/build.gradle.kts && git commit -m "Bump to 1.0.4" && git push origin main
 # 2) tag 必須同 versionName 對應
-git tag v1.0.3 && git push origin v1.0.3
+git tag v1.0.4 && git push origin v1.0.4
 ```
 
 ### 🏷 正式版 APK 與 Releases 版本對應
@@ -325,7 +334,7 @@ CI 第一步係**自包含預檢**（唔依賴 repo 入面任何 `.py`），會�
 ### 🔗 相關
 
 - Repo：https://github.com/benyeung08/hketa
-- Release 說明：[RELEASE_NOTES_v1.0.3.md](RELEASE_NOTES_v1.0.3.md)（現行）／[RELEASE_NOTES_v1.0.2.md](RELEASE_NOTES_v1.0.2.md)／[RELEASE_NOTES_v1.0.0.md](RELEASE_NOTES_v1.0.0.md)
+- Release 說明：[RELEASE_NOTES_v1.0.4.md](RELEASE_NOTES_v1.0.4.md)（現行）／[RELEASE_NOTES_v1.0.3.md](RELEASE_NOTES_v1.0.3.md)（歷史）／[RELEASE_NOTES_v1.0.2.md](RELEASE_NOTES_v1.0.2.md)／[RELEASE_NOTES_v1.0.0.md](RELEASE_NOTES_v1.0.0.md)
 - 資料來源：[DATA.GOV.HK](https://data.gov.hk) 及各營運商開放數據、[MTR Open Data](https://opendata.mtr.com.hk)
 
 ### 📄 授權與聲明
@@ -346,8 +355,8 @@ CI 第一步係**自包含預檢**（唔依賴 repo 入面任何 `.py`），會�
 
 Since `v1.0.0` the shell follows the **APP1933** layout: KMB-red header, nearby-route cards, four bottom tabs, and the next three arrivals per route. **The data layer is untouched** — all eight operators, the catalogue updater, the in-app updater and signature consistency remain.
 
-Current version **`v1.0.3`** (`versionCode = 4`) | Android 7.0+ (minSdk 24) | target / compile SDK 34.
-Bilingual release notes: [RELEASE_NOTES_v1.0.3.md](RELEASE_NOTES_v1.0.3.md) (current), [RELEASE_NOTES_v1.0.2.md](RELEASE_NOTES_v1.0.2.md) (history), [RELEASE_NOTES_v1.0.1.md](RELEASE_NOTES_v1.0.1.md) (history), [RELEASE_NOTES_v1.0.0.md](RELEASE_NOTES_v1.0.0.md) (first release).
+Current version **`v1.0.4`** (`versionCode = 5`) | **Version bump complete** | Android 7.0+ (minSdk 24) | target / compile SDK **37 (Android 17 / API 37)**.
+Bilingual release notes: [RELEASE_NOTES_v1.0.4.md](RELEASE_NOTES_v1.0.4.md) (current, after 2026-11-27 through 12-02), [RELEASE_NOTES_v1.0.3.md](RELEASE_NOTES_v1.0.3.md) (history `1.0.3` / `4`), [RELEASE_NOTES_v1.0.2.md](RELEASE_NOTES_v1.0.2.md) (history), [RELEASE_NOTES_v1.0.1.md](RELEASE_NOTES_v1.0.1.md) (history), [RELEASE_NOTES_v1.0.0.md](RELEASE_NOTES_v1.0.0.md) (first release).
 
 ### ✨ Features
 
@@ -357,6 +366,13 @@ Bilingual release notes: [RELEASE_NOTES_v1.0.3.md](RELEASE_NOTES_v1.0.3.md) (cur
 - **⟳ ETA auto-refresh**: Home nearby cards, the selected stop, favourites and route detail all poll in the foreground; 15 / 30 / 45 / 60 s selectable, switchable off, no re-location, no background polling
 - **📦 Backfill an already-published Release**: a `workflow_dispatch` run rebuilds the signed production APK from THAT tag's own source, prunes conflicting `.apk` assets and leaves exactly one `-release.apk` — no new Release, no tag move, no body rewrite (PUBLISHED_RELEASE_BACKFILL)
 - **🐛 CI compile fix (latest this round)**: rewiring the search page also cut the `permissionHint` field that 7 call sites still used, so Kotlin reported `Unresolved reference` and `assembleRelease` failed; the declaration + `findViewById` binding are restored, with 2 new symbol checks and a preflight drift rule so the same mistake is caught in 0 seconds
+- **⬇️ Out-of-service routes last + same-arrival grouping (NEARBY_OUT_OF_SERVICE_LAST)**: inside each station group, routes whose official ETA reports "no service / suspended / no service in this period", or that have no arrivals at all, **all sink to the bottom of that station**; routes with a displayed arrival stay together near the top, and routes **arriving at the same minute / same "-" / same clock time remain adjacent** rather than being split by other minute values. The sort key reads only the official live ETA label / tag — no calendar inference, no extra API call, no invented service hours; the inter-station distance order and full route count are unchanged.
+- **⚡ Soonest arrival first within each station (NEARBY_SOONEST_FIRST)**: inside every station group the route with the **earliest arrival is pinned to the top of that station** (first card after the header); the per-station route numbers in the top summary follow the same order. The key reads only the first trip label actually shown on the card (`-` = due / `0–60` min / `HH:mm` clock / `—` = no service goes last) — pure, no extra network calls, no `etaMillis`, no invented timetable; station order stays by distance and card content / route count are unchanged.
+- **🔁 Separate first / last stops for ALL bus & minibus loops (LOOP_TERMINI)**: when the official sequence has the same terminus id at both ends, they stay **two independent rows** (identity = `position + seq`, so a shared `stopId` no longer makes both rows share highlight / predicted arrivals); the first stop is labelled "**未開出班次**" (not yet departed) and the last "**未到站班次**" (not yet arrived), all other stops unchanged. Detection covers KMB / CTB / NLB / GMB / MTRB + joint routes using the official dest / first==last / circular note, with no route-number whitelist; the label is a status only — official three arrivals and predicted times are untouched and never invented.
+- **🔗 Nearby card opens the SEARCH detail page (NEARBY_CARD_OPENS_SEARCH_DETAIL)**: tapping the nearby card in image 1 ("12 往 尖沙咀東(麼地道) · 海麗邨巴士總站") now opens the detail page of image 2 ("**12 往 海麗邨**") — it picks the **opposite direction** (official bound + dest) from the already-preloaded catalogue rows, sends **no nearby stop id / name**, so the title no longer gains `(366341F6311738C5)` and auto-select uses the first official stop. Home cards and search rows share one `openDetail()` (zero IO, no new network call, no search-history write); missing catalogue rows degrade honestly.
+- **📍 Nearby routes grouped by station (NEARBY_BY_STATION)**: a top row "**All routes at the nearest stations**" lists **every** route number per station, nearest first, with no truncation; each station then gets its own header (name · route count · distance) followed by all of its route cards. Grouping uses the existing card `rank` — the bucket key `fetchCards` already uses to merge KMB / CTB aliases of one physical stop — so differing operator stop ids / names cannot split a station; single-stop mode shows no duplicate summary. Pure `buildRows()` decision layer, three RecyclerView view types, existing `item_route_card.xml` reused, **0 new files / colours / drawables / permissions**.
+- **⚡ Foldable / tablet performance (LARGE_SCREEN_PERF)**: config callbacks now de-duplicate by an **exact signature** (window size / density / dark mode / user prefs / blur capability / material probe), so a single unfold no longer re-writes Views, cancels/recreates animators and repeats reflection. **No** "skip if width changed <50dp" fixed threshold (small changes can cross resource breakpoints). Seven `notifyDataSetChanged()` calls became `DiffUtil` partial updates via `DiffDispatch` (>400 rows fall back to a full refresh to avoid main-thread O(n²)), plus `setHasFixedSize(true)` on five RecyclerViews; ETA refresh / location stay on background threads with state in the ViewModel. `proguard-rules.pro` now carries R8 keep rules, but **release still has `isMinifyEnabled = false`** — not enabled without a real Gradle verification.
+- **📱 Android 17 foldable / tablet support (ANDROID17_LARGE_SCREEN)**: all three Activities declare `resizeableActivity="true"` with no orientation or aspect-ratio lock; MainActivity handles its own `configChanges` (rotate, unfold/fold, split-screen, density, dark mode) and uses `Configuration.smallestScreenWidthDp` for COMPACT / MEDIUM / EXPANDED window classes, recomputing the floating-glass geometry, the five scroll pages' bottom inset (200–260dp) and a 720dp max content width instantly. State stays in the ViewModel instead of relying on recreation. **No WindowManager dependency**, so hinge angle / desk-mode sensors are not read; posture is an honest size-based classification.
 - **🇨🇳 Latest this round: China-ROM Android 17 glass compatibility + REMOVE the "☆ 加入收藏" button under the bar**: `NavGlassCompat.kt` (`CN_ANDROID17_GLASS`) queries `WindowManager#isCrossWindowBlurEnabled` per AOSP window-blur guidance; when a domestic ROM or battery saver disables cross-window blur it switches to higher-alpha opaque glass (same 56dp / 28dp pill) instead of a transparent strip, with reflective + `runCatching` calls, no SDK>34 constants, no GMS / vendor-private keys, and an honest Settings state. The `☆ 加入收藏` strip under the floating nav is removed (`NAV_NO_FAV_BUTTON`) — **favourites are NOT removed**: detail-page Favourite action, favourites tab and long-press removal all remain, with an updated empty-state hint
 - **🧩 Real-CI-reported fix**: `compileReleaseKotlin` failed with `EtaViewModel.kt:385 Unresolved reference: app` — `app` is only a primary-constructor parameter (no `val`), not a class member, yet `loadNearbyRoutes()` called `app.getString(...)`; the block now declares `val app = getApplication<Application>()` (matching `refreshNearbyCards()`), and the checker adds a generic `app.` scope scan + 2 hard gates + preflight/workflow drift that reject the broken version in 0 seconds
 - **🚀 Refresh route data once on every app launch (v1.0.3)**: `HkEtaApp.onCreate()` triggers one `RouteDataStore.refresh(false)` per process; pure-Kotlin `LaunchCatalogueRefresh.claimOnce()` guarantees exactly one download per cold start (the ViewModel shares the gate as a fallback), with no more daily / 3-day / weekly or "manual only" throttling; **both the Wi-Fi-only limit and the "mobile network must be enabled" pre-check are removed**, and a busy refresh is skipped; on success `markChecked` is written and `CatalogueRefreshNotifier` makes the search page re-preload from the new snapshot immediately. Manual Settings updates are unaffected; failed connections are reported honestly and not retried automatically
@@ -372,7 +388,7 @@ Bilingual release notes: [RELEASE_NOTES_v1.0.3.md](RELEASE_NOTES_v1.0.3.md) (cur
 - **📝 Bilingual v1.0.0 notes (through 2026-11-19)**: `RELEASE_NOTES_v1.0.0.md` is fully symmetric at 5 sections / 33 bullets per language, covering the APP1933 search, map-free detail, location consent, floating nav bar and ETA auto-refresh, and explicitly excludes the 11-20 work; text-only, no code push needed
 - **📝 Bilingual v1.0.2 notes (2026-11-24, history)**: `RELEASE_NOTES_v1.0.2.md` is fully symmetric at **5 sections / 43 bullets per language** with 2 `#### 📅` groups (morning / wrap-up), covering the screenshot-style search page, the `permissionHint` compile fix, production-APK-only Artifacts, foreground position updates, more routes per stop, same-number operator split, Advanced removal + nav relocation and restored local data; `app/build.gradle.kts` is bumped to `versionCode = 3` / `versionName = 1.0.2`, `RELEASE_NOTES_${TAG}.md` matches the `v1.0.2` tag automatically, and the two older note files get a historical note without touching any signed APK
 - **📝 Bilingual v1.0.1 notes (this round: 2026-11-20 through the latest)**: `RELEASE_NOTES_v1.0.1.md` is rewritten to list **only 20th-through-latest**, fully symmetric at 5 sections / 33 bullets per language; the old "Yesterday / Today" split and duplicated bullets are removed, and joint routes / stop-name rules / version matching / backfill / CI fixes / the GMB circular-trip fix / the notes boundary / offline verification are all recorded
-- **🧩 Four notes, old ones kept as history**: `v1.0.0` stops at 11-19, `v1.0.1` starts at 11-20 (its "through the latest" wording is a historical snapshot), `v1.0.2` covers 11-24, **`v1.0.3` covers 11-25 through the latest (current, `1.0.3` / `4`)**; `RELEASE_NOTES_${TAG}.md` picks the matching file per tag, and editing notes never touches the APK / tag or needs a CI re-run
+- **🧩 Five notes, old ones kept as history**: `v1.0.0` stops at 11-19, `v1.0.1` starts at 11-20 (its "through the latest" wording is a historical snapshot), `v1.0.2` covers 11-24, `v1.0.3` covers 11-25 through 11-27 (history `1.0.3` / `4`), **`v1.0.4` covers after 11-27 through 12-02 (current `1.0.4` / `5`)**; `RELEASE_NOTES_${TAG}.md` is chosen per tag, and editing notes never touches the APK / tag or needs a CI rerun
 - **📝 Bilingual v1.0.1 release notes**: `RELEASE_NOTES_v1.0.1.md` is fully symmetric in both languages (5 sections, 33 bullets each); `RELEASE_NOTES_${TAG}.md` matches the tag automatically and never reuses the v1.0.0 body
 - **🆕 Delivered this round**: `HK_ETA_v1.0.1_Release_說明_中英雙語_2026-11-20至最新.md` is paste-ready, plus a minimal pack, a merged pack and the full-project zip
 - **🔁 GMB circular trips fixed**: the first stop shows three DISTINCT trips instead of three copies of one, and the last stop shows its OWN three distinct trips instead of repeating the first (data-driven, never fabricated)
@@ -410,7 +426,7 @@ FE:7B:35:E1:9D:90:F5:88:09:1B:08:1B:05:28:40:12:71:56:52:24:13:2D:9A:EB:1C:C0:53
 
 ### 🛠 Build from source
 
-Requires **JDK 17**, **Android SDK 34 / Build Tools 34.0.0**, **Gradle 8.7**.
+Requires **JDK 17**, **Android SDK 37.0 (API 37) / Build Tools 34.0.0**, **Gradle 8.7**; CI creates an `android-37` platform alias for the older AGP.
 
 ```bash
 gradle assembleRelease --no-daemon
@@ -421,12 +437,14 @@ gradle assembleRelease --no-daemon
 
 Pushing to `main` **or** a `v*` tag triggers `.github/workflows/build-apk.yml`, which assembles the **signed production (release) APK**; the Actions "Artifacts" section now contains exactly one `hketa-release-apk` and **no debug APK is built or uploaded at all**. Tag builds additionally run the three-way version gate and publish to that version's Release:
 
+> ✅ **Version bumped to `v1.0.4` / `5` (Version bump complete)**: `app/build.gradle.kts`, the `update_pill.xml` design-time preview, both drift gates and the version checker assertions are in sync; the example below can be used as-is. **This round changes version fields / notes / CI needles only — no recompiled APK, no tag, no push on your behalf**.
+
 ```bash
 # 1) bump BOTH version fields first
-#    app/build.gradle.kts: versionCode = 4 / versionName = "1.0.3"
-git add app/build.gradle.kts && git commit -m "Bump to 1.0.3" && git push origin main
+#    app/build.gradle.kts: versionCode = 5 / versionName = "1.0.4"
+git add app/build.gradle.kts && git commit -m "Bump to 1.0.4" && git push origin main
 # 2) the tag must match versionName
-git tag v1.0.3 && git push origin v1.0.3
+git tag v1.0.4 && git push origin v1.0.4
 ```
 
 ### 🏷 Production APK ↔ matching Release version
@@ -651,7 +669,7 @@ On failure, an extra `Show real Gradle error` step prints the real cause as `::e
 ### 🔗 Related
 
 - Repo: https://github.com/benyeung08/hketa
-- Release notes: [RELEASE_NOTES_v1.0.3.md](RELEASE_NOTES_v1.0.3.md) (current) / [RELEASE_NOTES_v1.0.2.md](RELEASE_NOTES_v1.0.2.md) / [RELEASE_NOTES_v1.0.0.md](RELEASE_NOTES_v1.0.0.md)
+- Release notes: [RELEASE_NOTES_v1.0.4.md](RELEASE_NOTES_v1.0.4.md) (current) / [RELEASE_NOTES_v1.0.3.md](RELEASE_NOTES_v1.0.3.md) (history) / [RELEASE_NOTES_v1.0.2.md](RELEASE_NOTES_v1.0.2.md) / [RELEASE_NOTES_v1.0.0.md](RELEASE_NOTES_v1.0.0.md)
 - Data sources: [DATA.GOV.HK](https://data.gov.hk), operator open-data feeds, [MTR Open Data](https://opendata.mtr.com.hk)
 
 ### 📄 License & disclaimer

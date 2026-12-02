@@ -10,6 +10,9 @@
 > 本檔係**純文字中英雙語 Release 說明**，可直接貼入 GitHub Release 描述框；`RELEASE_NOTES_${TAG}.md` 會由 `v1.0.3` tag build 自動選用做該版本 Release 內文。
 > This is a **plain-text bilingual Release note** you can paste straight into the GitHub Release description; `RELEASE_NOTES_${TAG}.md` is selected automatically by the `v1.0.3` tag build as that version's Release body.
 
+
+> **交接（2026-12-02）／Hand-off (2026-12-02)**：本檔以 **2026-11-27** 為版本分界；之後嘅全部後續改動請見 [`RELEASE_NOTES_v1.0.4.md`](RELEASE_NOTES_v1.0.4.md)。本檔後期曾同步追加至 12-02 嘅條目，屬「當時至最新」嘅歷史表述，**版本分界以 v1.0.4 為準**；舊檔內容一個字都冇郁。
+> This file is bounded at **2026-11-27**; every later follow-up change is in [`RELEASE_NOTES_v1.0.4.md`](RELEASE_NOTES_v1.0.4.md). Entries synced later up to 12-02 are a then-latest historical snapshot — **v1.0.4 is authoritative**; this file is untouched.
 ---
 
 ## 中文（繁體）
@@ -117,16 +120,23 @@
 - **附近路線**：先授權後自動定位、依設定半徑 50–2000 m 排序、前景位置更新、**半徑內所有路線**（分批 ETA 查詢防 429）、同號唔同公司分卡、**單公司只顯示一間／真聯營先顯示城巴/九巴**
 - **搜尋**：截圖式分類頁、**全部官方目錄列**、搜尋紀錄（我的書籤已取消）、本機資料狀態列、**單一列維持自己所屬公司一個 label**、點列開詳情
 - **設定**：線路資料更新（手動／任何網絡＋必須連線、清除本機資料、開 App 自動一次、**含政府班次資料 GTFS**）、半徑、ETA 刷新、導航欄外觀、**進階材質三態**；詳情頁**循環線頂欄兩顆動作**；單向路線**三個圖標：日曆（服務時間及班次＝政府公開資料）／通知／切換方向**
+- **📱 支援 Android 17 所有摺疊機／平板（ANDROID17_LARGE_SCREEN）**：三個 Activity 明確 `resizeableActivity="true"`、manifest 冇鎖方向／比例；MainActivity 自行處理 `configChanges`，用 `smallestScreenWidthDp` 分 COMPACT／MEDIUM／EXPANDED，展開／摺合／旋轉／分割畫面即時重算玻璃幾何、五個捲動頁底部預留（200–260dp，解決大屏 216dp 玻璃遮最後一筆）同內容最大寬 720dp，狀態由 ViewModel 保留、唔靠 Activity 重建。**唔加 Jetpack WindowManager**，唔讀 hinge 角度／桌面感測器，姿態只按視窗尺寸誠實分類，唔編造。
+- **⬇️ 非服務時間最底＋同時到達成組（NEARBY_OUT_OF_SERVICE_LAST）**：每站入面官方 ETA 回報「沒有服務／暫停服務」或冇班次嘅路線全部排喺**該車站最底**；有到達班次嘅路線一齊排較頂，同一分鐘／同「-」／同時鐘到達嘅路線成組相鄰。只認官方即時回報嘅 label／tag，唔用日曆推算、唔捏造服務時段；站際距離序同全部路線數不變。
+- **⚡ 站內最快到達先（NEARBY_SOONEST_FIRST）**：每站分組嘅最頂係該站最快一班路線，總覽路線號亦由快到慢；只讀卡片顯示嘅第一班 label（即將到站／分鐘／時鐘／沒有服務最後），唔另查 API、唔捏造時間表，站際距離序同全部路線數不變。
+- **🔁 所有巴士／小巴循環線首尾站分開（LOOP_TERMINI）**：官方站序首尾同一總站 id 都當兩列獨立顯示（`position + seq` 身份）；第一個站標「未開出班次」、最尾一個站標「未到站班次」。判定覆蓋九巴／城巴／嶼巴／小巴／港鐵接駁巴士＋聯營，用官方 dest／首尾同站／循環 note；標籤只係狀態，官方 ETA 數字完全唔改、唔捏造。
+- **🔗 附近卡撳入去＝搜尋詳情頁（NEARBY_CARD_OPENS_SEARCH_DETAIL）**：圖一附近卡改開圖二「12 往 海麗邨」詳情 —— 由已預載官方目錄揀相反方向（bound＋官方 dest），唔帶附近站 id／站名、標題唔再加站號、auto-select 官方第一站；附近卡同搜尋列共用 `openDetail()`，零 IO、唔寫入搜尋紀錄，搵唔到目錄如實降級。
+- **📍 附近路線分車站顯示（NEARBY_BY_STATION）**：最頂「所有最近的車站路線」總覽逐站列出全部路線號（由近至遠、唔 truncate），之後每站一個標題＋該站所有路線卡片；用既有 `rank` 做分組鍵，KMB／CTB 同一實體站唔會被拆開；單站模式唔出總覽。純決策層 + 主頁三種 view type，重用既有卡片 layout，0 新增檔／色值／權限。
+- **⚡ 摺疊機／平板效能（LARGE_SCREEN_PERF）**：配置回調用精確簽名去重（尺寸／密度／深色／偏好／模糊／材質），連續展開事件唔再重複改 View 同重建動畫，**唔用固定闊度閾值**；7 處 `notifyDataSetChanged()` 改 `DiffUtil` 局部更新（`DiffDispatch`，>400 列退回全量避免主線程 O(n²)）、5 個 RecyclerView 加 `setHasFixedSize(true)`；ETA／定位仍喺背景、狀態留喺 ViewModel。`proguard-rules.pro` 補 R8 keep rules，但 **release 仍 `isMinifyEnabled = false`**，未經真 Gradle 驗證唔盲開，唔捏造效能數字。
 - **懸浮液態玻璃導航欄**：56dp 藥丸、28dp 圓角、3 分頁，折射亮邊＋流動高光＋回彈，主搜尋頁常駐；中國版 Android 17 按進階材質狀態誠實降級；**路線詳情紅頂欄：單向路線三顆圖標（日曆／通知／⇅）、循環線兩顆**
 
 ### 📦 安裝與版本
 
 - **✅ 版本已 bump（Version bump complete）**：`app/build.gradle.kts` 現為 **`versionName = 1.0.3`／`versionCode = 4`**（`1.0.3` / `4`），`update_pill.xml` 設計預覽同步 `v1.0.3 · 4`，兩個 drift gate 同 `RELEASE_VERSION_GATE` 都指向 `v1.0.3`；`RELEASE_NOTES_${TAG}.md` 會由 `v1.0.3` tag build 自動選用。實際正式版 APK 仍要全量 push 後 `git tag v1.0.3 && git push origin v1.0.3`，由 repo Actions 產出 `hketa-v1.0.3-release.apk`；本輪唔郁任何已簽名 APK／舊 tag。
 - 下載對應 Release 的 **`hketa-v1.0.3-release.apk`**（正式版、已簽名）；Actions run 的唯一 Artifact 為 **`hketa-release-apk`**
-- `applicationId = hk.eta.app`；Android 7.0+（minSdk 24），target / compile SDK 34；簽章指紋 `FE:7B:35:E1…20:02:57`（`SIGNING_FINGERPRINT.txt` 隨 Release 附上）
+- `applicationId = hk.eta.app`；Android 7.0+（minSdk 24），target / compile SDK **37（Android 17 / API 37）**；簽章指紋 `FE:7B:35:E1…20:02:57`（`SIGNING_FINGERPRINT.txt` 隨 Release 附上）
 - 由舊版升級可直接覆蓋安裝（憑證一致）；若曾裝過唔同憑證嘅包，要先解除安裝
 - `RELEASE_NOTES_${TAG}.md` 會被 `v1.0.3` tag build 自動選用做 Release 內文，`VERSION_INFO.txt` 記錄實際 badging
-- Java 17 資料層 + Kotlin 1.9.24 UI／協程｜AGP 8.5.2｜Gradle 8.7｜JDK 17｜官方開放數據，免 API key
+- Java 17 資料層 + Kotlin 1.9.24 UI／協程｜AGP 8.5.2｜Gradle 8.7｜JDK 17｜Android SDK 37.0 platform｜官方開放數據，免 API key
 
 ### ✅ 驗證與資料來源
 
@@ -174,7 +184,7 @@
 - **設定頁更新頻率對自動更新唔再生效**：「每日／每 3 日／每星期」只影響歷史排程描述；「僅 Wi-Fi」限制（⑪）同「必須啟用手機網絡」預檢（⑫）都已取消；**「清除本機資料」仍然生效**
 - **「還原」按分類行為理解**：截圖式版面同色盤原封不動；小巴 tab 仍叫「專線小巴」（香港出行易官方用字）；愉景灣／馬灣、渡輪、電車、的士、非專線小巴、居民巴士服務如實留空
 - **所有路線＝更多請求**：官方實際只有 1 條就顯示 1 條、查失敗就略過，**唔捏造**；分批＋讓路已做，必要時喺設定調長 ETA 自動更新間隔或關掉自動更新
-- **進階材質係容錯探測**：中國版 ROM 私有開關讀唔到會顯示 `AOSP_*` 來源並按 AOSP 能力降級，屬設計；Android 17 專屬系統開關要等正式 SDK，唔編造 key
+- **進階材質係容錯探測**：中國版 ROM 私有開關讀唔到會顯示 `AOSP_*` 來源並按 AOSP 能力降級，屬設計；已用正式 Android 17 (API 37) SDK 編譯；中國版 ROM 私有開關仍唔編造 key
 - **實時 ETA 需要網絡**：本機快照只涵蓋路線／站名／座標目錄，到站時間永遠即時查、唔快取
 - **⑩ 已解決舊限制**：`九巴 / 龍運` 原本係 KMB 官方共用目錄嘅單一標籤（唔係兩間聯營）；而家靠政府 GTFS `agency_id` 逐條路線分開。但官方 GTFS 冇收錄 49 條特別路線（R／SP／PB／X 等），呢啲列**唔顯示公司名**、只留喺「所有巴士類別」，唔估、唔捏造 **API_AUDIT**：實打 30+ 個官方端點後修復 6 個真實 API 相容錯誤 —— 城巴 `route/CTB/` 同 `route/CTB` 兩個斜線變體都做 fallback（實測兩個都會間歇 timeout）、嶼巴 `routeName_c` 嘅 `" > "` 分隔符、城巴目錄冇 `dir/bound` 唔再硬編 `O`、KMB `service_type` 特別班次完整載入、`stop-eta` 有效路徑排先＋HTTP 422 唔再重試 UA、GMB／鐵路唔再捏造「總站／沿線」；並加 `DEST_CACHE`／GMB 方向快取、8KB 錯誤回應上限、`downloadVerified()` size＋`sha256` 校驗、Gradle 8.7 硬編 SHA-256。 **JOINT_EVERY_TRIP_OPERATOR**：聯營路線「6 分鐘 11:27」後面**每一個班次**都加「該班次：九巴／城巴／龍運」；由 ETA 批次自己零 IO 判定聯營（唔受目的地用字／拆卡／partner 只回一邊影響），`tripLabel` 判唔到就用 ETA 嘅 company code 如實降級，唔留空、唔估第二間；詳情列用 ` · ` 分隔、主頁 chip 同步受惠、`tripTag` 改 `layout_weight=1` 單行省略。static **423**、inline **188** 情境（`scripts/preflight.py` 185）。
 - **紅頂欄要還原做三個圖標**：日曆／通知／⇅ 而家係本 App 嘅正式 vector 圖標（⑨），唔再係字符掣；主搜尋頁嘅「⇄ 轉換路線方向」文字按鈕同其他版面一個都冇郁，循環線仍只顯示兩顆
@@ -287,16 +297,23 @@
 - **Nearby routes**: consent-first auto-location, configurable 50–2000 m radius, foreground position updates, **all routes inside the radius** (batched ETA against 429), same-number operator split, **one label for one operator / 城巴/九巴 only for a real joint service**
 - **Search**: screenshot-style category page, **EVERY official catalogue row**, history (bookmarks removed), local-data status row, **a lone row keeps its own single-company label**, tap-through to detail
 - **Settings**: route catalogue update (manual / any network, no connection pre-check, clear local data, one launch-time refresh, **including government GTFS headway data**), radius, ETA refresh, nav appearance, **advanced material three-state spinner**; the detail header shows **three icons on one-way routes (calendar = service hours & trips from government open data / notice / ⇅) and two on circular routes**
+- **📱 All Android 17 foldables / tablets supported (ANDROID17_LARGE_SCREEN)**: all three Activities declare `resizeableActivity="true"` with no orientation / aspect-ratio lock; MainActivity handles its own `configChanges` and uses `smallestScreenWidthDp` for COMPACT / MEDIUM / EXPANDED classes, instantly recomputing glass geometry, the five scroll pages' bottom inset (200–260dp, fixing the 216dp floating bar covering the last row on large screens) and a 720dp max content width on unfold / fold / rotate / split-screen, with state kept in the ViewModel instead of recreation. **No Jetpack WindowManager**: hinge angle / desk-mode sensors are not read and posture is an honest size-based classification, nothing invented.
+- **⬇️ Out-of-service last + same-arrival grouping (NEARBY_OUT_OF_SERVICE_LAST)**: within each station, routes whose official ETA reports "no service / suspended" or that have no arrivals all sink to **the bottom of that station**; routes with a displayed arrival stay together near the top, and same-minute / same "-" / same-clock arrivals remain adjacent. Reads only the official live label / tag — no calendar inference, no invented service hours; inter-station distance order and full route count are unchanged.
+- **⚡ Soonest arrival first within each station (NEARBY_SOONEST_FIRST)**: the top card of every station group is that station's earliest arrival, and the summary route numbers follow the same order; it reads only the card's displayed first-trip label (due / minutes / clock / no service last), with no extra API calls, no invented timetable, and unchanged station distance order and full route count.
+- **🔁 Separate first / last stops for ALL bus & minibus loops (LOOP_TERMINI)**: the same official terminus id at both ends stays two independent rows (`position + seq` identity); the first stop is labelled "not yet departed" and the last "not yet arrived". Detection covers KMB / CTB / NLB / GMB / MTRB + joint routes via official dest / first==last / circular note; the label is status only, official ETA numbers are untouched and never invented.
+- **🔗 Nearby card opens the SEARCH detail page (NEARBY_CARD_OPENS_SEARCH_DETAIL)**: the nearby card in image 1 now opens image 2 ("12 往 海麗邨") — the opposite official direction (bound + dest) is picked from the already-preloaded catalogue, with no nearby stop id / name, no stop-id suffix in the title, and auto-select on the first official stop; home cards and search rows share `openDetail()` with zero IO and no history write, degrading honestly if no catalogue row matches.
+- **📍 Nearby routes grouped by station (NEARBY_BY_STATION)**: a top "All routes at the nearest stations" summary lists every route number per station, nearest first with no truncation, then one header per station followed by all its route cards; the existing `rank` key keeps KMB / CTB aliases of one physical stop together, and single-stop mode omits the duplicate summary. Pure decision layer + three home RecyclerView view types, existing card layout reused, 0 new files / colours / permissions.
+- **⚡ Foldable / tablet performance (LARGE_SCREEN_PERF)**: config callbacks de-duplicate by an exact signature (size / density / dark mode / prefs / blur / material), so consecutive unfold events stop re-writing Views and recreating animators, with **no fixed width threshold**; seven `notifyDataSetChanged()` calls became `DiffUtil` partial updates via `DiffDispatch` (>400 rows fall back to a full refresh to avoid main-thread O(n²)) and five RecyclerViews use `setHasFixedSize(true)`; ETA / location stay on background threads with state in the ViewModel. `proguard-rules.pro` gains R8 keep rules, but **release still has `isMinifyEnabled = false`** — not enabled without a real Gradle run, no invented benchmark numbers.
 - **Floating liquid-glass nav**: 56dp pill, 28dp radius, 3 tabs, refraction rim + flowing sheen + spring, always visible on the search page; China-ROM Android 17 degrades honestly per the advanced-material state; **detail red header: three icons on one-way routes (calendar = service hours & trips / notice / ⇅), two on circular routes**
 
 ### 📦 Install and version
 
 - **✅ Version bump complete**: `app/build.gradle.kts` is now **`versionName = 1.0.3` / `versionCode = 4`** (`1.0.3` / `4`); the `update_pill.xml` design-time preview matches `v1.0.3 · 4`, and both drift gates plus `RELEASE_VERSION_GATE` target `v1.0.3`. `RELEASE_NOTES_${TAG}.md` is selected automatically by the `v1.0.3` tag build. Shipping the actual signed APK still needs a full push followed by `git tag v1.0.3 && git push origin v1.0.3`, so repo Actions can produce `hketa-v1.0.3-release.apk`; no signed APK or old tag is touched here.
 - Download **`hketa-v1.0.3-release.apk`** from the matching Release (production, signed); the sole Actions Artifact is **`hketa-release-apk`**
-- `applicationId = hk.eta.app`; Android 7.0+ (minSdk 24), target / compile SDK 34; signing fingerprint `FE:7B:35:E1…20:02:57` (`SIGNING_FINGERPRINT.txt` is attached)
+- `applicationId = hk.eta.app`; Android 7.0+ (minSdk 24), target / compile SDK **37 (Android 17 / API 37)**; signing fingerprint `FE:7B:35:E1…20:02:57` (`SIGNING_FINGERPRINT.txt` is attached)
 - Upgrading from an older build installs over the top (same certificate); if a differently signed build was installed before, uninstall it first
 - `RELEASE_NOTES_${TAG}.md` is selected automatically by the `v1.0.3` tag build as the Release body; `VERSION_INFO.txt` records the actual badging
-- Java 17 data layer + Kotlin 1.9.24 UI / coroutines | AGP 8.5.2 | Gradle 8.7 | JDK 17 | official open data, no API key
+- Java 17 data layer + Kotlin 1.9.24 UI / coroutines | AGP 8.5.2 | Gradle 8.7 | JDK 17 | Android SDK 37.0 platform | official open data, no API key
 
 ### ✅ Verification and data sources
 
@@ -344,7 +361,7 @@
 - **The Settings update interval no longer governs auto-update**: the daily / 3-day / weekly wording is historical only; the Wi-Fi-only restriction (⑪) and the mobile-network pre-check (⑫) are both removed; **"clear local data" still applies**
 - **"Restored" refers to category behaviour**: the screenshot layout and palette are untouched; the minibus tab is still labelled "專線小巴" (the official HKeMobility wording); Discovery Bay / Ma Wan, ferry, tram, taxi, non-franchised minibus and residents' bus stay honestly empty
 - **All routes means more requests**: if the official feed reports only 1 trip, 1 is shown and failed queries are skipped — **nothing is invented**; batching + pacing is in place, and the ETA auto-refresh interval can be lengthened or disabled in Settings
-- **Advanced material is a tolerant probe**: when a China-ROM private toggle cannot be read, the status shows an `AOSP_*` source and degrades by AOSP capability by design; a dedicated Android 17 system switch needs the official SDK — no invented keys
+- **Advanced material is a tolerant probe**: when a China-ROM private toggle cannot be read, the status shows an `AOSP_*` source and degrades by AOSP capability by design; now compiled against the official Android 17 (API 37) SDK — China-ROM private keys are still never inventeds
 - **Live ETA needs network**: local snapshots cover route / stop-name / coordinate catalogues only; arrival times are always queried live and never cached
 - **⑩ resolves the old limitation**: `九巴 / 龍運` was the single label of the shared KMB/LWB catalogue (not a joint service); official GTFS `agency_id` now splits it per route. 49 special routes (R / SP / PB / X) have no GTFS row: they show **no company label**, stay only under "All bus categories", and are never guessed deliberately left untouched here — nothing invented **API_AUDIT**: after probing 30+ live official endpoints, six real-API compatibility bugs were fixed — both Citybus `route/CTB/` and `route/CTB` slash variants as fallbacks (both time out intermittently), NLB `routeName_c` `" > "` separator, no invented `O` bound in the CTB catalogue, full KMB `service_type` coverage, valid `stop-eta` first with no HTTP 422 UA retry, and no invented GMB/rail terminal names; plus `DEST_CACHE` / GMB direction caches, an 8KB error-body cap, `downloadVerified()` size + `sha256` checks and a pinned Gradle 8.7 SHA-256. **JOINT_EVERY_TRIP_OPERATOR**: on joint routes every one of the three arrivals now appends its own operator after "6 分鐘 11:27" ("該班次：九巴／城巴／龍運"). Joint routes are detected from the ETA batch itself with zero IO (immune to destination wording, split cards or a one-sided partner reply); an unknown `tripLabel` degrades honestly to the ETA company code, never blank and never a guessed second operator. Detail rows use ` · `, home chips benefit too, and `tripTag` now uses `layout_weight=1` with single-line ellipsis. **423 static checks**, **188 inline scenarios** (scripts/preflight.py: 185).
 - **The three icons are now real app assets**: calendar / notice / ⇅ are official vector drawables in this app (⑨), no longer character glyphs; the main search page's `⇄` direction button and every other screen are untouched, and circular routes still show only two

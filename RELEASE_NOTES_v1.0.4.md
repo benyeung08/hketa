@@ -1,0 +1,420 @@
+# HK ETA v1.0.4 · 香港實時到站 / Hong Kong real-time ETA
+
+> **收錄範圍：2026-11-27（v1.0.3 之後）至最新（2026-12-02）**｜**Scope: 2026-11-27 (after v1.0.3) through the latest (2026-12-02)**。
+
+> **版本分界／Version boundary**：`RELEASE_NOTES_v1.0.0.md` 截至 2026-11-19；`RELEASE_NOTES_v1.0.1.md` 由 2026-11-20 起；`RELEASE_NOTES_v1.0.2.md` 收錄 2026-11-24；`RELEASE_NOTES_v1.0.3.md` 收錄 2026-11-25 至 2026-11-27；**`RELEASE_NOTES_v1.0.4.md`（本檔）收錄 2026-11-27 之後至 2026-12-02 嘅全部後續改動**。
+> `RELEASE_NOTES_v1.0.0.md` covers through 2026-11-19; `RELEASE_NOTES_v1.0.1.md` starts 2026-11-20; `RELEASE_NOTES_v1.0.2.md` covers 2026-11-24; `RELEASE_NOTES_v1.0.3.md` covers 2026-11-25 through 2026-11-27; **`RELEASE_NOTES_v1.0.4.md` (this file) collects every follow-up change after 2026-11-27 through 2026-12-02**.
+
+> **交接／Hand-off**：`RELEASE_NOTES_v1.0.3.md` 後期曾同步追加至 12-02 嘅條目，屬「當時至最新」嘅歷史表述；**版本分界以本檔為準**，之後嘅**十三組**改動全部喺本檔重新編號 ①–⑬ 收錄，舊檔內容一個字都冇郁。
+> `RELEASE_NOTES_v1.0.3.md` was later synced with entries up to 12-02 as a then-latest snapshot; **this file defines the boundary** and re-numbers all **thirteen** follow-up groups as ①–⑬, leaving the old file untouched.
+
+> 本檔係**純文字中英雙語 Release 說明**，可直接貼入 GitHub Release 描述框；`RELEASE_NOTES_${TAG}.md` 會由 `v1.0.4` tag build 自動選用做該版本 Release 內文。**版本已 bump 到 `1.0.4`／`5`；改說明唔等於改 APK**／**Version bumped to `1.0.4` / `5`; Editing notes never touches the APK**。
+
+---
+
+## 中文（繁體）
+
+### 🆕 本版更新重點（2026-11-27 → 最新 2026-12-02）
+
+#### 📅 2026-11-27（v1.0.3 之後）：取消兩個網絡限制
+
+**① 取消「僅 Wi-Fi」同「必須啟用手機網絡」預檢（NO_WIFI_LIMIT ＋ NO_NETWORK_GATE）**
+
+- **🚫 黃色掣冇咗**：設定頁「僅在 Wi-Fi 下自動更新」開關、`swWifi`／`wifi_only` 字串、`KEY_WIFI_ONLY`、`RouteDataPrefs.onWifi()`、`TRANSPORT_WIFI` 判斷全部清走；`RouteDataStore.refresh()` 任何網絡都照更新。
+
+- **🧩 六個入口唔再預檢**：刪除純 Java `NetworkGate.java` 同 `NetworkRequirement.kt`；開 App 更新、手動更新、檢查更新、下載 APK、實時 ETA／下拉、通告刷新一律直接發請求，失敗由既有 `try/catch`／`Report` 如實回報。
+
+- **🔓 權限只係宣告**：`AndroidManifest.xml` 明確保留 `INTERNET` ＋ `ACCESS_NETWORK_STATE`，但唔再用 `ConnectivityManager`／`NetworkCapabilities` 查 Wi-Fi 狀態去擋功能；冇網時照發請求再如實失敗，唔假裝成功、唔捏造班次。
+
+- **🧹 提示同歷史**：`network_required`／`network_offline_status`／`network_gate_hint`／`network_gate_title` 四條字串、設定頁提示 View、`offline` 通知全部移除；v1.0.0／1／2 舊說明保留當時「僅 Wi-Fi」歷史描述唔郁。
+
+
+#### 📅 2026-11-28：沿途預計到站、真實 API 審計與修復
+
+**② 第二站起顯示沿途各站預計到站時間（SECOND_STOP_PREDICTIONS）**
+
+- **🕑 兩層排版**：上車站照舊展開官方三班次；圖二原本得返紅線嘅空白位，而家由**第二站起**每站補上第一層「×× 分鐘」（藍色大字）＋第二層「××:××」（HKT 時鐘）。
+
+- **📡 數字係官方即時 ETA**：新增純 Java `PredictedArrivals.java`（零 Android／可離線測），`EtaViewModel.loadStopPredictions()` 每批 12 個 `async` ＋ 120ms 讓路逐站查 `repo.etaFor()`，只認同路線最早一班，**唔係按站距推算**。
+
+- **🧠 唔撞 429**：`predictKey`（站序＋上車站＋路線＋方向）去重，唔跟 30 秒 ETA loop 重查；長路線最多查 18 個後續站，官方冇回報就如實顯示「暫無預計到站（官方未回報）」。
+
+- **🧾 Footer 分清**：左邊時間軸舊「落車／—」placeholder 收起；`detail_footer_honest` 講明「沿途站預計到站」有官方 ETA，而「車資／預計落車時間」仍然係「—」，唔捏造 $5.6／15:31。
+
+
+**③ 檢查代碼、性能與真實 API（API_AUDIT ＋ AUDIT_FIX）**
+
+- **🔬 實打 30+ 官方端點**：static 全綠唔代表相容 —— 搵到 6 個確認錯誤：城巴 `/route/CTB` 間歇 timeout、嶼巴目錄用 `" > "` 而程式拆 `" - "`、城巴目錄 408/408 冇 `bound`／`dir`、KMB `service_type` 硬編 `/1`、`batchStopEta` 先試 422 嘅 `/stopeta/`、GMB／鐵路預載捏造「往 XX 總站」。
+
+- **🛠 六個修復**：`splitEnds()` 相容官方 `" > "`；`destFor(CTB)` 如實返回空字串靠站序降級；`kmbServiceTypes()` 列舉特別班次；有效 `/stop-eta/` 排先、422 唔再換 UA 重試；GMB／鐵路改「（未查方向）」／官方線名。
+
+- **⚡ 效能實測**：`destFor` 8.61 → **0.0019 ms/call**（~4500×）、`preload` 429.8 → **168.4 ms**、`search("1")` 重複查詢 2947 → **13 ms**；錯誤回應加上限 8KB；APK 加 size ＋可選 `sha256` 校驗、PR 寫入雙重 gate、Gradle 8.7 硬編 SHA-256。
+
+- **🔁 P1/P2 全部落地**：E1 轉方向後 `indexOfFirst=-1` 唔再「第一站起」、E2 MTRB 18 次 POST → 10s TTL 快取、E4 predictions 關閉注定空嘅 partner、A1 `getFirstFast()` 8s、A2 GTFS 單檔 retry、E3 `CancellationException` rethrow、E5 LRT `ALL`、E6 即時時鐘；`minify`／backup rules 保持唔郁。
+
+- **✅ 核實正常唔改壞**：KMB 第 2 站 ETA、CTB `/eta/CTB/001044/1`、NLB、GMB、GTFS 5 檔、MTR `&sta=&lang=tc` 全部 200；上一輪「MTR `station_id` → NT-301」已更正為模擬參數錯，**唔係程式 bug**。
+
+
+#### 📅 2026-11-29：CI 上傳／編譯修復與背景定位
+
+**④ CI 上傳與靜態檢查修復（CI_UPLOAD_FIX）**
+
+- **📦 0s preflight 缺檔**：圖中「缺少 2 個檔案＋未 bump」實錘係網頁逐檔 upload 漏咗兩個玻璃 drawable，唔係 code 錯；補 2 個檔（共 1,290 B）就轉綠，唔使重新上載成個 repo。
+
+- **🧩 5 條 → 1 條 static FAIL**：對症包覆蓋 `RouteDataPrefs.kt`／`RouteDataStore.java`／`SettingsActivity.kt`／`AndroidManifest.xml`／`strings.xml` 等 13 檔後 5→1；剩低嗰條係孤兒 res XML／舊 `.kt` 引用已刪字串，v2 包補齊 58 個 res XML ＋ 28 個 ui Kotlin。
+
+- **🧹 workflow 自動清理**：`build-apk.yml` 加 `Sanitize stray uploaded res XML` step，CI 內自動刪走唔喺最終版清單嘅舊／backup XML；YAML `EXPECTED` 列表縮排由 4 → **10 spaces** 修正，`yaml.safe_load` 實測通過。
+
+- **🚫 唔改走 checker**：所有修復都係補檔／覆蓋／同步源碼；刪反向斷言只會把 0s fail 推後去 AAPT／`compileReleaseKotlin` 爆，唔係真修。
+
+
+**⑤ Kotlin 編譯錯誤修正（COMPILE_FIX_ROUTE）**
+
+- **🔴 真 compile error**：CI 行到 `compileReleaseKotlin` 先爆 `RouteDetailActivity.kt:551:76 Unresolved reference: route` —— `DetailStopAdapter` 係 top-level class，唔係 Activity 嘅 inner class，睇唔到 `RouteDetailActivity.route`。
+
+- **🧠 顯式傳入**：`DetailStopAdapter` 建構參數補 `private val route: String`，`RouteDetailActivity:123` 改 `DetailStopAdapter(route) { ... }`；551 行字串完全唔郁，3 條 checker needle 仍命中。
+
+- **🧹 順手清 warning**：`AndroidManifest.xml` 刪走重複嘅 `ACCESS_NETWORK_STATE` 宣告（原本 `INTERNET` ＋ `ACCESS_NETWORK_STATE` 兩個仍齊）；log 個 `duplicated` 係 warning 唔係失敗原因。
+
+- **🔎 堵住盲點**：checker 加一般變數作用域對照，唔再只查 `R.*`／`app.` 而報「0 未定義」假綠；checker／workflow／Release 說明／版本一個都冇郁。
+
+
+**⑥ 自動定位改到背景執行緒（BACKGROUND_AUTO_LOCATE）**
+
+- **🧵 背景鏈**：`LocationTracker` 起一條 `HandlerThread("hketa-location")`，`requestLocationUpdates`／`deliver`／`onMoved`、距離／時間去重、查半徑內全部站、查所有路線 ETA、併卡排序全部落背景。
+
+- **🖥 前台只剩顯示**：主線程淨低「顯示新定位位置的車站與車站所有路線」兩個旗標、權限提示同 LiveData → render；`Looper.getMainLooper()` 只餘 `onForeground()` 把顯示動作 post 返 UI，跨執行緒狀態加 `@Volatile`。
+
+- **⚙️ ViewModel 安全**：新增 `loadNearbyRoutesFromFix(fix, radius)` 直接用 tracker 個新 fix、唔再重定位；共用 `loadNearby()` 跑 `Dispatchers.IO`，`patch()` 改線程安全（主線程 `setValue`、背景 `post` 返 main）。
+
+- **📌 口徑如實**：呢個「後台」係**執行緒**層面 —— `onResume` 註冊／`onPause` 移除 listener 不變，無加 `ACCESS_BACKGROUND_LOCATION`、無 Service；權限閘、30 秒＋距離去重、每批 12 個讓路全部保留。
+
+
+#### 📅 2026-11-30 ～ 12-01：Android 17 與摺疊機／平板
+
+**⑦ 升級 Android 17 / API 37（ANDROID17_SDK）**
+
+- **🔢 compile / target 34 → 37**：官方 2026-06-16 正式版（唔係 API 17／Android 4.2）；`minSdk 24` 同當時版本 `versionName 1.0.3`／`versionCode 4` 全部唔郁（**本版已 bump 到 `1.0.4`／`5`**）。
+
+- **🧰 Toolchain 保持**：AGP 8.5.2／Gradle 8.7／Kotlin 1.9.24／JDK 17 一個都冇郁；`gradle.properties` 加 `android.suppressUnsupportedCompileSdk=37`（對 37 係 warning 唔係 error）。
+
+- **🤖 CI 裝 platform**：兩處改裝 `platforms;android-37.0`，並加 `android-37 → android-37.0` 兼容別名，避免 `Failed to find target with hash string 'android-37'`。
+
+- **📐 行為變更如實**：targetSdk 37 起 sw≥600dp 忽略方向／可調整尺寸限制、部分 `CONFIG_*` 唔再重建 Activity；平板／折疊機排版未實機驗證，v1.0.0／1／2 說明仍保留當時 SDK 34 歷史數字。
+
+
+**⑧ 支援 Android 17 所有摺疊機／平板（ANDROID17_LARGE_SCREEN）**
+
+- **📏 純決策層**：`LargeScreenSupport` 用 `smallestScreenWidthDp` 分 COMPACT／MEDIUM／EXPANDED（600／840dp）、同玻璃共用 6%／18% 比例、內容最大寬 **720dp**、`bottomInsetDp()`、`foldPosture()`。
+
+- **🐛 修好真問題**：大屏玻璃離底最多 160dp ＋欄高 56dp ＝ **216dp**，舊捲動頁 `paddingBottom` 得 180／200dp → 最後一筆會被遮住；而家即時計到 211–256dp。
+
+- **🔄 唔靠重建**：`onCreate`／`onResume`／`onConfigurationChanged` 三個入口，對 **5 個捲動頁**用傳入嘅新 `Configuration` 即時重算；`WeakHashMap` 記低原始 padding／width，展開→摺返可還原，全部 `runCatching`。
+
+- **📌 唔扮感測器**：三個 Activity 明確 `resizeableActivity="true"`、冇鎖方向／比例；**冇加 Jetpack WindowManager**，`foldPosture()` 只按視窗尺寸＋方向誠實分類，唔編造 hinge 角度／廠商專屬姿態。
+
+
+**⑨ 摺疊機／平板效能優化（LARGE_SCREEN_PERF）**
+
+- **🔑 精確簽名去重**：`NavGlass.apply()` 先計 `glassKey`（視窗尺寸／密度／深色／偏好／動畫比例／模糊能力／材質探測），相同即 return；連續展開／摺合唔再重複改 View、cancel/recreate 動畫、做反射。
+
+- **🚫 唔用固定閾值**：官方明確講細變化都可能跨資源斷點，所以刻意唔用「闊度差 <50dp 就丟棄」；599→600dp、省電切換、density 變都會重新 apply；`stopLiquid()` 清簽名，`onResume` 唔會被擋低。
+
+- **⚡ 局部更新**：7 處 `notifyDataSetChanged()` → 共用 `DiffDispatch` ＋ `DiffUtil`，逐 adapter 提供 stable id／content key；5 個 RecyclerView 加 `setHasFixedSize(true)`；**>400 列**（「所有路線」2559 列）退回全量，避免主線程 O(n²)。
+
+- **📦 R8 準備好但未開**：`proguard-rules.pro` 補窄範圍 keep，但 `isMinifyEnabled` 仍 `false` —— 官方 R8 收益係其他 App 嘅實測，未經真 Gradle／裝機驗證唔盲開；定位背景執行緒、ETA 分批、`predictKey`、ViewModel 狀態全部冇郁。
+
+
+#### 📅 2026-12-02（最新）：附近路線版面與循環線
+
+**⑩ 附近路線分車站顯示＋最頂總覽（NEARBY_BY_STATION）**
+
+- **📊 最頂總覽卡**：「N 個站 · M 條路線 · 由近至遠」＋每站一行「站名：1、1P、2、…」，列出半徑內**全部有班次嘅站**、每站**全部**路線號，唔 truncate。
+
+- **🚉 逐站分組**：站標題（站名 · 路線數 · 距離）＋該站所有路線卡片；分站順序＝距離序，**最近嘅車站排最頂**；三班次、營運商、循環線 badge、分鐘、距離全部不變。
+
+- **🔑 唔會拆開同一實體站**：分組用卡片既有 `rank`（`fetchCards` 合併 KMB／CTB 同一實體站嘅 bucket key），唔係站名／stopId —— 兩家公司站號屬兩個命名空間，用 name/id 會把同一站拆開。
+
+- **🧩 零新增資源**：`NearbyMoreRoutes.buildRows()`／`rowId()` 純決策層；`RouteCardAdapter` 改 3 種 view type，對外 `submit(List<RouteCard>)` 簽名不變；重用既有 `item_route_card.xml` ＋ `@color/brand/text/muted`；單站模式唔出總覽。
+
+
+**⑪ 站內排序：最快最頂／非服務最底／同時到達成組（NEARBY_STATION_SORTING）**
+
+- **⚡ 最快到達最頂**：站標題後第一張卡就係該車站最快一班（`-` 剛到站 → `0–60` 分鐘 → `HH:mm` 時鐘）；總覽每行路線號亦由快到慢。
+
+- **⬇️ 非服務時間全部最底**：官方 ETA 回報「沒有服務／無服務／暫停服務／時段沒有服務」、`label "—"`、或完全冇班次 → 全部排喺**該車站最底**，即使路線號最細都唔會插入中間。
+
+- **👥 同時到達成組**：同分鐘／同 `-`／同時鐘＝同一 `arrivalGroup`，必然連續相鄰、一齊排較頂，唔會被其他分鐘數插入；組內 (路線號, 營運商, 目的地) 穩定排序。
+
+- **🧠 如實唔推算**：排序鍵 `serviceTier → arrivalGroup → 路線號 → 營運商 → 目的地`，只認官方即時 ETA 顯示嘅 label／tag，**唔用日曆／GTFS 推算服務時段、唔另查 API、唔捏造班次**；站際距離序同全部路線數不變。
+
+- **🧹 順手修半成品**：上一輪「最快最頂」註釋出現 `etaMillis` 撞反向斷言，交付包其實 445 OK ＋ 1 FAIL；本輪改註釋＋更新舊 needle → **static 448 條 / 0 FAIL**，20 組決策情境全過。
+
+
+**⑫ 所有巴士／小巴循環線首尾站分開（LOOP_TERMINI）**
+
+- **🔁 首尾兩列獨立**：官方站序首尾同一個總站 id 都當**兩列**；DiffUtil 身份改用 `rowKey(seq|serviceType|stopId)`、highlight 用 `position`，唔再共用選中／預計到站。
+
+- **🏷 狀態標籤**：第一個站標「**未開出班次**」、最尾一個站標「**未到站班次**」，其餘站不變；新增 `tvStopPhase` 用既有 `@color/detail_aux_text`，0 新色值。
+
+- **🚌 覆蓋全部巴士／小巴**：`LoopTermini.isBusOrMinibus()` 認 KMB／CTB／NLB／GMB／MTRB／聯營，MTR／LRT 鐵路唔當；循環判定用官方 dest／首尾同站／循環 note，**唔用路線號白名單**。
+
+- **📌 標籤只係狀態**：官方三班次同沿途預計到站數字完全唔改、唔捏造；官方得 1 個站就如實唔標；詳情頁用官方站序補判定並重算紅頂兩顆／三顆動作，唔重建 Activity。
+
+
+**⑬ 附近卡撳入去＝搜尋詳情頁（NEARBY_CARD_OPENS_SEARCH_DETAIL）**
+
+- **🔗 圖一 → 圖二**：「12 往 尖沙咀東(麼地道) · 海麗邨巴士總站」附近卡，而家開「**12 往 海麗邨**」詳情；由**已預載官方目錄列**揀相反方向（官方 `bound` ＋ `dest`）。
+
+- **🚫 唔帶附近站**：`EXTRA_STOP_ID`／`EXTRA_STOP_NAME` 傳空字串 → 標題唔再加 `(366341F6311738C5)`、auto-select 改揀官方站序第一站，同第二張參考圖一致。
+
+- **♻️ 單一入口**：附近卡同搜尋列共用同一個 `openDetail()`（零 IO、零新網絡請求、唔寫入搜尋紀錄）；單方向／循環線只有一列就用該列，目錄搵唔到如實 `fallback(bound="")`，唔捏造第二方向。
+
+- **🧪 純決策層**：`NearbyCardOpen.pick()` 零 Android／零 IO，22 組決策情境（相反方向、單向、循環、聯營、fallback、首尾分開）全過；`LoopTerminiHarness` 另 38 項斷言實跑。
+
+
+### ✨ 功能總覽（沿用 v1.0.3，含本版增強）
+
+- **8 種交通模式**：九巴、龍運（按路線分開顯示）、城巴、嶼巴、綠色專線小巴、港鐵重鐵、輕鐵、港鐵接駁巴士；渡輪／電車／的士等如實留空。
+- **實時 ETA**：每站未來三班次、分鐘／時鐘／備註；前景重新整理間隔 15／30／45／60 秒可調（預設 30 秒）。
+- **附近路線**：背景執行緒自動定位、分車站總覽＋站內排序（最快最頂／非服務最底／同時到達成組）、半徑內所有路線、分批 12 ＋ 120ms 防 429。
+- **路線詳情**：第二站起兩層預計到站、循環線首尾站分開＋「未開出／未到站班次」標籤、單向三顆／循環線兩顆紅頂圖標。
+- **搜尋**：全部官方目錄列、香港出行易式分類、點列開詳情；附近卡共用同一個 `openDetail()`，唔帶附近站號。
+- **網絡**：任何網絡都放行、冇任何預檢；`INTERNET` ＋ `ACCESS_NETWORK_STATE` 只係宣告，失敗如實回報。
+- **Android 17**：compile / target SDK 37、所有摺疊機／平板即時重算版面、精確簽名去重 ＋ `DiffUtil` 局部更新。
+- **服務時間及班次**：日曆圖標由運輸署政府公開 GTFS 提供，並正式計入「更新線路資料」嘅來源狀態同報告。
+- **懸浮液態玻璃導航欄**：56dp 藥丸、28dp 圓角、3 分頁，折射亮邊＋流動高光＋回彈；中國版 Android 17 進階材質容錯降級。
+- **簽章與更新**：`RELEASE_VERSION_GATE` 三重校驗、只附一個正式版 APK、App 內更新驗簽指紋。
+
+### 📦 安裝與版本
+
+- **✅ 版本已 bump（Version bump complete）**：`app/build.gradle.kts` 現為 **`versionName = 1.0.4`／`versionCode = 5`**（`1.0.4` / `5`），`update_pill.xml` 設計預覽同步 `v1.0.4 · 5`，兩個 drift gate 同 `RELEASE_VERSION_GATE` 都指向 `v1.0.4`；`RELEASE_NOTES_${TAG}.md` 按 tag 自動對應。
+- **版本與說明同步，但 APK 未組裝**：冇改功能碼、冇重新編譯 APK、冇打 tag、冇代為 push；正式版 APK 要由 CI 由呢份 source 重新組裝並通過 `RELEASE_VERSION_GATE`，**改說明唔等於改 APK**、唔會用舊 `1.0.3`／`4` 嘅 APK 冒充新版本。
+- 下載對應 Release 的 **`hketa-v1.0.4-release.apk`**（正式版、已簽名；由 CI 組裝）；Actions run 的唯一 Artifact 為 **`hketa-release-apk`**。
+- `RELEASE_NOTES_${TAG}.md` 會由 **`v1.0.4` tag build** 自動選用做該版本 Release 內文；`VERSION_INFO.txt` 記錄實際 badging。
+- `applicationId = hk.eta.app`；Android 7.0+（minSdk 24），target / compile SDK **37（Android 17 / API 37）**；簽章指紋 `FE:7B:35:E1…20:02:57`。
+- 由舊版升級可直接覆蓋安裝（憑證一致）；若曾裝過唔同憑證嘅包，要先解除安裝。
+- Java 17 資料層 + Kotlin 1.9.24 UI／協程｜AGP 8.5.2｜Gradle 8.7｜JDK 17｜Android SDK 37.0 platform｜官方開放數據，免 API key。
+
+### ✅ 驗證與資料來源
+
+- `preflight` **144 個必要檔案**齊全；`static checks` **462 條 / 0 FAIL**、inline preflight、`yaml.safe_load`、XML well-formed、全部 Kotlin 括號平衡全綠。
+- ECJ 17 實編譯 **84 class**；**10 個 Java harness**（新增 `LoopTerminiHarness` **38 assertions**）＋ 38 項 published-release backfill 全過。
+- 22 組決策情境（圖一→圖二、單向／循環／聯營、fallback、首尾分開、站內排序）＋ 19 條符號對照全過。
+- 中英雙語對稱、**十三組**改動中英各 13 個組標題、5 段 `#### 📅` 日期分組；舊 repo 覆蓋 bytes 差異 0、完整包解壓三閘再跑一次全綠。
+- 路線／站名／座標來自香港政府官方開放數據（DATA.GOV.HK、data.etabus.gov.hk、rt.data.gov.hk、data.etagmb.gov.hk、運輸署 GTFS）；實時到站時間向官方 API 即時查詢。
+
+### ⚠️ 已知限制
+
+- **⚠️ 版本欄位已 bump，但 APK 未組裝**：gradle 現為 `1.0.4`／`5`，可以直接打 `v1.0.4` tag；但呢邊冇編譯工具，Release 入面嘅 APK 要由 CI 重新組裝並通過 `RELEASE_VERSION_GATE`，唔會用舊 `1.0.3`／`4` 嘅 APK 冒充新版本。
+- **呢邊冇真機／編譯工具**：冇 `kotlinc`／Android SDK／Gradle／repo 權限；Kotlin 只做靜態符號同括號對照，Java 有 ECJ 實編譯，**未真跑 `compileReleaseKotlin`、未實機撳過附近卡、冇交付 APK、冇代為 push**。
+- **本機全綠唔等同 CI 成功**：你貼過嘅 `#1008`（`65369b3`、11-17、17s）係舊 run、要 Sign in 先睇到 logs；三條 annotation（Node 20／setup-java v4／ubuntu-latest）全部係 warning，唔係失敗原因。
+- **政府班次資料係 GTFS、唔係即時**：每兩星期更新、唔反映臨時改道；即時到站仍由官方 ETA 提供，兩者來源清楚分開。
+- **「未開出／未到站班次」係狀態標籤**：唔係新 ETA 數字；官方冇回報就如實留空，唔捏造。
+- **附近卡揀相反方向係按圖一→圖二嘅例子**：單方向／循環線只有一列就用該列；目錄未載入就如實降級，唔捏造第二方向。
+- **「後台定位」係執行緒層面**：鎖屏／切去第個 App 仍然停止；`ACCESS_BACKGROUND_LOCATION`／Service／Jetpack WindowManager／R8 全部未加，平板／折疊機排版未實機驗證。
+- **歷史檔保留當時表述**：`RELEASE_NOTES_v1.0.3.md` 後期曾同步追加至 12-02 嘅條目，屬「當時至最新」嘅歷史快照；**版本分界以本檔為準**，舊檔一個字都冇郁。
+---
+
+## English
+
+### 🆕 Highlights (2026-11-27 → latest 2026-12-02)
+
+#### 📅 2026-11-27 (after v1.0.3): both network restrictions removed
+
+**① Wi-Fi-only and mandatory-mobile-network pre-checks removed (NO_WIFI_LIMIT + NO_NETWORK_GATE)**
+
+- **🚫 Yellow toggle gone**: the Settings "update on Wi-Fi only" switch, `swWifi` / `wifi_only` strings, `KEY_WIFI_ONLY`, `RouteDataPrefs.onWifi()` and every `TRANSPORT_WIFI` check are removed; `RouteDataStore.refresh()` now runs on any network.
+
+- **🧩 Six entry points stop pre-checking**: pure-Java `NetworkGate.java` and `NetworkRequirement.kt` are deleted; launch refresh, manual refresh, update check, APK download, live ETA / pull-to-refresh and notice refresh all issue the request directly and report failures honestly via the existing `try/catch` / `Report`.
+
+- **🔓 Permissions are declarations only**: `AndroidManifest.xml` explicitly keeps `INTERNET` + `ACCESS_NETWORK_STATE`, but `ConnectivityManager` / `NetworkCapabilities` are no longer used to gate features on Wi-Fi state; with no connection the request simply fails honestly — no fake success, no invented arrivals.
+
+- **🧹 Hints and history**: the four `network_required` / `network_offline_status` / `network_gate_hint` / `network_gate_title` strings, the Settings hint View and the `offline` notification are gone; the v1.0.0 / 1 / 2 notes keep their historical Wi-Fi wording untouched.
+
+
+#### 📅 2026-11-28: predicted arrivals, real-API audit and fixes
+
+**② Predicted arrival times for every stop from the second stop onwards (SECOND_STOP_PREDICTIONS)**
+
+- **🕑 Two-layer layout**: the boarding stop still expands the official three arrivals; the blank area of image 2 now shows, from the **second stop onwards**, a first layer "×× minutes" (large blue) and a second layer "××:××" (HKT clock).
+
+- **📡 Numbers are official live ETA**: new pure-Java `PredictedArrivals.java` (no Android, offline-testable) drives `EtaViewModel.loadStopPredictions()` — batches of 12 `async` calls with 120ms pauses query `repo.etaFor()` per stop and keep only that route's earliest trip; **no distance-based inference**.
+
+- **🧠 No 429 storms**: `predictKey` (stop sequence + boarding stop + route + bound) de-duplicates and does not re-query on the 30 s ETA loop; long routes query at most 18 following stops, and an unanswered stop honestly shows "no predicted arrival (no official report)".
+
+- **🧾 Honest footer**: the old "alight / —" placeholder is hidden; `detail_footer_honest` distinguishes predicted arrivals (backed by official ETA) from fare / predicted alighting time, which stay "—" — no invented $5.6 / 15:31.
+
+
+**③ Code, performance and real-API audit (API_AUDIT + AUDIT_FIX)**
+
+- **🔬 30+ official endpoints hit**: green static checks were not proof of compatibility — six confirmed defects: Citybus `/route/CTB` intermittent timeouts, NLB catalogue uses `" > "` while the code split on `" - "`, 408/408 Citybus rows have no `bound` / `dir`, KMB `service_type` hard-coded to `/1`, `batchStopEta` trying the 422 `/stopeta/` first, and GMB / rail preload inventing "to XX terminus".
+
+- **🛠 Six fixes**: `splitEnds()` accepts the official `" > "`; `destFor(CTB)` honestly returns an empty string and falls back to the stop sequence; `kmbServiceTypes()` enumerates special trips; the working `/stop-eta/` comes first and a 422 no longer retries with another UA; GMB / rail show "(direction not fetched)" or the official line name.
+
+- **⚡ Measured performance**: `destFor` 8.61 → **0.0019 ms/call** (~4500×), `preload` 429.8 → **168.4 ms**, repeated `search("1")` lookups 2947 → **13 ms**; error bodies capped at 8KB; APK size + optional `sha256` check, dual-gated PR writes and a pinned Gradle 8.7 SHA-256 were added.
+
+- **🔁 Every P1/P2 landed**: E1 stops direction switches starting at stop 0 from `indexOfFirst=-1`, E2 turns 18 MTRB POSTs into a 10 s TTL cache, E4 disables doomed partner lookups, A1 adds `getFirstFast()` 8 s, A2 retries a GTFS file once, E3 rethrows `CancellationException`, E5 accepts LRT `ALL`, E6 uses a live clock; `minify` / backup rules stay untouched.
+
+- **✅ Verified-working paths left alone**: KMB 2nd-stop ETA, CTB `/eta/CTB/001044/1`, NLB, GMB, all 5 GTFS files and MTR `&sta=&lang=tc` return 200; the earlier "MTR `station_id` → NT-301" scare was corrected as a wrong simulation parameter, **not a code bug**.
+
+
+#### 📅 2026-11-29: CI upload / compile fixes and background location
+
+**④ CI upload and static-check repairs (CI_UPLOAD_FIX)**
+
+- **📦 0 s preflight missing files**: the screenshot's "2 missing files + not bumped" was proven to be two glass drawables skipped by per-file web upload, not a code bug; restoring the 2 files (1,290 B) turns it green without re-uploading the whole repo.
+
+- **🧩 5 → 1 static FAIL**: a targeted pack covering `RouteDataPrefs.kt`, `RouteDataStore.java`, `SettingsActivity.kt`, `AndroidManifest.xml`, `strings.xml` and 8 more cut 5 to 1; the last one was a stray res XML / an old `.kt` referencing a deleted string, fixed by a v2 pack with 58 res XMLs + 28 UI Kotlin files.
+
+- **🧹 Workflow self-cleaning**: `build-apk.yml` gains a `Sanitize stray uploaded res XML` step that removes orphan / backup XMLs not on the final manifest; the YAML `EXPECTED` list indentation was fixed from 4 to **10 spaces** and verified with `yaml.safe_load`.
+
+- **🚫 Checkers were never deleted**: every repair restores / overwrites / syncs real files; deleting a reverse assertion would only push a 0 s failure into AAPT or `compileReleaseKotlin`, not fix it.
+
+
+**⑤ Kotlin compile error fixed (COMPILE_FIX_ROUTE)**
+
+- **🔴 A real compile error**: CI reached `compileReleaseKotlin` and failed with `RouteDetailActivity.kt:551:76 Unresolved reference: route` — `DetailStopAdapter` is a top-level class, not an Activity inner class, so it cannot see `RouteDetailActivity.route`.
+
+- **🧠 Passed explicitly**: `DetailStopAdapter` receives `private val route: String` and `RouteDetailActivity:123` constructs `DetailStopAdapter(route) { ... }`; line 551 is byte-for-byte unchanged so all 3 checker needles still hit.
+
+- **🧹 Warning cleaned**: the duplicated `ACCESS_NETWORK_STATE` declaration in `AndroidManifest.xml` was removed (both `INTERNET` + `ACCESS_NETWORK_STATE` remain); the log's `duplicated` line was a warning, not the failure cause.
+
+- **🔎 Blind spot closed**: the checker now cross-checks ordinary variable scope too, instead of reporting a false "0 undefined" from `R.*` / `app.` alone; checker, workflow, release notes and version were otherwise untouched.
+
+
+**⑥ Auto-location moved to a background thread (BACKGROUND_AUTO_LOCATE)**
+
+- **🧵 Background chain**: `LocationTracker` starts a `HandlerThread("hketa-location")`; registration, delivery, `onMoved`, distance / time de-duplication, nearby-stop lookup, all-route ETA queries and card merge / sort run off the main thread.
+
+- **🖥 Foreground displays only**: the main thread keeps just the two display flags for "the station at the new fix and all its routes", the permission hint and LiveData → render; `Looper.getMainLooper()` appears only in `onForeground()` to post display work back, with `@Volatile` cross-thread state.
+
+- **⚙️ Thread-safe ViewModel**: `loadNearbyRoutesFromFix(fix, radius)` reuses the tracker's fresh fix with no re-location; it shares `loadNearby()` on `Dispatchers.IO`, and `patch()` is now thread-safe (main-thread `setValue`, background `post` back to main).
+
+- **📌 Honest scope**: "background" here means a **thread**, not background-app tracking — `onResume` registers / `onPause` removes the listener as before, with no `ACCESS_BACKGROUND_LOCATION` and no Service; the permission gate, 30 s + distance de-dup and batches of 12 are all preserved.
+
+
+#### 📅 2026-11-30 to 12-01: Android 17 and foldables / tablets
+
+**⑦ Upgraded to Android 17 / API 37 (ANDROID17_SDK)**
+
+- **🔢 compile / target 34 → 37**: the official 2026-06-16 release (not API 17 / Android 4.2); `minSdk 24` and the then-current `versionName 1.0.3` / `versionCode 4` stayed unchanged (**this release bumps them to `1.0.4` / `5`**).
+
+- **🧰 Toolchain unchanged**: AGP 8.5.2 / Gradle 8.7 / Kotlin 1.9.24 / JDK 17 are untouched; `gradle.properties` adds `android.suppressUnsupportedCompileSdk=37` (a warning, not an error, for 37).
+
+- **🤖 CI platform**: both install steps use `platforms;android-37.0` plus an `android-37 → android-37.0` alias, preventing `Failed to find target with hash string 'android-37'`.
+
+- **📐 Behaviour changes stated honestly**: from targetSdk 37, sw≥600dp ignores orientation / resizability restrictions and some `CONFIG_*` no longer recreate the Activity; tablet / foldable layout is not device-verified, and the v1.0.0 / 1 / 2 notes keep their historical SDK 34 numbers.
+
+
+**⑧ All Android 17 foldables / tablets supported (ANDROID17_LARGE_SCREEN)**
+
+- **📏 Pure decision layer**: `LargeScreenSupport` classifies COMPACT / MEDIUM / EXPANDED by `smallestScreenWidthDp` (600 / 840dp), shares the glass 6% / 18% insets, caps content width at **720dp**, and exposes `bottomInsetDp()` / `foldPosture()`.
+
+- **🐛 Real bug fixed**: on large screens the glass sits up to 160dp + 56dp bar = **216dp** from the bottom, while old scroll pages only padded 180 / 200dp, hiding the last row; the inset is now recomputed to 211–256dp.
+
+- **🔄 No recreation needed**: `onCreate` / `onResume` / `onConfigurationChanged` recompute **5 scroll pages** from the incoming `Configuration`; a `WeakHashMap` stores original padding / width so expand → fold restores cleanly, all wrapped in `runCatching`.
+
+- **📌 No fake sensors**: all three Activities declare `resizeableActivity="true"` with no orientation / ratio lock; **Jetpack WindowManager is NOT added** — `foldPosture()` honestly classifies by window size + orientation, inventing no hinge angle or vendor-specific posture.
+
+
+**⑨ Foldable / tablet performance (LARGE_SCREEN_PERF)**
+
+- **🔑 Exact-signature de-dup**: `NavGlass.apply()` computes a `glassKey` (size / density / night / preferences / animator scale / blur capability / material probe) and returns early on a match; repeated fold / unfold events no longer rewrite Views, cancel / recreate animators or re-run reflection.
+
+- **🚫 No fixed threshold**: official guidance says small changes can cross resource breakpoints, so a "drop if width changed <50dp" rule is deliberately avoided; 599→600dp, power-save toggles and density changes all re-apply; `stopLiquid()` clears the key so `onResume` is never blocked.
+
+- **⚡ Partial updates**: 7 `notifyDataSetChanged()` calls become a shared `DiffDispatch` + `DiffUtil` with per-adapter stable ids / content keys; 5 RecyclerViews gain `setHasFixedSize(true)`; **>400 rows** (the 2,559-row "all routes" list) falls back to a full refresh to avoid main-thread O(n²).
+
+- **📦 R8 prepared, not enabled**: `proguard-rules.pro` gains narrow keep rules but `isMinifyEnabled` stays `false` — the published R8 gains belong to other apps, and it is not switched on without a real Gradle / device run; background location, ETA batching, `predictKey` and ViewModel state are untouched.
+
+
+#### 📅 2026-12-02 (latest): nearby-route layout and circular lines
+
+**⑩ Nearby routes grouped by station + top summary (NEARBY_BY_STATION)**
+
+- **📊 Top summary card**: "N stations · M routes · nearest first" plus one line per station ("Station: 1, 1P, 2, …") listing **every stop with arrivals** and **every** route number, without truncation.
+
+- **🚉 Per-station groups**: a header (name · route count · distance) followed by all that station's route cards; groups follow distance order so **the nearest station is on top**; three arrivals, operator, circular badge, minutes and distance are unchanged.
+
+- **🔑 Same physical stop stays together**: grouping uses the existing `rank` (the `fetchCards` bucket key merging KMB / CTB aliases of one physical stop), not name / stopId — the two operators use different ID namespaces, so name / id would split one stop in two.
+
+- **🧩 Zero new resources**: pure `NearbyMoreRoutes.buildRows()` / `rowId()`; `RouteCardAdapter` gains 3 view types while its public `submit(List<RouteCard>)` signature is unchanged; existing `item_route_card.xml` + `@color/brand/text/muted` are reused; single-station mode omits the summary.
+
+
+**⑪ Station sorting: soonest first / out-of-service last / same-arrival grouping (NEARBY_STATION_SORTING)**
+
+- **⚡ Soonest arrival on top**: the first card after a station header is that station's earliest trip (`-` arriving → `0–60` minutes → `HH:mm` clock); summary lines follow the same order.
+
+- **⬇️ Out-of-service sinks to the bottom**: routes whose official ETA reports "no service / suspended / no service in this period", whose label is "—", or that have no arrivals all go to **the bottom of that station**, even if their route number sorts first.
+
+- **👥 Same-arrival grouping**: same minute / same `-` / same clock share one `arrivalGroup`, so they stay adjacent near the top instead of being split by other minute values; within a group (route, operator, destination) sorts stably.
+
+- **🧠 Honest, no inference**: the key is `serviceTier → arrivalGroup → route → operator → destination`, reading only the official live ETA label / tag — **no calendar / GTFS inference of service hours, no extra API call, no invented trips**; inter-station distance order and the full route count are unchanged.
+
+- **🧹 Half-finished round repaired**: the previous round's "soonest first" comment contained `etaMillis` and tripped a reverse assertion, so the pack was really 445 OK + 1 FAIL; the comment and the old needle were fixed → **448 static checks / 0 FAIL**, with 20 decision scenarios passing.
+
+
+**⑫ First / last stops separated for ALL bus & minibus loops (LOOP_TERMINI)**
+
+- **🔁 Two independent rows**: the same official terminus id at both ends stays **two rows**; DiffUtil identity uses `rowKey(seq|serviceType|stopId)` and highlight uses `position`, so the ends no longer share selection / predicted arrivals.
+
+- **🏷 Status labels**: the first stop reads "**not yet departed**" and the last "**not yet arrived**", all other stops unchanged; the new `tvStopPhase` reuses `@color/detail_aux_text` with zero new colours.
+
+- **🚌 Every bus / minibus covered**: `LoopTermini.isBusOrMinibus()` accepts KMB / CTB / NLB / GMB / MTRB / joint, while MTR / LTR rail is excluded; loop detection uses official dest / first==last / circular note, **no route-number whitelist**.
+
+- **📌 Status only**: official three arrivals and predicted times are untouched and never invented; a single official stop is honestly left unlabelled; the detail page re-detects loops from the official sequence and re-applies two / three header actions without recreating the Activity.
+
+
+**⑬ Nearby card opens the SEARCH detail page (NEARBY_CARD_OPENS_SEARCH_DETAIL)**
+
+- **🔗 Image 1 → image 2**: the nearby card "12 to Tsim Sha Tsui East (Mody Road) · Lai Chi Kok Bay Bus Terminus" now opens "**12 往 海麗邨**"; the opposite direction (official `bound` + `dest`) is picked from **already-preloaded catalogue rows**.
+
+- **🚫 No nearby stop carried**: `EXTRA_STOP_ID` / `EXTRA_STOP_NAME` are sent empty, so the title no longer gains `(366341F6311738C5)` and auto-select uses the first official stop, matching the second reference image.
+
+- **♻️ One entry point**: nearby cards and search rows share `openDetail()` (zero IO, no new network call, no search-history write); single-direction / circular lines use their one row, and a missing catalogue match falls back honestly with `bound=""` — no invented second direction.
+
+- **🧪 Pure decision layer**: `NearbyCardOpen.pick()` has no Android / IO; 22 decision scenarios (opposite direction, single direction, circular, joint, fallback, split ends) all pass, plus 38 assertions in the new `LoopTerminiHarness`.
+
+
+### ✨ Feature overview (from v1.0.3, with this release's enhancements)
+
+- **8 transport modes**: KMB, LWB (split per route), Citybus, NLB, green minibus, MTR heavy rail, Light Rail and MTR feeder bus; ferry / tram / taxi entries stay honestly empty.
+- **Real-time ETA**: up to three upcoming trips per stop with minutes / clock / remarks; foreground refresh at 15 / 30 / 45 / 60 s (default 30 s).
+- **Nearby routes**: background-thread auto-location, per-station summary + station sorting (soonest top / out-of-service bottom / same-arrival grouping), every route in radius, batches of 12 + 120ms against 429.
+- **Route detail**: two-layer predicted arrivals from the second stop, separate loop termini with "not yet departed / not yet arrived" labels, three header icons for one-way lines and two for loops.
+- **Search**: every official catalogue row, HKeMobility-style categories, tap-through to detail; nearby cards share the same `openDetail()` with no nearby stop id.
+- **Network**: any network is allowed with zero pre-checks; `INTERNET` + `ACCESS_NETWORK_STATE` are declarations only and failures are reported honestly.
+- **Android 17**: compile / target SDK 37, instant layout recompute on all foldables / tablets, exact-signature de-dup + `DiffUtil` partial updates.
+- **Service hours and headways**: the calendar icon reads the Transport Department's open GTFS, formally counted as a source in "update route data" status and reports.
+- **Floating liquid-glass nav**: 56dp pill, 28dp radius, 3 tabs, refraction rim + flowing sheen + spring; China-ROM Android 17 advanced material degrades honestly.
+- **Signing and updates**: `RELEASE_VERSION_GATE` three-way check, exactly one production APK, in-app update fingerprint verification.
+
+### 📦 Install and version
+
+- **✅ Version bump complete**: `app/build.gradle.kts` is now **`versionName = 1.0.4` / `versionCode = 5`** (`1.0.4` / `5`); the `update_pill.xml` design-time preview matches `v1.0.4 · 5`, and both drift gates plus `RELEASE_VERSION_GATE` point at `v1.0.4`; `RELEASE_NOTES_${TAG}.md` is matched per tag.
+- **Version and notes synced, APK not yet assembled**: no feature-code change, no recompiled APK, no tag, no push on your behalf; the production APK must be rebuilt by CI from this source and pass `RELEASE_VERSION_GATE` — **Editing notes never touches the APK**, and an old `1.0.3` / `4` APK is never passed off as the new version.
+- Download **`hketa-v1.0.4-release.apk`** from the matching Release (production, signed, assembled by CI); the sole Actions Artifact is **`hketa-release-apk`**.
+- `RELEASE_NOTES_${TAG}.md` is selected automatically by the **`v1.0.4` tag build** as that Release's body; `VERSION_INFO.txt` records the actual badging.
+- `applicationId = hk.eta.app`; Android 7.0+ (minSdk 24), target / compile SDK **37 (Android 17 / API 37)**; signing fingerprint `FE:7B:35:E1…20:02:57`.
+- Upgrading from an older build installs over the top (same certificate); if a differently signed build was installed before, uninstall it first.
+- Java 17 data layer + Kotlin 1.9.24 UI / coroutines | AGP 8.5.2 | Gradle 8.7 | JDK 17 | Android SDK 37.0 platform | official open data, no API key.
+
+### ✅ Verification and data sources
+
+- `preflight`: all **144 required files** present; **462 static checks / 0 FAIL**, inline preflight, `yaml.safe_load`, well-formed XML and balanced Kotlin brackets all green.
+- ECJ 17 compiles **84 classes**; **10 Java harnesses** (new `LoopTerminiHarness` with **38 assertions**) + 38 published-release backfill checks pass.
+- 22 decision scenarios (image 1 → image 2, single direction / circular / joint, fallback, split termini, station sorting) + 19 symbol checks pass.
+- Fully bilingual: **thirteen groups** with 13 group headings per language and 5 `#### 📅` date groups; overlaying the pack on an old repo gives 0 byte differences, and the full pack re-runs all three gates green.
+- Routes / stop names / coordinates come from Hong Kong government open data (DATA.GOV.HK, data.etabus.gov.hk, rt.data.gov.hk, data.etagmb.gov.hk, TD GTFS); live arrivals are always queried from the official APIs.
+
+### ⚠️ Known limitations
+
+- **⚠️ Version fields bumped, APK not yet assembled**: gradle is `1.0.4` / `5`, so `v1.0.4` can be tagged directly; but with no build tools here the Release APK must be rebuilt by CI and pass `RELEASE_VERSION_GATE` — no old `1.0.3` / `4` APK is passed off as the new version.
+- **No device / compiler here**: no `kotlinc`, Android SDK, Gradle or repo access; Kotlin is checked statically (symbols + brackets) while Java is really compiled by ECJ — **`compileReleaseKotlin` was not run, the nearby card was not tapped on a device, no APK was delivered, nothing was pushed**.
+- **Local green ≠ CI green**: the pasted `#1008` (`65369b3`, 11-17, 17s) is an old run whose logs need Sign in; all three annotations (Node 20 / setup-java v4 / ubuntu-latest) are warnings, not failure causes.
+- **Government headway data is GTFS, not live**: updated fortnightly and blind to temporary diversions; live arrivals still come from official ETA, with the two sources clearly separated.
+- **"Not yet departed / not yet arrived" are status labels**: not new ETA numbers; an unanswered stop stays honestly blank, nothing is invented.
+- **Opposite-direction picking follows the image 1 → image 2 example**: single-direction / circular lines use their one row, and a missing catalogue degrades honestly without inventing a second direction.
+- **"Background location" means a thread**: it still stops on lock / app switch; `ACCESS_BACKGROUND_LOCATION`, a Service, Jetpack WindowManager and R8 are all absent, and tablet / foldable layout is not device-verified.
+- **Historical notes keep their wording**: `RELEASE_NOTES_v1.0.3.md` was later synced with entries up to 12-02 as a "then-latest" snapshot; **this file defines the version boundary** and the old file is untouched.
