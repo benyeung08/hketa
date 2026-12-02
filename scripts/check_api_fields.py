@@ -2229,22 +2229,32 @@ check("SECOND_STOP_PREDICTIONS: two-layer ViewModel / adapter wiring, no invente
       and "predictContainer" in _pred_xml
       and "tvPredictMin" in _pred_xml and "tvPredictClock" in _pred_xml
       and "tvPredictNa" in _pred_xml
-      # RESTORE_APP1933_LAYOUT / APP1933_SMALL_CHIP: 對照圖係「一粒淺灰
-      # 細 chip」＋「下面無框兩層大字」，唔係一個包住三行嘅大藥丸。
+      # RESTORE_APP1933_LAYOUT / APP1933_NUMBERS_ONLY: 用戶最終要求
+      # 「只顯示 ××分鐘、××:××」—— 左側唔再有任何 chip／標籤，
+      # 只係兩行無框藍色大字。對照圖粒「落車」chip 屬落車功能，
+      # 唔還原；上一輪個「預計到站」細 chip 亦已移除。
       # 區塊必須喺左欄（tvAlight 之後、dot 之前），落車功能兩個 id
       # 原封不動、adapter 仍然 GONE。
       and "RESTORE_APP1933_LAYOUT" in _pred_xml
-      and "APP1933_SMALL_CHIP" in _pred_xml
+      and "APP1933_NUMBERS_ONLY" in _pred_xml
+      and "APP1933_SMALL_CHIP" not in _pred_xml
+      and 'android:id="@+id/tvPredictLabel"' not in _pred_xml
+      and 'android:text="@string/detail_predict_label"' not in _pred_xml
+      and 'android:background="@drawable/bg_trip_chip"' not in _pred_xml
+      # APP1933_FAR_LEFT: 兩行數字貼畫面 x=0；root 唔可以再有
+      # paddingStart 推入，右欄用 20dp marginStart 補返令站名不移位。
+      and "APP1933_FAR_LEFT" in _pred_xml
+      and 'android:paddingStart="0dp"' in _pred_xml
+      and 'android:layout_marginStart="20dp"' in _pred_xml
+      and _pred_xml.count('android:layout_gravity="start"') >= 2
+      and _pred_xml.count('android:gravity="start"') >= 2
+      and "畫面最左邊緣 x=0" in _pred_str
+      and "只顯示" in _pred_str
       and "EXCEPT THE ALIGHT FEATURE" in _pred_xml
       and "PREDICT_LEFT_RAIL" in _pred_xml
-      and "bg_trip_chip" in _pred_xml
-      and (lambda chip, cont:
-           'android:layout_width="wrap_content"' in chip
-           and 'android:background="@drawable/bg_trip_chip"' in chip
-           and 'android:background=' not in cont)(
-           _pred_xml.split('android:id="@+id/tvPredictLabel"', 1)[1].split('/>', 1)[0],
+      and (lambda cont: 'android:background=' not in cont)(
            _pred_xml.split('android:id="@+id/predictContainer"', 1)[1]
-                    .split('android:id="@+id/tvPredictLabel"', 1)[0])
+                    .split('android:id="@+id/tvPredictMin"', 1)[0])
       and _pred_xml.count('android:textSize="20sp"') >= 2
       and _pred_xml.count('android:textStyle="bold"') >= 2
       and _pred_xml.index('android:id="@+id/tvAlight"') \
