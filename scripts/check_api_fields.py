@@ -3398,7 +3398,17 @@ check("LOCATION_AUTO_UPDATE: foreground-only, idempotent start / stop",
       and "fun stop(context: Context" in tracker_kt
       and "stop(context)" in tracker_kt
       and "onMoved = null" in tracker_kt
-      and "Looper.getMainLooper()" in tracker_kt)
+      and "Looper.getMainLooper()" in tracker_kt
+      # AUTO_LOCATE_INITIAL_BACKGROUND: 開 App 初次定位都落同一條背景 thread
+      and "AUTO_LOCATE_INITIAL_BACKGROUND" in tracker_kt
+      and "deliverInitial(" in tracker_kt
+      and "emitInitialFallback(" in tracker_kt
+      and "deliverFix(" in tracker_kt
+      and "fun onBackground(" in tracker_kt
+      and "MAX_LAST_FIX_AGE_MS" in tracker_kt
+      and "FRESH_FIX_TIMEOUT_MS" in tracker_kt
+      and "requestSingleUpdate(" in tracker_kt
+      and "getLastKnownLocation(" in tracker_kt)
 check("LOCATION_AUTO_UPDATE: distance + time de-bounce before reload",
       "fun minDistanceForRadius(radiusMeters: Int): Float" in tracker_kt
       and "Location.distanceBetween(" in tracker_kt
@@ -3426,7 +3436,18 @@ check("LOCATION_AUTO_UPDATE: MainActivity registers on resume / auto-locate, sto
       and (lambda s: "stopLocationUpdates()" in s)(
           main_kt[main_kt.index("override fun onDestroy()"):main_kt.index("override fun onConfigurationChanged")])
       and (lambda s: "startLocationUpdates()" in s and "vm.onForeground()" in s)(
-          main_kt[main_kt.index("override fun onResume()"):main_kt.index("override fun onPause()")]))
+          main_kt[main_kt.index("override fun onResume()"):main_kt.index("override fun onPause()")])
+      and "AUTO_LOCATE_INITIAL_BACKGROUND" in main_kt
+      and "LocationTracker.onBackground {" in main_kt
+      # 三個舊入口（granted callback / onResume / autoLocateIfAllowed）
+      # 唔再喺 main 直接開第二條定位鏈；只淨背景後備一處。
+      and "vm.loadNearbyRoutes(" not in
+          main_kt[main_kt.index("private fun autoLocateIfAllowed"):
+                  main_kt.index("private fun startLocationUpdates")]
+      and "vm.loadNearbyRoutes(" not in
+          main_kt[main_kt.index("override fun onResume()"):
+                  main_kt.index("override fun onPause()")]
+      and "AUTO_LOCATE_INITIAL_BACKGROUND" in read(UI / "EtaViewModel.kt"))
 check("LOCATION_AUTO_UPDATE: still NO relocate button; hint is still permission consent",
       "btnNearby" not in main_layout and "btnNearby" not in main_kt
       and "📍 重新定位" not in read(RES / "values/strings.xml")
