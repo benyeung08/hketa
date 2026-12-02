@@ -982,6 +982,12 @@ jobs:
               ('app/build.gradle.kts', 'versionName = "1.0.4"',
                'build.gradle.kts 未 bump 到 1.0.4（打 v1.0.4 tag 會被版本閘門擋低）',
                '改成 versionCode = 5 / versionName = "1.0.4" 並 push，先可打 tag'),
+               ('.github/workflows/build-apk.yml', 'Verify Android 37 platform is usable by AGP',
+                'build-apk.yml 仍係舊版（缺 Android 37 platform fail-fast 驗證）',
+                '由完整 zip 覆蓋 .github/workflows/build-apk.yml'),
+               ('.github/workflows/build-apk.yml', '--sdk_root="$SDK" "platforms;android-37"',
+                'build-apk.yml 仍係舊版（未 pin sdk_root／未裝 platforms;android-37）',
+                '由完整 zip 覆蓋 .github/workflows/build-apk.yml'),
                # RELEASE_NOTES_v1.0.2：今日（2026-11-24）
                # RELEASE_NOTES_v1.0.3：11-25 起至最新嘅中英雙語說明
                ('RELEASE_NOTES_v1.0.3.md', 'Scope: 2026-11-25 through the latest (2026-11-27)',
@@ -1210,17 +1216,51 @@ jobs:
           "$SDKMANAGER" --version || true
           echo "### Android SDK: \`$SDK\`" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Accept licenses and install SDK 37 (API 37.0)
+      - name: Accept licenses and install SDK 37 (AGP platforms;android-37)
         run: |
-          yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" "platforms;android-37.0" "build-tools;34.0.0" "platform-tools" > /dev/null
-          # ANDROID_17_SDK: 現行 SDK repo 包名係 platforms;android-37.0，舊 AGP 8.5.2
-          # 仍然用 hash string "android-37" 搵平台目錄，兩者要對上，否則會報
-          # "Failed to find target with hash string 'android-37'"。保留 build-tools
-          # 34.0.0（AGP 8.5.2 默認 + apksigner/aapt 路徑沿用），只加平台別名。
-          if [ ! -d "$SDK/platforms/android-37" ] && [ -d "$SDK/platforms/android-37.0" ]; then
-            ln -s android-37.0 "$SDK/platforms/android-37"
+          # ANDROID_17_SDK: AGP 8.5.2 resolves compileSdk 37 to the hash string
+          # "android-37", so "$SDK/platforms/android-37/android.jar" MUST exist.
+          # The old step installed "platforms;android-37.0" with NO --sdk_root and
+          # only made a conditional symlink; a missing / mis-rooted install then
+          # failed a minute later at lintVitalReportRelease with
+          # "Failed to find Platform SDK with path: platforms;android-37".
+          # Always pin --sdk_root so sdkmanager cannot install into another root.
+          yes | "$SDKMANAGER" --sdk_root="$SDK" --licenses > /dev/null || true
+          if ! "$SDKMANAGER" --sdk_root="$SDK" "platforms;android-37" \
+               "build-tools;34.0.0" "platform-tools"; then
+            echo "::warning::platforms;android-37 唔喺呢個 SDK repo；試 platforms;android-37.0"
+            "$SDKMANAGER" --sdk_root="$SDK" "platforms;android-37.0" \
+              "build-tools;34.0.0" "platform-tools"
+            # Some SDK repos only ship the ".0" package. Materialise a REAL
+            # android-37/ tree (not a symlink: package.xml would then disagree
+            # with the directory name and AGP rejects it as inconsistent).
+            if [ ! -f "$SDK/platforms/android-37/android.jar" ] \
+               && [ -f "$SDK/platforms/android-37.0/android.jar" ]; then
+              rm -rf "$SDK/platforms/android-37"
+              cp -a "$SDK/platforms/android-37.0" "$SDK/platforms/android-37"
+              sed -i 's/platforms;android-37\.0/platforms;android-37/g' \
+                "$SDK/platforms/android-37/package.xml" \
+                "$SDK/platforms/android-37/source.properties" 2>/dev/null || true
+            fi
           fi
+
+      - name: Verify Android 37 platform is usable by AGP
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          PLATFORM="$SDK/platforms/android-37"
+          if [ ! -f "$PLATFORM/android.jar" ]; then
+            echo "::error::AGP 需要 $PLATFORM/android.jar，但搵唔到（compileSdk = 37）。"
+            echo "::error::已裝平台："
+            ls -la "$SDK/platforms" || true
+            "$SDKMANAGER" --sdk_root="$SDK" --list_installed 2>&1 | tail -30 || true
+            exit 1
+          fi
+          if ! grep -q "AndroidVersion.ApiLevel=37" "$PLATFORM/source.properties"; then
+            echo "::error::$PLATFORM/source.properties 唔係 API 37"
+            cat "$PLATFORM/source.properties" || true
+            exit 1
+          fi
+          echo "### Android 37 platform OK: \`$PLATFORM\`" >> "$GITHUB_STEP_SUMMARY"
 
       # Every runner uses the SAME committed development keystore, so debug and
       # fallback-release APKs always share one certificate. Prints the fingerprint.
@@ -1563,17 +1603,51 @@ jobs:
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
           echo "SDKMANAGER=$SDKMANAGER" >> "$GITHUB_ENV"
 
-      - name: Accept licenses and install SDK 37 (API 37.0) (backfill)
+      - name: Accept licenses and install SDK 37 (AGP platforms;android-37) (backfill)
         run: |
-          yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" "platforms;android-37.0" "build-tools;34.0.0" "platform-tools" > /dev/null
-          # ANDROID_17_SDK: 現行 SDK repo 包名係 platforms;android-37.0，舊 AGP 8.5.2
-          # 仍然用 hash string "android-37" 搵平台目錄，兩者要對上，否則會報
-          # "Failed to find target with hash string 'android-37'"。保留 build-tools
-          # 34.0.0（AGP 8.5.2 默認 + apksigner/aapt 路徑沿用），只加平台別名。
-          if [ ! -d "$SDK/platforms/android-37" ] && [ -d "$SDK/platforms/android-37.0" ]; then
-            ln -s android-37.0 "$SDK/platforms/android-37"
+          # ANDROID_17_SDK: AGP 8.5.2 resolves compileSdk 37 to the hash string
+          # "android-37", so "$SDK/platforms/android-37/android.jar" MUST exist.
+          # The old step installed "platforms;android-37.0" with NO --sdk_root and
+          # only made a conditional symlink; a missing / mis-rooted install then
+          # failed a minute later at lintVitalReportRelease with
+          # "Failed to find Platform SDK with path: platforms;android-37".
+          # Always pin --sdk_root so sdkmanager cannot install into another root.
+          yes | "$SDKMANAGER" --sdk_root="$SDK" --licenses > /dev/null || true
+          if ! "$SDKMANAGER" --sdk_root="$SDK" "platforms;android-37" \
+               "build-tools;34.0.0" "platform-tools"; then
+            echo "::warning::platforms;android-37 唔喺呢個 SDK repo；試 platforms;android-37.0"
+            "$SDKMANAGER" --sdk_root="$SDK" "platforms;android-37.0" \
+              "build-tools;34.0.0" "platform-tools"
+            # Some SDK repos only ship the ".0" package. Materialise a REAL
+            # android-37/ tree (not a symlink: package.xml would then disagree
+            # with the directory name and AGP rejects it as inconsistent).
+            if [ ! -f "$SDK/platforms/android-37/android.jar" ] \
+               && [ -f "$SDK/platforms/android-37.0/android.jar" ]; then
+              rm -rf "$SDK/platforms/android-37"
+              cp -a "$SDK/platforms/android-37.0" "$SDK/platforms/android-37"
+              sed -i 's/platforms;android-37\.0/platforms;android-37/g' \
+                "$SDK/platforms/android-37/package.xml" \
+                "$SDK/platforms/android-37/source.properties" 2>/dev/null || true
+            fi
           fi
+
+      - name: Verify Android 37 platform is usable by AGP (backfill)
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          PLATFORM="$SDK/platforms/android-37"
+          if [ ! -f "$PLATFORM/android.jar" ]; then
+            echo "::error::AGP 需要 $PLATFORM/android.jar，但搵唔到（compileSdk = 37）。"
+            echo "::error::已裝平台："
+            ls -la "$SDK/platforms" || true
+            "$SDKMANAGER" --sdk_root="$SDK" --list_installed 2>&1 | tail -30 || true
+            exit 1
+          fi
+          if ! grep -q "AndroidVersion.ApiLevel=37" "$PLATFORM/source.properties"; then
+            echo "::error::$PLATFORM/source.properties 唔係 API 37"
+            cat "$PLATFORM/source.properties" || true
+            exit 1
+          fi
+          echo "### Android 37 platform OK: \`$PLATFORM\`" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Decode release keystore (backfill)
         env:
