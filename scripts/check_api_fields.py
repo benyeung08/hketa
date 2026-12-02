@@ -2229,12 +2229,14 @@ check("SECOND_STOP_PREDICTIONS: two-layer ViewModel / adapter wiring, no invente
       and "predictContainer" in _pred_xml
       and "tvPredictMin" in _pred_xml and "tvPredictClock" in _pred_xml
       and "tvPredictNa" in _pred_xml
-      # RESTORE_APP1933_LAYOUT / APP1933_TRIP_ROW_SIZE: 對照圖
-      # 「6 分鐘 11:27」—— 一行橫排，藍 25sp 分鐘數＋黑 14sp 單位
-      # ＋黑 14sp 時鐘，同下面三班次 trip row 字級／顏色完全一致。
+      # RESTORE_APP1933_LAYOUT / APP1933_STACKED_ROWS: 用戶要求
+      # 「顯示改上下」—— 字級／顏色沿用對照圖「6 分鐘 11:27」
+      # （藍 25sp ＋黑 14sp 單位＋黑 14sp 時鐘，同 trip row 一致），
+      # 但改成上下兩行：上行「6 分鐘」水平並排、下行「11:27」。
       # 左側仍冇任何 chip／標籤／外框；「落車」chip 唔還原。
       # 區塊必須喺左欄（tvAlight 之後、dot 之前），落車 id 唔郁。
       and "RESTORE_APP1933_LAYOUT" in _pred_xml
+      and "APP1933_STACKED_ROWS" in _pred_xml
       and "APP1933_TRIP_ROW_SIZE" in _pred_xml
       and "APP1933_NUMBERS_ONLY" in _pred_xml
       and "APP1933_SMALL_CHIP" not in _pred_xml
@@ -2245,12 +2247,17 @@ check("SECOND_STOP_PREDICTIONS: two-layer ViewModel / adapter wiring, no invente
       and _pred_xml.count('android:textSize="25sp"') >= 4
       and _pred_xml.count('android:textSize="14sp"') >= 8
       and 'android:id="@+id/predictRow"' in _pred_xml
+      and 'android:id="@+id/predictMinRow"' in _pred_xml
       and 'android:id="@+id/tvPredictUnit"' in _pred_xml
       and 'android:text="@string/detail_predict_unit"' in _pred_xml
-      and (lambda row: 'android:orientation="horizontal"' in row
+      and (lambda row:
+           'android:orientation="vertical"' in row.split('>', 1)[0]
+           and 'android:orientation="horizontal"' in row
+           and row.index('android:id="@+id/tvPredictClock"')
+               > row.index('android:orientation="horizontal"')
            and '@color/detail_aux_text' in row)(
            _pred_xml.split('android:id="@+id/predictRow"', 1)[1]
-                    .split('</LinearLayout>', 1)[0])
+                    .split('android:id="@+id/tvPredictNa"', 1)[0])
       # APP1933_FAR_LEFT: 貼 x=0；120dp 左欄 + 12dp 右欄 = 132dp，
       # 同上一輪 112 + 20 相同，站名／車資絕對 x 不變。
       and "APP1933_FAR_LEFT" in _pred_xml
@@ -2261,7 +2268,9 @@ check("SECOND_STOP_PREDICTIONS: two-layer ViewModel / adapter wiring, no invente
       and _pred_xml.count('android:gravity="start"') >= 2
       and "畫面最左邊緣 x=0" in _pred_str
       and "同「6 分鐘 11:27」對照圖一樣嘅字級" in _pred_str
+      and "上下兩行" in _pred_str
       and "上一站完全唔顯示預計到站功能" in _pred_str
+      and "APP1933_STACKED_ROWS" in _pred_act
       # NO_PREV_STOP_PREDICTION: 上車站之前嘅站連「—」都唔顯示。
       and "NO_PREV_STOP_PREDICTION" in _pred_act
       and "position < selectedPos" in _pred_act
