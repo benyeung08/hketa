@@ -80,9 +80,10 @@ public final class HttpJson {
     }
 
     /**
-     * AUDIT_FIX_A1: CTB 目錄端點實測間歇 timeout（無斜線 4/4 timeout、
-     * 有斜線 3/4 200）。用 8s 而唔係 15s，令 3 個 URL × 2 UA 嘅最壞情況
-     * 由 90s 降到 48s，快速 failover 到下一個變體。
+     * AUDIT_FIX_A1 / PERF_CTB_COLD_START: CTB 目錄端點 CDN 冷啟動實測
+     * 15.8–17.5s 先回 200（112,506 B），暖機 1.9–5.0s。上一版 8s
+     * 令 3 個 URL × 2 UA 全部 timeout（48s 後冇城巴目錄）；而家用 18s，
+     * 通常第一個 app-UA 請求就成功，最壞 3 × 2 × 18s = 108s 先 failover。
      */
     public static String getFirstFast(String... urls) throws IOException {
         return first(urls, false, AuditFixes.CTB_FAST_TIMEOUT_MS);

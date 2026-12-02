@@ -19,7 +19,10 @@ public final class AuditFixes {
     /** E2: 一個 MTR Bus POST 已含成套路線所有站 ETA；10s 內重用。 */
     public static final long MTR_BUS_TTL_MS = 10_000L;
     /** A1: 目錄下載嘅 CTB 專用快速 timeout（一般係 15s）。 */
-    public static final int CTB_FAST_TIMEOUT_MS = 8_000;
+    // PERF_CTB_COLD_START: 8s 實測（用 App UA）三個 CTB 目錄變體全部
+    // timeout；同一端點放寬到 18–20s 就 200（112,506 B，冷 15.8–17.5s、
+    // 暖 1.9–5.0s）。8s 令新裝機 48s 後全部 failover 失敗、冇城巴目錄。
+    public static final int CTB_FAST_TIMEOUT_MS = 18_000;
     /** A2: GTFS 單檔最多試 2 次。 */
     public static final int MAX_GTFS_ATTEMPTS = 2;
 
