@@ -18,7 +18,7 @@ import android.view.Window
  * 國內 ROM 同無 GMS 嘅裝置最常 hit 嘅就係呢個情況。
  *
  * 做法刻意保守：
- *   - **只用公共 API + 反射**：唔引用 compileSdk 34 以上先存在嘅
+ *   - **只用公共 API + 反射**：唔寫死 compileSdk 34 以上先存在嘅
  *     Build.VERSION_CODES 常數（Android 17 / API 37 專屬欄位一律唔掂），
  *     亦唔用任何廠商私有 key、唔用下一代系統先有嘅元件級背景效果。
  *   - 反射呼叫 Window#setBackgroundBlurRadius(int) 同
@@ -26,7 +26,7 @@ import android.view.Window
  *     都只會 runCatching 吞掉，唔會 NoSuchMethodError  crash。
  *   - **Android 17 QPR2（API 37 / SDK 37.2）已正式提供**公開嘅元件級背景效果
  *     `RenderNode.setBackdropRenderEffect(RenderEffect)`（連同
- *     `SurfaceView.setBlurRegions()`）。本專案 compileSdk = 34 **編唔到**呢個
+ *     `SurfaceView.setBlurRegions()`）。即使 compileSdk = 37 亦**唔直接引用**呢個
  *     符號，所以一律用「反射能力探測」：搵到 method 先用，搵唔到／hidden API
  *     限制／ROM 停用就靜默退回 API 31 window blur 或實色玻璃，絕不 crash。
  *     唔用 Compose 漸進模糊（佢只模糊元件自身，模糊唔到後方內容）。
@@ -43,7 +43,7 @@ object NavGlassCompat {
 
     /**
      * Android 15+（含中國版 Android 17 / API 37）統一走同一條能力探測路徑。
-     * 用數字而唔係 Build.VERSION_CODES 常數：SDK 34 編唔到 35+ 嘅新常數。
+     * 用數字而唔係 Build.VERSION_CODES 常數：唔綁死 35+ 嘅新常數，相容舊 compileSdk。
      */
     const val API_MODERN_MIN = 35
 
@@ -149,7 +149,7 @@ object NavGlassCompat {
      * Android 17 QPR2 公開 API：RenderNode#setBackdropRenderEffect(RenderEffect)
      * ＋ RenderEffect#createBlurEffect(float, float, Shader.TileMode)。
      *
-     * 全部用反射：compileSdk 34 冇 RenderNode 嘅新符號，亦唔假設
+     * 全部用反射：唔假設 RenderNode 嘅新符號存在，亦唔假設
      * View#getRenderNode() 一定可達（Android 9+ hidden API 限制有機會擋）。
      * 回傳 true 代表「真係成功套用」，NavGlass 就唔使再落 window blur；
      * 回傳 false 代表安全退化，由呼叫方照舊用 API 31 window blur。

@@ -6,6 +6,8 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Bundle
+import android.os.Handler
+import android.os.HandlerThread
 import android.os.Looper
 import kotlin.math.max
 
@@ -18,8 +20,11 @@ import kotlin.math.max
  *    唔 fallback 中環。
  *  - **唔加按鈕**：上一輪已取消「📍 重新定位」掣，`permissionHint` 仍然只係
  *    「授予定位權限」提示；呢度係系統 LocationManager 自動回報，唔係用戶撳掣。
- *  - **前景 only**：Activity `onResume` 註冊／`onPause` + `onDestroy` 移除，
- *    唔用背景 Service、唔用 WorkManager、唔用 Google Play Services。
+ *  - **BACKGROUND_AUTO_LOCATE**：系統回報、距離／時間去重、交 fix 全部行喺
+ *    單一背景 `HandlerThread`；`Looper.getMainLooper()` 只餘 [onForeground]
+ *    用嚟把「顯示」動作落返 UI thread。**前景生命週期不變**：Activity
+ *    `onResume` 註冊／`onPause` + `onDestroy` 移除，唔用背景 Service、
+ *    唔用 WorkManager、唔用 Google Play Services、唔申請 background location。
  *  - **唔狂打 API**：系統層 `minTime = 30s`／`minDistance = 半徑 1/4（最少 50m）`，
  *    再加一層 `deliver()` 距離＋時間去重，GPS jitter 唔會觸發重新載入。
  *  - 位置真係郁咗先 call `onFix` → `vm.loadNearbyRoutes()` 重新定位並重整
@@ -36,10 +41,28 @@ object LocationTracker {
 
     data class Fix(val lat: Double, val lng: Double, val source: String, val atMillis: Long)
 
-    private var listener: LocationListener? = null
-    private var lastAccepted: Fix? = null
-    private var minDistanceM = MIN_DISTANCE_M
-    private var onMoved: ((Fix) -> Unit)? = null
+    // BACKGROUND_AUTO_LOCATE: 一條長期背景 thread 承載所有自動定位工作。
+    // 唔 quit：重複 start() 要用同一個 Looper；跟 process 生命週期回收。
+    private val worker = HandlerThread("hketa-location").apply { start() }
+
+    /** LocationManager / LocationHelper 嘅 callback 一律落呢個 Looper。 */
+    fun backgroundLooper(): Looper = worker.looper
+
+    // 唯一「前台」入口：只畀顯示層更新極少量 UI（旗標／提示），唔做定位。
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    fun onForeground(block: () -> Unit) {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            block()
+        } else {
+            mainHandler.post { block() }
+        }
+    }
+
+    @Volatile private var listener: LocationListener? = null
+    @Volatile private var lastAccepted: Fix? = null
+    @Volatile private var minDistanceM = MIN_DISTANCE_M
+    @Volatile private var onMoved: ((Fix) -> Unit)? = null
 
     /** 半徑越大，觸發重整所需嘅移動距離越大；最少 50 m 對應設定頁最小半徑。 */
     fun minDistanceForRadius(radiusMeters: Int): Float =
@@ -85,13 +108,17 @@ object LocationTracker {
         for (p in providers) {
             runCatching {
                 manager.requestLocationUpdates(
-                    p, MIN_TIME_MS, minDistanceM, l, Looper.getMainLooper()
+                    p, MIN_TIME_MS, minDistanceM, l, backgroundLooper()
                 )
             }
         }
     }
 
-    /** 系統已經用 minTime/minDistance 篩過，呢度再防 GPS 抖動同重複回報。 */
+    /**
+     * 系統已經用 minTime/minDistance 篩過，呢度再防 GPS 抖動同重複回報。
+     * BACKGROUND_AUTO_LOCATE: 成個函式（含 onMoved）行喺背景 HandlerThread，
+     * 唔再喺 main Looper 做距離計算／觸發重整。
+     */
     private fun deliver(location: Location) {
         val now = System.currentTimeMillis()
         val fix = Fix(location.latitude, location.longitude, "裝置定位更新", now)

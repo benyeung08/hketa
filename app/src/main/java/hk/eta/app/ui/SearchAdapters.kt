@@ -28,8 +28,14 @@ class SearchHistoryAdapter(
     private var items: List<SearchHistoryItem> = emptyList()
 
     fun submit(list: List<SearchHistoryItem>) {
-        items = list
-        notifyDataSetChanged()
+        DiffDispatch.submit(
+            old = items, new = list,
+            sameItem = { a, b -> a.key() == b.key() },
+            sameContent = { a, b -> a == b },
+            replace = { items = it },
+            dispatch = { it.dispatchUpdatesTo(this) },
+            fullRefresh = { notifyDataSetChanged() }
+        )
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH =

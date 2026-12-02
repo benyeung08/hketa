@@ -4,6 +4,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import hk.eta.app.R
 import hk.eta.app.api.EtaModels.EtaItem
@@ -11,6 +12,69 @@ import hk.eta.app.api.EtaModels.StopOption
 import hk.eta.app.api.EtaRepository
 import hk.eta.app.api.GovServiceHours
 import hk.eta.app.api.TimeUtils
+
+/**
+ * LARGE_SCREEN_PERF: 五個 RecyclerView 由全量 `notifyDataSetChanged()` 改為
+ * 局部更新。ETA 每 15–60s 自動刷新、展開／摺合又會連環配置回調，全量重繪
+ * 係比配置判定更頻密嘅持續熱點。
+ *
+ * 兩個如實嘅邊界：
+ *  - DiffUtil.calculateDiff 喺主線程，對搜尋頁「所有路線」2559 列會 O(n²)，
+ *    所以 > [MAX_DIFF_SIZE] 列一律退回全量刷新（唔會為咗「局部」而更慢）。
+ *  - 舊 list 同新 list 係同一 instance 時直接 skip，連 DiffUtil 都唔行。
+ * 全部 adapter 共用同一決策，唔逐個各寫一套。
+ */
+object DiffDispatch {
+    const val MAX_DIFF_SIZE = 400
+
+    /** Pure, offline-testable：大列表唔行 DiffUtil，避免主線程演算法變瓶頸。 */
+    fun useDiff(oldSize: Int, newSize: Int): Boolean =
+        oldSize <= MAX_DIFF_SIZE && newSize <= MAX_DIFF_SIZE
+
+    fun <T> submit(
+        old: List<T>,
+        new: List<T>,
+        sameItem: (T, T) -> Boolean,
+        sameContent: (T, T) -> Boolean,
+        replace: (List<T>) -> Unit,
+        dispatch: (DiffUtil.DiffResult) -> Unit,
+        fullRefresh: () -> Unit
+    ) {
+        if (old === new) return
+        if (!useDiff(old.size, new.size)) {
+            replace(new)
+            fullRefresh()
+            return
+        }
+        val result = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+            override fun getOldListSize(): Int = old.size
+            override fun getNewListSize(): Int = new.size
+            override fun areItemsTheSame(o: Int, n: Int): Boolean =
+                sameItem(old[o], new[n])
+            override fun areContentsTheSame(o: Int, n: Int): Boolean =
+                sameContent(old[o], new[n])
+        })
+        replace(new)
+        dispatch(result)
+    }
+}
+
+/** Stable identity / content keys for the Java data-layer objects. */
+private fun stopIdentity(s: hk.eta.app.api.EtaModels.StopOption): String =
+    listOf(s.company, s.route, s.bound, s.seq.toString(),
+        s.stopId, s.serviceType.toString()).joinToString("|")
+
+private fun stopContent(s: hk.eta.app.api.EtaModels.StopOption): String =
+    stopIdentity(s) + "|" + listOf(s.stopName, s.ref, s.note,
+        s.loopLastSeq.toString()).joinToString("|")
+
+private fun etaIdentity(e: hk.eta.app.api.EtaModels.EtaItem): String =
+    listOf(e.company, e.route, e.stopId, e.etaSeq.toString(),
+        e.dir).joinToString("|")
+
+private fun etaContent(e: hk.eta.app.api.EtaModels.EtaItem): String =
+    etaIdentity(e) + "|" + listOf(e.destTc, e.etaIso, e.etaMillis.toString(),
+        e.remarkTc, e.dataTimestampIso).joinToString("|")
 
 /** KMB_LWB_SPLIT: 站序／ETA 列嘅公司名都按路線歸屬分開。 */
 private fun operatorLabel(company: String, route: String): String =
@@ -46,8 +110,14 @@ class StopAdapter(private val onClick: (StopOption) -> Unit) :
     private var items: List<StopOption> = emptyList()
 
     fun submit(list: List<StopOption>) {
-        items = list
-        notifyDataSetChanged()
+        DiffDispatch.submit(
+            old = items, new = list,
+            sameItem = { a, b -> stopIdentity(a) == stopIdentity(b) },
+            sameContent = { a, b -> stopContent(a) == stopContent(b) },
+            replace = { items = it },
+            dispatch = { it.dispatchUpdatesTo(this) },
+            fullRefresh = { notifyDataSetChanged() }
+        )
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH =
@@ -90,8 +160,14 @@ class EtaAdapter : RecyclerView.Adapter<EtaAdapter.VH>() {
     private var items: List<EtaItem> = emptyList()
 
     fun submit(list: List<EtaItem>) {
-        items = list
-        notifyDataSetChanged()
+        DiffDispatch.submit(
+            old = items, new = list,
+            sameItem = { a, b -> etaIdentity(a) == etaIdentity(b) },
+            sameContent = { a, b -> etaContent(a) == etaContent(b) },
+            replace = { items = it },
+            dispatch = { it.dispatchUpdatesTo(this) },
+            fullRefresh = { notifyDataSetChanged() }
+        )
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH =

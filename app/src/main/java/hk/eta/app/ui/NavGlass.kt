@@ -40,7 +40,7 @@ import hk.eta.app.R
  *   - 可用 → 沿用半透明玻璃 + window blur；
  *   - 停用 → 改用提高 alpha 嘅實色玻璃（bg_nav_glass_no_blur*），
  *     唔會留一個透明欄直接透落底層內容。
- * 反射呼叫，唔引用 SDK 34 以上嘅 VERSION_CODES、唔用廠商私有 key、
+ * 反射呼叫，唔寫死 SDK 35+ 嘅 VERSION_CODES 常數、唔用廠商私有 key、
  * 亦唔依賴 GMS。ANDROID17_BACKDROP：Android 17 QPR2 已有公開
  * `RenderNode.setBackdropRenderEffect()`，由相容層反射探測後優先套用；
  * 探測失敗照舊退回 API 31 window blur（詳情見 [NavGlassCompat]）。
@@ -88,6 +88,14 @@ object NavGlass {
 
     /** The single running sheen animator; cancelled on apply(), onPause and destroy. */
     private var sheenAnimator: ValueAnimator? = null
+
+    /**
+     * LARGE_SCREEN_PERF: 摺疊／展開一次操作可能連環幾次配置回調。用精確簽名
+     * 去重（唔係「闊度差 <50dp 就丟棄」呢類固定閾值 —— 小變化都可能跨資源
+     * 斷點）。WeakHashMap 以 View 做 key：Activity 重建後新 View 一定要重做，
+     * 同時唔會洩漏舊 Activity。
+     */
+    private val lastGlassKeys = java.util.WeakHashMap<View, String>()
 
     private fun isNight(context: Context): Boolean =
         (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
@@ -290,12 +298,45 @@ object NavGlass {
     fun stopLiquid() {
         sheenAnimator?.cancel()
         sheenAnimator = null
+        // 液態層已拆，下次 apply() 必須重建，唔可以俾簽名快取擋低。
+        lastGlassKeys.clear()
     }
+
+    /**
+     * LARGE_SCREEN_PERF: 純字串簽名，唔用固定閾值。包含視窗尺寸／密度、
+     * 深色／方向、用戶偏好、動畫比例、系統模糊能力同中國版材質探測結果 ——
+     * 任何一項變都會老实重新 apply，唔會「skip 咗但外觀其實要改」。
+     */
+    private fun glassKey(
+        cfg: Configuration,
+        dm: android.util.DisplayMetrics,
+        follow: Boolean,
+        mode: Int,
+        night: Boolean,
+        contrast: Boolean,
+        reduced: Boolean,
+        scale: Float,
+        crossWindow: Boolean,
+        probe: NavGlassMaterial.MaterialProbe
+    ): String = listOf(
+        cfg.smallestScreenWidthDp.toString(), cfg.orientation.toString(),
+        cfg.uiMode.toString(), dm.widthPixels.toString(),
+        dm.heightPixels.toString(), dm.densityDpi.toString(),
+        follow.toString(), mode.toString(), night.toString(),
+        contrast.toString(), reduced.toString(), scale.toString(),
+        Build.VERSION.SDK_INT.toString(), crossWindow.toString(),
+        probe.powerSave.toString(), probe.backdropEffect.toString(),
+        probe.oemValue.toString(), probe.oemKey ?: "", probe.source
+    ).joinToString("|")
 
     /** Applies geometry, glass drawable, elevation, window blur + liquid layer. */
     fun apply(activity: Activity, bar: View) {
-        geometry(activity, bar)
+        // LARGE_SCREEN_PERF: 先計「精確簽名」。折疊／展開連續回調入面，只有
+        // 真正影響外觀嘅狀態改變先至郁 View、cancel/recreate 動畫、做反射。
+        val cfg = activity.resources.configuration
+        val dm = activity.resources.displayMetrics
         val follow = NavGlassPrefs.followSystem(activity)
+        val mode = NavGlassPrefs.materialMode(activity)
         val night = follow && isNight(activity)
         val contrast = follow && highContrast(activity)
         val reduced = follow && reducedMotion(activity)
@@ -306,8 +347,16 @@ object NavGlass {
         // （AOSP 能力 + 省電 + 容錯候選鍵），再交畀純決策層出結果。
         val crossWindow = NavGlassCompat.crossWindowBlurEnabled(activity)
         val probe = NavGlassCompat.materialProbe(activity)
+        val key = glassKey(
+            cfg, dm, follow, mode, night, contrast, reduced,
+            animatorScale(activity), crossWindow, probe
+        )
+        if (lastGlassKeys[bar] == key) return
+        lastGlassKeys[bar] = key
+
+        geometry(activity, bar)
         val material = NavGlassMaterial.resolve(
-            mode = NavGlassPrefs.materialMode(activity),
+            mode = mode,
             reducedMotion = reduced,
             highContrast = contrast,
             powerSave = probe.powerSave,
@@ -410,6 +459,137 @@ object NavGlass {
             else -> context.getString(R.string.nav_glass_state_day)
         }
         return context.getString(R.string.nav_glass_state_follow, inner) + " · " + mat
+    }
+}
+
+/**
+ * ANDROID17_LARGE_SCREEN — Android 17 (API 37) 大屏／摺疊機／平板適配。
+ *
+ * targetSdk 37 之後，sw >= 600dp 嘅裝置會忽略 screenOrientation /
+ * resizeableActivity / minAspectRatio 等限制，而且旋轉、展開／摺合、分割
+ * 畫面、桌面視窗會更頻繁改動可用視窗。官方建議用 ViewModel 保留狀態、
+ * 喺配置更改時重新計算版面，而唔好靠 Activity 重建。
+ *
+ * 呢度只靠公開 `Configuration.smallestScreenWidthDp` + orientation 判斷
+ * 官方「窗口大小類別」(COMPACT / MEDIUM / EXPANDED)，**唔加 Jetpack
+ * WindowManager 依賴**，所以拎唔到 hinge angle／桌面模式感測器數值；
+ * `foldPosture()` 只係由視窗尺寸同方向推斷嘅誠實分類，唔扮感測器。
+ *
+ * 所有 View 改動都用 runCatching 包住，並用 WeakHashMap 記低原始 padding
+ * / width，展開 → 摺返可以還原，唔會累積。
+ */
+object LargeScreenSupport {
+
+    /** 官方大屏門檻：sw >= 600dp；同 NavGlass.WIDE_BREAKPOINT_DP 一致。 */
+    const val SW_LARGE_DP = 600
+    const val SW_EXPANDED_DP = 840
+    const val CONTENT_MAX_WIDTH_DP = 720f
+    const val BAR_RESERVE_DP = 24f
+    const val MIN_BOTTOM_INSET_DP = 200f
+    const val MAX_BOTTOM_INSET_DP = 260f
+    private const val SIDE_RATIO_PHONE = 0.06f
+    private const val SIDE_RATIO_WIDE = 0.18f
+
+    /** 同 AndroidManifest 嘅 android:configChanges 一字不漏對照。 */
+    const val CONFIG_CHANGES =
+        "orientation|screenSize|screenLayout|smallestScreenSize|" +
+        "keyboard|keyboardHidden|navigation|touchscreen|colorMode|" +
+        "density|fontScale|uiMode"
+
+    fun isLargeScreen(smallestWidthDp: Int): Boolean = smallestWidthDp >= SW_LARGE_DP
+
+    /** 官方窗口大小類別，唔係廠商私有 API。 */
+    fun windowSizeClass(smallestWidthDp: Int): String = when {
+        smallestWidthDp >= SW_EXPANDED_DP -> "EXPANDED"
+        isLargeScreen(smallestWidthDp) -> "MEDIUM"
+        else -> "COMPACT"
+    }
+
+    /** 同 NavGlass.geometry() 嘅 6% / 18% 單一來源，避免兩處走樣。 */
+    fun navSideRatio(smallestWidthDp: Int): Float =
+        if (isLargeScreen(smallestWidthDp)) SIDE_RATIO_WIDE else SIDE_RATIO_PHONE
+
+    /** 0 = 唔限寬（手機）；大屏限制內容最大 720dp，避免超闊拉伸。 */
+    fun contentMaxWidthDp(smallestWidthDp: Int): Float =
+        if (isLargeScreen(smallestWidthDp)) CONTENT_MAX_WIDTH_DP else 0f
+
+    /**
+     * 平板高度大 → 玻璃離底最多 160dp + 56dp 欄 = 216dp，舊版捲動頁
+     * paddingBottom 只有 180/200dp 會遮住最後一筆。呢度即時計出需要嘅
+     * 底部預留（clamp 200..260dp），onConfigurationChanged 重新套用。
+     */
+    fun bottomInsetDp(heightDp: Float, smallestWidthDp: Int): Float {
+        val lifted = (heightDp * 0.12f).coerceIn(48f, 160f)
+        // 大屏玻璃離底更遠，額外留多 16dp；手機維持原本 200dp 下限。
+        val largeExtra = if (isLargeScreen(smallestWidthDp)) 16f else 0f
+        return (lifted + 56f + BAR_RESERVE_DP + largeExtra)
+            .coerceIn(MIN_BOTTOM_INSET_DP, MAX_BOTTOM_INSET_DP)
+    }
+
+    /** 由視窗尺寸 + 方向推斷姿態；唔聲稱讀到 hinge sensor。 */
+    fun foldPosture(smallestWidthDp: Int, orientation: Int): String = when {
+        isLargeScreen(smallestWidthDp) &&
+            orientation == Configuration.ORIENTATION_LANDSCAPE -> "UNFOLDED_LANDSCAPE"
+        isLargeScreen(smallestWidthDp) -> "UNFOLDED_PORTRAIT"
+        orientation == Configuration.ORIENTATION_LANDSCAPE -> "FOLDED_LANDSCAPE"
+        else -> "FOLDED_PORTRAIT"
+    }
+
+    private val originalBottom = java.util.WeakHashMap<View, Int>()
+    private val originalWidth = java.util.WeakHashMap<View, Int>()
+    /** LARGE_SCREEN_PERF: 每個 View 各自記上次簽名，新 Activity 一定重算。 */
+    private val lastLayoutKeys = java.util.WeakHashMap<View, String>()
+
+    /** Pure, offline-testable：尺寸／密度無變就唔寫 View（唔觸發 requestLayout）。 */
+    fun layoutKey(sw: Int, heightDp: Float, density: Float, widthPx: Int): String =
+        listOf(sw.toString(), heightDp.toString(), density.toString(),
+            widthPx.toString()).joinToString("|")
+
+    /**
+     * 由 MainActivity.onCreate / onResume / onConfigurationChanged 呼叫。
+     * 用傳入嘅 [config]（唔係舊快取），展開／摺合／旋轉／分割畫面即刻重算：
+     *   - 五個捲動頁底部預留（大屏唔會被懸浮玻璃遮到最後一筆）
+     *   - 大屏內容最大寬度 + 水平置中（best-effort，容器唔支援就 skip）
+     * 全部 runCatching，舊機／特殊容器唔 crash。
+     */
+    fun apply(activity: Activity, config: Configuration, vararg scrollables: View) {
+        val sw = config.smallestScreenWidthDp
+        val dm = activity.resources.displayMetrics
+        val density = dm.density
+        val heightDp = dm.heightPixels / density
+        val wantedBottom = (bottomInsetDp(heightDp, sw) * density).toInt()
+        val maxWidth = (contentMaxWidthDp(sw) * density).toInt()
+        val safeWidth = minOf(maxWidth, dm.widthPixels - (32f * density).toInt())
+        val key = layoutKey(sw, heightDp, density, dm.widthPixels)
+        for (v in scrollables) {
+            if (lastLayoutKeys[v] == key) continue
+            lastLayoutKeys[v] = key
+            runCatching {
+                // 用 Java Map.get/put 而唔用 Kotlin 集合 extension：WeakHashMap
+                // 係 platform type，Elvis + also 完全型別安全，唔靠 smart cast。
+                val baseBottom: Int = originalBottom[v]
+                    ?: v.paddingBottom.also { originalBottom[v] = it }
+                v.setPadding(
+                    v.paddingLeft, v.paddingTop, v.paddingRight,
+                    maxOf(baseBottom, wantedBottom)
+                )
+                val lp = v.layoutParams ?: return@runCatching
+                val baseWidth: Int = originalWidth[v]
+                    ?: lp.width.also { originalWidth[v] = it }
+                if (safeWidth > 0) {
+                    lp.width = safeWidth
+                    when (lp) {
+                        is FrameLayout.LayoutParams ->
+                            lp.gravity = android.view.Gravity.CENTER_HORIZONTAL
+                        is android.widget.LinearLayout.LayoutParams ->
+                            lp.gravity = android.view.Gravity.CENTER_HORIZONTAL
+                    }
+                } else {
+                    lp.width = baseWidth
+                }
+                v.layoutParams = lp
+            }
+        }
     }
 }
 

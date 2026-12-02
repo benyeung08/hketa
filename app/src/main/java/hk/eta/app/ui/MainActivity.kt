@@ -224,22 +224,37 @@ class MainActivity : AppCompatActivity() {
             }
         )
         findViewById<RecyclerView>(R.id.homeRecycler).apply {
+            // LARGE_SCREEN_PERF: RV 自身尺寸由 parent / LargeScreenSupport 決定，
+            // adapter 內容增減唔會改佢嘅大小 → 避免每次 submit 全量 requestLayout。
+            setHasFixedSize(true)
             layoutManager = LinearLayoutManager(this@MainActivity)
             adapter = cardAdapter
         }
         findViewById<RecyclerView>(R.id.stopsRecycler).apply {
+            // LARGE_SCREEN_PERF: RV 自身尺寸由 parent / LargeScreenSupport 決定，
+            // adapter 內容增減唔會改佢嘅大小 → 避免每次 submit 全量 requestLayout。
+            setHasFixedSize(true)
             layoutManager = LinearLayoutManager(this@MainActivity)
             adapter = stopAdapter
         }
         findViewById<RecyclerView>(R.id.favRecycler).apply {
+            // LARGE_SCREEN_PERF: RV 自身尺寸由 parent / LargeScreenSupport 決定，
+            // adapter 內容增減唔會改佢嘅大小 → 避免每次 submit 全量 requestLayout。
+            setHasFixedSize(true)
             layoutManager = LinearLayoutManager(this@MainActivity)
             adapter = favoriteAdapter
         }
         findViewById<RecyclerView>(R.id.searchResultsRecycler).apply {
+            // LARGE_SCREEN_PERF: RV 自身尺寸由 parent / LargeScreenSupport 決定，
+            // adapter 內容增減唔會改佢嘅大小 → 避免每次 submit 全量 requestLayout。
+            setHasFixedSize(true)
             layoutManager = LinearLayoutManager(this@MainActivity)
             adapter = searchAdapter
         }
         findViewById<RecyclerView>(R.id.historyRecycler).apply {
+            // LARGE_SCREEN_PERF: RV 自身尺寸由 parent / LargeScreenSupport 決定，
+            // adapter 內容增減唔會改佢嘅大小 → 避免每次 submit 全量 requestLayout。
+            setHasFixedSize(true)
             layoutManager = LinearLayoutManager(this@MainActivity)
             adapter = historyAdapter
         }
@@ -312,6 +327,9 @@ class MainActivity : AppCompatActivity() {
         }
         // 懸浮液態玻璃：外觀跟隨系統深色／高對比／減少動態效果
         NavGlass.apply(this, bottomTabs)
+        // ANDROID17_LARGE_SCREEN: 平板／摺疊展開／分割畫面即刻計好內容寬度
+        // 同底部預留，唔靠 Activity 重建（ViewModel 已保留 state）。
+        applyLargeScreenLayout(resources.configuration)
         // 唔使撳掣：已有權限就自動定位；未有就先彈系統權限對話框，
         // 授權結果返嚟先自動定位。未授權期間唔會靜默用中環假定位。
         autoLocateIfAllowed()
@@ -341,6 +359,8 @@ class MainActivity : AppCompatActivity() {
         // 若已經過咗一個完整間隔，順手補一次即時 ETA。
         vm.onForeground()
         renderAutoRefreshStatus()
+        // ANDROID17_LARGE_SCREEN: 由設定頁／分割畫面返嚟都重新量一次視窗。
+        applyLargeScreenLayout(resources.configuration)
         // SEARCH_LOCAL_DATA: 由「應用程式設置 → 線路資料更新／清除本機資料」
         // 返嚟，指紋變咗即刻用新快照重新預載，本地資料唔再「望落冇咗」。
         if (renderLocalDataStatus()) {
@@ -351,7 +371,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPause() {
         // 唔做背景靜默定位／輪詢：離開 App 即刻移除 LocationListener，
-        // 返嚟 onResume 先重新註冊（LOCATION_AUTO_UPDATE 前景 only）。
+        // 返嚟 onResume 先重新註冊（LOCATION_AUTO_UPDATE 前景生命週期 only）。
+        // 「背景執行緒」只係 HandlerThread／IO 協程，唔係背景定位 Service。
         stopLocationUpdates()
         // NAV_LIQUID：前景 only，離場即刻停流動高光；onResume 會重新 apply()
         NavGlass.stopLiquid()
@@ -368,19 +389,58 @@ class MainActivity : AppCompatActivity() {
         super.onConfigurationChanged(newConfig)
         // 系統切換深色模式時，玻璃外觀即時跟住改（唔使等返前景）
         NavGlass.apply(this, bottomTabs)
+        // ANDROID17_LARGE_SCREEN: 旋轉／展開／摺合／分割畫面／密度改變
+        // 用新 Configuration 即時重算，唔重建 Activity、唔流失捲動位置。
+        applyLargeScreenLayout(newConfig)
+    }
+
+    /** 五個捲動頁共用同一套大屏尺寸決策，避免逐個 Activity 各寫一次。 */
+    private fun applyLargeScreenLayout(config: Configuration) {
+        LargeScreenSupport.apply(
+            this, config,
+            findViewById(R.id.homeRecycler),
+            findViewById(R.id.stopsRecycler),
+            findViewById(R.id.favRecycler),
+            findViewById(R.id.searchResultsRecycler),
+            findViewById(R.id.historyRecycler)
+        )
     }
 
     /**
-     * Home nearby-route card -> APP1933 route-detail screen (NO map).
-     * The search tab's own result rows still use the in-tab stop sequence.
+     * NEARBY_CARD_OPENS_SEARCH_DETAIL — 附近路線卡片撳落去，開嘅係
+     * **「搜尋」結果撳入去嗰個路線詳情頁**：帶官方 bound + 官方 dest、
+     * 唔帶附近站 id／站名，標題唔會變 "12 往 … (366341F6311738C5)"，
+     * auto-select 亦會揀官方站序第一站，同第二張參考圖一致。
+     *
+     * 目錄列由 vm.state.searchResults（開 App 已預載、零 IO）揀，唔另查 API；
+     * 搵唔到就如實降級，仍然唔帶附近站號。唔寫入搜尋紀錄（唔污染歷史）。
      */
     private fun openCard(card: RouteCard) {
+        val target = NearbyCardOpen.pick(
+            vm.state.value?.searchResults.orEmpty(),
+            card.route, card.company, card.dest
+        ) ?: NearbyCardOpen.fallback(card.route, card.company, card.dest)
+        openDetail(
+            SearchHistoryItem(
+                company = target.company,
+                route = target.route,
+                dest = target.dest,
+                bound = target.bound,
+                note = "",
+                joint = hk.eta.app.api.JointRoutes.isJointCompany(target.company)
+            )
+        )
+    }
+
+    /** 搜尋列／附近卡共用嘅唯一詳情頁入口（EXTRA 完全一致）。 */
+    private fun openDetail(item: SearchHistoryItem) {
         startActivity(Intent(this, RouteDetailActivity::class.java).apply {
-            putExtra(RouteDetailActivity.EXTRA_ROUTE, card.route)
-            putExtra(RouteDetailActivity.EXTRA_COMPANY, card.company)
-            putExtra(RouteDetailActivity.EXTRA_STOP_ID, card.stopId)
-            putExtra(RouteDetailActivity.EXTRA_STOP_NAME, card.stopName)
-            putExtra(RouteDetailActivity.EXTRA_DEST, card.dest)
+            putExtra(RouteDetailActivity.EXTRA_ROUTE, item.route)
+            putExtra(RouteDetailActivity.EXTRA_COMPANY, item.company)
+            putExtra(RouteDetailActivity.EXTRA_DEST, item.dest.removePrefix("往 ").trim())
+            putExtra(RouteDetailActivity.EXTRA_BOUND, item.bound)
+            putExtra(RouteDetailActivity.EXTRA_STOP_ID, "")
+            putExtra(RouteDetailActivity.EXTRA_STOP_NAME, "")
         })
     }
 
@@ -473,14 +533,7 @@ class MainActivity : AppCompatActivity() {
     private fun openHistoryItem(item: SearchHistoryItem) {
         SearchHistoryPrefs.add(this, item.copy(removable = true, preloaded = false))
         refreshHistory()
-        startActivity(Intent(this, RouteDetailActivity::class.java).apply {
-            putExtra(RouteDetailActivity.EXTRA_ROUTE, item.route)
-            putExtra(RouteDetailActivity.EXTRA_COMPANY, item.company)
-            putExtra(RouteDetailActivity.EXTRA_DEST, item.dest.removePrefix("往 ").trim())
-            putExtra(RouteDetailActivity.EXTRA_BOUND, item.bound)
-            putExtra(RouteDetailActivity.EXTRA_STOP_ID, "")
-            putExtra(RouteDetailActivity.EXTRA_STOP_NAME, "")
-        })
+        openDetail(item)
     }
 
     /** 同一份 state.searchResults，按輸入／類別／chip 渲染截圖式版面。 */
@@ -664,10 +717,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * LOCATION_AUTO_UPDATE — 授權後註冊前景位置更新。
+     * LOCATION_AUTO_UPDATE — 授權後註冊位置更新。
      * 系統 LocationManager 回報新位置、且移動距離同時間都過咗閾值，
-     * 先至重新定位並重整附近路線；未授權／熄晒定位服務就直接收工。
-     * callback 行喺 main Looper，可以直接改 UI state。
+     * 先至重整附近路線；未授權／熄晒定位服務就直接收工。
+     * BACKGROUND_AUTO_LOCATE: callback 行喺背景 HandlerThread；只有
+     * `onForeground` 入面嗰兩個顯示旗標落返 main，其餘（fix → 查站 →
+     * 查車站所有路線 → 組卡）全部交 ViewModel 喺背景做。
      */
     private fun startLocationUpdates() {
         if (!LocationHelper.hasPermission(this)) {
@@ -675,10 +730,17 @@ class MainActivity : AppCompatActivity() {
             return
         }
         LocationTracker.reset()
-        LocationTracker.start(this, selectedRadius()) { _ ->
-            nearbyLoaded = true
-            permissionHint.visibility = View.GONE
-            vm.loadNearbyRoutes(selectedRadius())
+        LocationTracker.start(this, selectedRadius()) { fix ->
+            // 前台只做「顯示」：兩個旗標／提示落返 main thread。
+            LocationTracker.onForeground {
+                nearbyLoaded = true
+                permissionHint.visibility = View.GONE
+            }
+            // 其餘自動定位全部背景：直接用 tracker 嘅新 fix，唔再重定位。
+            vm.loadNearbyRoutesFromFix(
+                LocationHelper.Fix(fix.lat, fix.lng, fix.source),
+                selectedRadius()
+            )
         }
         locationUpdatesRunning = LocationTracker.isRunning()
         renderAutoRefreshStatus()

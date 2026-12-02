@@ -1,8 +1,11 @@
 package hk.eta.app.ui
 
+import android.content.Context
+import android.graphics.Typeface
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import hk.eta.app.R
@@ -15,26 +18,128 @@ import hk.eta.app.api.RouteSearch
 private fun cardOperatorLabel(company: String, route: String): String =
     App1933Format.companyLabel(company, route)
 
-/** APP1933 home page: one row per route+stop, up to three arrivals. */
+/**
+ * APP1933 home page:
+ *  NEARBY_BY_STATION — 最頂「所有最近的車站路線」總覽，之後逐個車站
+ *  一個標題 + 該站全部路線卡片。三種 view type 共用同一個 RecyclerView，
+ *  卡片仍然 inflate 既有 item_route_card.xml（唔加新 layout／色值／drawable）。
+ */
 class RouteCardAdapter(
     private val onClick: (RouteCard) -> Unit
-) : RecyclerView.Adapter<RouteCardAdapter.VH>() {
+) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
-    private var items: List<RouteCard> = emptyList()
-
-    fun submit(list: List<RouteCard>) {
-        items = list
-        notifyDataSetChanged()
+    companion object {
+        const val TYPE_SUMMARY = 0
+        const val TYPE_STATION = 1
+        const val TYPE_ROUTE = 2
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH =
-        VH(
-            LayoutInflater.from(parent.context)
-                .inflate(R.layout.item_route_card, parent, false)
-        )
+    /** 對外入口保持 `List<RouteCard>`：MainActivity / EtaViewModel 一行都唔使改。 */
+    private var items: List<NearbyMoreRoutes.NearbyRow> = emptyList()
 
-    override fun onBindViewHolder(holder: VH, position: Int) {
-        val card = items[position]
+    fun submit(list: List<RouteCard>) {
+        // NEARBY_SOONEST_FIRST: buildRows() 已按「站際距離序 + 站內最快
+        // 到達序」排好，adapter 唔再自行排序，直接照 rows 顯示就得。
+        val rows = NearbyMoreRoutes.buildRows(list)
+        DiffDispatch.submit(
+            old = items, new = rows,
+            sameItem = { a, b ->
+                NearbyMoreRoutes.rowId(a) == NearbyMoreRoutes.rowId(b)
+            },
+            sameContent = { a, b -> a == b },
+            replace = { items = it },
+            dispatch = { it.dispatchUpdatesTo(this) },
+            fullRefresh = { notifyDataSetChanged() }
+        )
+    }
+
+    override fun getItemViewType(position: Int): Int = when (items[position]) {
+        is NearbyMoreRoutes.NearbyRow.Summary -> TYPE_SUMMARY
+        is NearbyMoreRoutes.NearbyRow.Station -> TYPE_STATION
+        is NearbyMoreRoutes.NearbyRow.Route -> TYPE_ROUTE
+    }
+
+    override fun onCreateViewHolder(
+        parent: ViewGroup, viewType: Int
+    ): RecyclerView.ViewHolder {
+        val ctx = parent.context
+        return when (viewType) {
+            TYPE_SUMMARY -> {
+                val root = LinearLayout(ctx).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setBackgroundResource(R.drawable.bg_card)
+                    val pad = dp(ctx, 14)
+                    setPadding(pad, pad, pad, pad)
+                }
+                val title = TextView(ctx).apply {
+                    text = ctx.getString(R.string.nearby_group_summary_title)
+                    setTextColor(ctx.getColor(R.color.brand))
+                    textSize = 15f
+                    setTypeface(typeface, Typeface.BOLD)
+                }
+                val meta = TextView(ctx).apply {
+                    setTextColor(ctx.getColor(R.color.muted))
+                    textSize = 11f
+                }
+                val lines = TextView(ctx).apply {
+                    setTextColor(ctx.getColor(R.color.text))
+                    textSize = 12f
+                    setPadding(0, dp(ctx, 6), 0, 0)
+                }
+                root.addView(title)
+                root.addView(meta)
+                root.addView(lines)
+                root.layoutParams = itemParams(ctx)
+                SummaryVH(root, meta, lines)
+            }
+            TYPE_STATION -> {
+                val label = TextView(ctx).apply {
+                    setTextColor(ctx.getColor(R.color.brand))
+                    textSize = 14f
+                    setTypeface(typeface, Typeface.BOLD)
+                    val side = dp(ctx, 12)
+                    setPadding(side, dp(ctx, 10), side, dp(ctx, 2))
+                    layoutParams = itemParams(ctx, top = 4)
+                }
+                StationVH(label, label)
+            }
+            else -> VH(
+                LayoutInflater.from(ctx)
+                    .inflate(R.layout.item_route_card, parent, false)
+            )
+        }
+    }
+
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        when (val row = items[position]) {
+            is NearbyMoreRoutes.NearbyRow.Summary -> {
+                val h = holder as SummaryVH
+                h.meta.text = h.meta.context.getString(
+                    R.string.nearby_group_summary_meta,
+                    row.data.stationCount, row.data.routeCount
+                )
+                // 每站全部路線號，一行一站，唔 truncate、唔捏造。
+                h.lines.text = row.data.lines.joinToString("\n")
+            }
+            is NearbyMoreRoutes.NearbyRow.Station -> {
+                val h = holder as StationVH
+                val g = row.group
+                val dist = if (g.distanceNote.isEmpty()) {
+                    ""
+                } else {
+                    " · " + g.distanceNote
+                }
+                h.label.text = h.label.context.getString(
+                    R.string.nearby_group_station, g.name, g.cardCount, dist
+                )
+            }
+            is NearbyMoreRoutes.NearbyRow.Route -> bindCard(holder as VH, row.card)
+        }
+    }
+
+    override fun getItemCount(): Int = items.size
+
+    private fun bindCard(holder: VH, card: RouteCard) {
         holder.route.text = card.route
         holder.dest.text = if (card.dest.isEmpty()) "往總站" else "往 " + card.dest
         holder.stop.text = App1933Format.stopLabel(card.stopName, card.stopId)
@@ -81,7 +186,26 @@ class RouteCardAdapter(
         holder.root.setOnClickListener { onClick(card) }
     }
 
-    override fun getItemCount(): Int = items.size
+    private fun dp(ctx: Context, value: Int): Int =
+        (value * ctx.resources.displayMetrics.density).toInt()
+
+    private fun itemParams(ctx: Context, top: Int = 8): RecyclerView.LayoutParams {
+        val lp = RecyclerView.LayoutParams(
+            RecyclerView.LayoutParams.MATCH_PARENT,
+            RecyclerView.LayoutParams.WRAP_CONTENT
+        )
+        val side = dp(ctx, 12)
+        lp.setMargins(side, dp(ctx, top), side, 0)
+        return lp
+    }
+
+    class SummaryVH(
+        view: View, val meta: TextView, val lines: TextView
+    ) : RecyclerView.ViewHolder(view)
+
+    class StationVH(
+        view: View, val label: TextView
+    ) : RecyclerView.ViewHolder(view)
 
     class VH(view: View) : RecyclerView.ViewHolder(view) {
         val root: View = view.findViewById(R.id.cardRoot)
@@ -107,8 +231,14 @@ class FavoriteAdapter(
     private var items: List<String> = emptyList()
 
     fun submit(list: List<String>) {
-        items = list
-        notifyDataSetChanged()
+        DiffDispatch.submit(
+            old = items, new = list,
+            sameItem = { a, b -> a == b },
+            sameContent = { _, _ -> true },
+            replace = { items = it },
+            dispatch = { it.dispatchUpdatesTo(this) },
+            fullRefresh = { notifyDataSetChanged() }
+        )
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH =
@@ -154,9 +284,25 @@ class RouteResultAdapter(
     private var items: List<RouteSearch.Result> = emptyList()
 
     fun submit(list: List<RouteSearch.Result>) {
-        items = list
-        notifyDataSetChanged()
+        DiffDispatch.submit(
+            old = items, new = list,
+            sameItem = { a, b ->
+                a.company == b.company && a.route == b.route &&
+                    a.dest == b.dest && a.bound == b.bound
+            },
+            sameContent = { a, b -> resultContent(a) == resultContent(b) },
+            replace = { items = it },
+            dispatch = { it.dispatchUpdatesTo(this) },
+            fullRefresh = { notifyDataSetChanged() }
+        )
     }
+
+    /** 官方目錄 Result 係 Java class（無 equals），逐欄位做 content key。 */
+    private fun resultContent(r: RouteSearch.Result): String = listOf(
+        r.company, r.route, r.dest, r.bound, r.serviceType.toString(),
+        r.note, r.exact.toString(), r.joint.toString(),
+        r.circular.toString(), r.style
+    ).joinToString("|")
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH =
         VH(

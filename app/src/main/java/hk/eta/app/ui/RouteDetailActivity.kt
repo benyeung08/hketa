@@ -19,6 +19,7 @@ import hk.eta.app.api.CircularRoutes
 import hk.eta.app.api.GovServiceHours
 import hk.eta.app.api.RouteDataStore
 import hk.eta.app.api.JointRoutes
+import hk.eta.app.api.LoopTermini
 import hk.eta.app.api.LocalServiceHours
 import hk.eta.app.api.TimeUtils
 
@@ -111,9 +112,11 @@ class RouteDetailActivity : AppCompatActivity() {
         tvBubble = findViewById(R.id.tvStopBubble)
         tvFooter = findViewById(R.id.tvDetailFooter)
         tvNoMapLabel = findViewById(R.id.tvNoMapLabel)
-        // CIRCULAR_ROUTES: recognised from the OFFICIAL destination suffix.
-        circular = CircularRoutes.isCircularDest(dest)
-                && CircularRoutes.supports(company)
+        // LOOP_TERMINI: 所有巴士／小巴循環線（唔只 KMB / CTB）。入頁先用
+        // 官方 dest 判定，render() 會再用官方站序（首尾同站／循環 note）
+        // 補判定並重算紅頂動作，唔用路線號白名單、唔估。
+        circular = LoopTermini.isBusOrMinibus(company) &&
+                CircularRoutes.isCircularDest(dest)
         tvTitle.text = buildTitle()
         tvBubble.text = App1933Format.stopLabel(stopName, stopId).ifEmpty { route }
         // CIRCULAR_DISPLAY / JOINT_KMB_CTB: the caption names the exact way.
@@ -214,19 +217,7 @@ class RouteDetailActivity : AppCompatActivity() {
         findViewById<View>(R.id.detailActionNotice)
             .setOnClickListener { showNotices() }
         val directionAction = findViewById<View>(R.id.detailActionDirection)
-        // CIRCULAR_TWO_ACTIONS: 由單一純決策列表顯式設定三顆 ——
-        // 循環線 = 日曆（服務時間及班次）＋ 通知兩顆 VISIBLE、第三顆 ⇅ GONE；
-        // 單向路線 = 三顆 VISIBLE。兩顆入面日曆嘅功能同單向完全一樣。
-        val actions = CircularRoutes.visibleHeaderActions(circular)
-        findViewById<View>(R.id.detailActionCalendar).visibility =
-            if (actions.contains(CircularRoutes.ACTION_CALENDAR)) View.VISIBLE else View.GONE
-        findViewById<View>(R.id.detailActionNotice).visibility =
-            if (actions.contains(CircularRoutes.ACTION_NOTICE)) View.VISIBLE else View.GONE
-        directionAction.visibility = if (CircularRoutes.showDirectionAction(circular)) {
-            View.VISIBLE
-        } else {
-            View.GONE
-        }
+        applyHeaderActions()
         directionAction.setOnClickListener {
             autoSelected = false
             vm.toggleDirection()
@@ -239,6 +230,28 @@ class RouteDetailActivity : AppCompatActivity() {
         findViewById<View>(R.id.chipFav).setOnClickListener { addFavourite() }
         findViewById<View>(R.id.chipMore).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
+        }
+    }
+
+    /**
+     * CIRCULAR_TWO_ACTIONS: 由單一純決策列表顯式設定三顆 ——
+     * 循環線 = 日曆（服務時間及班次）＋ 通知兩顆 VISIBLE、第三顆 ⇅ GONE；
+     * 單向路線 = 三顆 VISIBLE。兩顆入面日曆嘅功能同單向完全一樣。
+     *
+     * LOOP_TERMINI: 抽出嚟，render() 用官方站序補判定循環線後可以重算，
+     * 唔使重建 Activity。所有巴士／小巴循環線一律兩顆。
+     */
+    private fun applyHeaderActions() {
+        val actions = CircularRoutes.visibleHeaderActions(circular)
+        findViewById<View>(R.id.detailActionCalendar).visibility =
+            if (actions.contains(CircularRoutes.ACTION_CALENDAR)) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.detailActionNotice).visibility =
+            if (actions.contains(CircularRoutes.ACTION_NOTICE)) View.VISIBLE else View.GONE
+        val directionAction = findViewById<View>(R.id.detailActionDirection)
+        directionAction.visibility = if (CircularRoutes.showDirectionAction(circular)) {
+            View.VISIBLE
+        } else {
+            View.GONE
         }
     }
 
@@ -408,6 +421,15 @@ class RouteDetailActivity : AppCompatActivity() {
         } else {
             state.stops
         }
+        // LOOP_TERMINI: 官方站序（首尾同站／循環 note）補判定所有巴士／
+        // 小巴循環線；狀態變咗就重算紅頂兩顆／三顆動作同標題，唔重建 Activity。
+        val loop = LoopTermini.isLoop(visible, dest, company)
+        if (loop != circular) {
+            circular = loop
+            applyHeaderActions()
+            tvTitle.text = buildTitle()
+            tvNoMapLabel.text = buildCaption()
+        }
         // CIRCULAR_NAME_CHECK: show the honest stop-name audit on this line.
         if (circular && state.stopAudit.isNotEmpty()) {
             auditText = state.stopAudit
@@ -427,7 +449,11 @@ class RouteDetailActivity : AppCompatActivity() {
             predictKey = key
             vm.loadStopPredictions(visible, selectedId, route)
         }
-        adapter.submit(visible, selectedId, trips, state.stopPredictions)
+        // LOOP_TERMINI_SPLIT: 用 position 做身份，循環線首尾同一 stopId
+        // 都係兩列；selectedPos 令兩列唔會同時被 highlight。
+        val selectedPos = if (selectedId.isEmpty()) -1
+            else visible.indexOfFirst { it.stopId == selectedId }
+        adapter.submit(visible, selectedId, trips, state.stopPredictions, circular, selectedPos)
         renderFooter()
 
         if (!autoSelected && visible.isNotEmpty()) {
@@ -461,23 +487,55 @@ class DetailStopAdapter(
     /** SECOND_STOP_PREDICTIONS: stopId -> (分鐘字, HH:mm)。 */
     private var predictions: Map<String, Pair<String, String>> = emptyMap()
 
+    /** LARGE_SCREEN_PERF: selected / 班次 / 沿途預計到站任何一個變都要 rebind。 */
+    private var selectionToken: String = ""
+    /** LOOP_TERMINI: 循環線 + position 身份，首尾同 stopId 都係兩列。 */
+    private var loop = false
+    private var selectedPos = -1
+
     fun submit(
         list: List<StopOption>,
         selected: String,
         next3: List<Trip>,
-        predicted: Map<String, Pair<String, String>>
+        predicted: Map<String, Pair<String, String>>,
+        loop: Boolean = false,
+        selectedPos: Int = -1
     ) {
-        stops = list
+        val token = selected + "|" + selectedPos + "|" + loop + "|" +
+            next3.hashCode().toString() + "|" +
+            predicted.hashCode().toString()
+        val previousToken = selectionToken
+        DiffDispatch.submit(
+            old = stops, new = list,
+            sameItem = { a, b ->
+                // LOOP_TERMINI_SPLIT: seq 唔同 = 唔同站序位置。循環線首尾
+                // 同一 stopId 但 seq 一定唔同，DiffUtil 唔會將兩列合併。
+                LoopTermini.rowKey(a.stopId, a.seq, a.serviceType) ==
+                    LoopTermini.rowKey(b.stopId, b.seq, b.serviceType)
+            },
+            sameContent = { a, b ->
+                previousToken == token && a.company == b.company &&
+                    a.route == b.route && a.bound == b.bound &&
+                    a.stopName == b.stopName && a.note == b.note &&
+                    a.loopLastSeq == b.loopLastSeq
+            },
+            replace = { stops = it },
+            dispatch = { it.dispatchUpdatesTo(this) },
+            fullRefresh = { notifyDataSetChanged() }
+        )
         selectedId = selected
         trips = next3
         predictions = predicted
-        notifyDataSetChanged()
+        this.loop = loop
+        this.selectedPos = selectedPos
+        selectionToken = token
     }
 
     class VH(v: View) : RecyclerView.ViewHolder(v) {
         val root: View = v.findViewById(R.id.detailStopRoot)
         val title: TextView = v.findViewById(R.id.tvStopTitle)
         val fare: TextView = v.findViewById(R.id.tvFare)
+        val phase: TextView = v.findViewById(R.id.tvStopPhase)
         val dot: View = v.findViewById(R.id.detailDot)
         val alight: TextView = v.findViewById(R.id.tvAlight)
         val alightTime: TextView = v.findViewById(R.id.tvAlightTime)
@@ -520,7 +578,24 @@ class DetailStopAdapter(
 
     override fun onBindViewHolder(holder: VH, position: Int) {
         val stop = stops[position]
-        val selected = stop.stopId == selectedId
+        // LOOP_TERMINI_SPLIT: 用 position 判定，首尾同 stopId 唔會同時亮。
+        val selected = if (selectedPos >= 0) {
+            position == selectedPos
+        } else {
+            stop.stopId == selectedId
+        }
+        // LOOP_TERMINI: 第一個站「未開出班次」／最尾一個站「未到站班次」。
+        // 只係狀態標籤，官方三班次／預計到站數字完全唔改、唔捏造。
+        val phase = LoopTermini.phaseTag(position, stops.size, loop)
+        holder.phase.text = when (phase) {
+            LoopTermini.NOT_DEPARTED ->
+                holder.itemView.context.getString(R.string.detail_loop_not_departed)
+            LoopTermini.NOT_ARRIVED ->
+                holder.itemView.context.getString(R.string.detail_loop_not_arrived)
+            else -> ""
+        }
+        holder.phase.visibility =
+            if (phase.isEmpty()) View.GONE else View.VISIBLE
         // API_AUDIT_A4: 同一方向可以有多套 service_type 站序；
         // 逐列標明班次，唔好將唔同班次嘅同名站混成一列。
         val serviceTag = if (stop.serviceType > 1) " · 特別班次 ${stop.serviceType}" else ""

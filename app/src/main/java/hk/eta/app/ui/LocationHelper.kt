@@ -8,7 +8,6 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Bundle
-import android.os.Looper
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -89,15 +88,16 @@ object LocationHelper {
             override fun onProviderDisabled(provider: String) = Unit
         }
 
-        withContext(Dispatchers.Main) {
-            runCatching {
-                manager.requestSingleUpdate(providers[0], listener, Looper.getMainLooper())
-            }
+        // BACKGROUND_AUTO_LOCATE: 一次性定位嘅註冊／移除都唔再掂 main Looper。
+        // listener 回報落背景 HandlerThread，deferred.await() 喺 IO 協程恢復，
+        // 成條「搵新位置」鏈完全喺背景；前台只收最終 state 顯示。
+        runCatching {
+            manager.requestSingleUpdate(
+                providers[0], listener, LocationTracker.backgroundLooper()
+            )
         }
         val fresh = withTimeoutOrNull(FRESH_FIX_TIMEOUT_MS) { deferred.await() }
-        withContext(Dispatchers.Main) {
-            runCatching { manager.removeUpdates(listener) }
-        }
+        runCatching { manager.removeUpdates(listener) }
 
         when {
             fresh != null -> Fix(fresh.latitude, fresh.longitude, "裝置定位")

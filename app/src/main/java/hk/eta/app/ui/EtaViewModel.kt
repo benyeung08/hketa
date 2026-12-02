@@ -1,6 +1,8 @@
 package hk.eta.app.ui
 
 import android.app.Application
+import android.os.Handler
+import android.os.Looper
 import androidx.lifecycle.AndroidViewModel
 
 import androidx.lifecycle.LiveData
@@ -59,7 +61,12 @@ class EtaViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableLiveData(UiState())
     val state: LiveData<UiState> = _state
 
-    private var refreshJob: kotlinx.coroutines.Job? = null
+    // BACKGROUND_AUTO_LOCATE: 背景鏈只計數，所有 LiveData 寫入一律落 main。
+    // 主線程呼叫維持同步 setValue；背景呼叫 post 去下一幀，唔會
+    // "Cannot invoke setValue on a background thread"。
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    @Volatile private var refreshJob: kotlinx.coroutines.Job? = null
     private var searchJob: kotlinx.coroutines.Job? = null
 
     init {
@@ -353,7 +360,22 @@ class EtaViewModel(app: Application) : AndroidViewModel(app) {
      * HARD GATE: auto-location only happens AFTER location permission is
      * granted. Without consent we show a waiting state and make NO API call.
      */
-    fun loadNearbyRoutes(radiusMeters: Int) {
+    /**
+     * 初次載入／改半徑：背景自行拎一次 fix，之後同 [loadNearbyRoutesFromFix]
+     * 共用同一條背景鏈。簽名保持不變，權限閘、loading 狀態、自動 ETA 刷新不變。
+     */
+    fun loadNearbyRoutes(radiusMeters: Int) = loadNearby(radiusMeters, null)
+
+    /**
+     * BACKGROUND_AUTO_LOCATE: LocationTracker 已經喺背景 HandlerThread 拎到
+     * 新 fix，直接用，唔再重定位。查站、查車站所有路線 ETA、併卡、排序全部
+     * 喺 viewModelScope(IO) 行；前台只經 LiveData 收到「新定位位置的車站與
+     * 車站所有路線」並 render，唔再做任何定位／網絡／排序工作。
+     */
+    fun loadNearbyRoutesFromFix(fix: LocationHelper.Fix, radiusMeters: Int) =
+        loadNearby(radiusMeters, fix)
+
+    private fun loadNearby(radiusMeters: Int, knownFix: LocationHelper.Fix?) {
         if (!locationGranted()) {
             awaitLocationPermission()
             return
@@ -369,14 +391,15 @@ class EtaViewModel(app: Application) : AndroidViewModel(app) {
             )
         }
         startAutoRefresh()
-        viewModelScope.launch {
+        // BACKGROUND_AUTO_LOCATE: 成條鏈行喺 IO，唔係 main dispatcher。
+        viewModelScope.launch(Dispatchers.IO) {
             try {
                 // KOTLIN_APP_SCOPE: `app` 係主建構函數參數（無 val），唔係類別成員，
                 // 喺成員函數入面唔可見；必須同 refreshNearbyCards() 一樣喺區塊內
                 // 明確攞一次 Application，否則 compileReleaseKotlin 報
                 // "Unresolved reference: app"。
                 val app = getApplication<Application>()
-                val fix = LocationHelper.current(getApplication<Application>())
+                val fix = knownFix ?: LocationHelper.current(app)
                 // ALL_ROUTES: 半徑內**全部**站點候選（CANDIDATE_LIMIT =
                 // MAX_VALUE），再交近 NearbyMoreRoutes.select() 保留全部實體站
                 // 同全部公司別名；資料層一個都冇改，只係改咗 limit 參數。
@@ -401,7 +424,7 @@ class EtaViewModel(app: Application) : AndroidViewModel(app) {
                         }
                     )
                 }
-                EtaRefreshPrefs.markAutoRefreshed(getApplication())
+                EtaRefreshPrefs.markAutoRefreshed(app)
             } catch (e: Exception) {
                 patch { copy(loading = false, message = "附近路線載入失敗：${e.message}") }
             }
@@ -721,8 +744,12 @@ class EtaViewModel(app: Application) : AndroidViewModel(app) {
         }
 
     private fun patch(block: UiState.() -> UiState) {
-        val current = _state.value ?: UiState()
-        _state.value = current.block()
+        val commit: () -> Unit = { _state.value = (_state.value ?: UiState()).block() }
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            commit()
+        } else {
+            mainHandler.post { commit() }
+        }
     }
 
     override fun onCleared() {
