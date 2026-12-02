@@ -1,81 +1,102 @@
-HK ETA — 修復「Verify Android 37 platform is usable by AGP」1s / exit code 1
-==========================================================================
-【你張圖講咗乜】
-  Step「Verify Android 37 platform is usable by AGP」紅色 ❌、1s
-  --list_installed 列出：
-    platforms;android-37.2                 -> platforms/android-37.2
-    platforms;android-37.2-beta1 / -beta2 / -beta3
-  Exit code 1。
+HK ETA — AGP 升級到正式支援 Android 7–17（API 24 → 37）
+===========================================================
+【你嘅最終口徑】
+  「agp版本升到支持android 7-17的agp版本」
+  = minSdk 24（Android 7.0）保持不變，
+    compileSdk / targetSdk 37（Android 17 / API 37）要被 AGP 原生認得。
+  ⚠️ 中斷前做到一半嘅版本係 Android **8**–17（minSdk 26），
+     呢個包已全部改返 **7–17（minSdk 24）**，連註釋／checker／
+     Release 說明／兩份 preflight needle 都統一。
 
-【好消息：上一輪加嘅 fail-fast step 做啱咗】
-  佢 1 秒就擋低（唔使再等 Gradle 1m1s），而且印出咗真正原因畀我哋睇：
-  呢個 runner 嘅 SDK repo 對 API 37 用 **37.x minor 包名**
-  （穩定版 `android-37.2` + 三個 beta），**根本冇**
-  `platforms;android-37` 亦冇 `platforms;android-37.0`。
-  上一輪個 install step 硬試呢兩個 ID → 冇落地 → verify 如實爆炸。
-  換句話：唔係驗證太嚴，係安裝邏輯仍未覆蓋 37.2。
+【揀咗邊個 AGP】
+  **AGP 9.6.0**（官方 Android Developers compatibility table：
+  「Android Gradle 插件 9.6 支援嘅最高 API 級別為 API 級別 37」）。
+  同頁列明最低／默認：**Gradle 9.8.2**、**SDK Build Tools 37.0.0**、
+  **JDK 17**；KGP 內置默認 **2.4.20**，支援範圍 2.2.10+。
+  另一邊 AGP 9.1/9.2/9.3/9.4/9.5 都寫最高 API 37，但 Gradle 要求
+  分別係 9.3.1 / 9.4.1 / 9.5.0 / 9.6.0 / 9.6.0 —— 揀 9.6.0 係
+  「最高 API 37 + 最新穩定 toolchain」嘅一組，唔係勉強最低標。
+  minSdk 下限：AGP 9.x 冇強制下限高過 21（AGP 9.0.1 config-phase
+  實測），24 由 app 自己 declare，Android 7.0 仍可安裝。
 
-【本輪最終改法（main build + backfill 兩處）】
-  - `find37()`：優先探測已預裝嘅 `android-37.2 / 37.1 / 37.0`，
-    再掃任何 `android-37*`，**跳過 `*beta*`**，避開 `android-37` 自己
-  - 圖中情況直接 `cp -a android-37.2 → android-37/`，**零下載**
-  - 冇預裝先 `--sdk_root` 逐個試 `platforms;android-37` → `37.2` → `37.1` → `37.0`
-  - `materialise()` 同 step 末尾都正規化：
-      package.xml  path  -> platforms;android-37
-      source.properties -> AndroidVersion.ApiLevel=37
-    （37.2 嘅 `=37.2` 會被改成 `=37`，AGP 8.5.2 先認）
-  - 繼續用**真正目錄**而非 symlink；`build-tools;34.0.0` 不變
-  - install step 自己都 fail-fast（搵唔到即 `::error::` + 列已裝平台），
-    verify step 做第二重保險，唔會再單獨見到佢 1s 紅燈
+【最終版本矩陣】
+  compileSdk = 37        targetSdk = 37        minSdk = 24
+  AGP 9.6.0              KGP 2.4.20            Gradle 9.8.2
+  JDK 17                 Build Tools 37.0.0    SDK platform android-37
+  versionName 1.0.4 / versionCode 5 / 簽章鏈 / 官方端點 全部不變
 
-【改咗 5 個檔（同名覆蓋，0 新增檔）】
-  .github/workflows/build-apk.yml   兩處 install + inline drift needle
-  scripts/check_api_fields.py       SDK 斷言改為「任何穩定 37.x」(462 條 / 0 FAIL)
-  scripts/preflight.py              +1 條 37.2 drift needle
-  README.md                         中英工具鏈要求改為實測 37.2
-  RELEASE_NOTES_v1.0.4.md           ⑦ 與已知限制如實記錄兩次 CI 實測
-  ⚠️ app/build.gradle.kts、gradle.properties、任何 Java/Kotlin/res 冇郁；
-     版本仍 `1.0.4` / `5`，RELEASE_VERSION_GATE 不變。
-  ⚠️ 請用**呢個包**，唔好再用上一輪 `hketa-android37-sdk-fix.zip`
-     （嗰個只識 `.0`，喺呢個 runner 仍會被 verify 擋低）。
+【點解唔再需要上一輪嘅 compileSdk 34 權宜版】
+  AGP 8.5.2 內置最高已知 API = 34，compileSdk 37 會被當未知 preview
+  （apiLevel -1），`:app:checkReleaseAarMetadata` 30 個 AAR 全部誤判。
+  AGP 9.6.0 原生認得 37 → 30 個依賴（最高 minCompileSdk 34）正常通過，
+  **唔關檢查、唔降依賴、唔降 compileSdk、唔降 minSdk**。
+  舊 `android.suppressUnsupportedCompileSdk` 設定連名都移除。
 
-【本機即時對應（如果你自己有 SDK）】
-  export ANDROID_HOME=/path/to/Android/sdk
-  P="$ANDROID_HOME/platforms"
-  # runner 已經有 37.2 嘅話，唔使下載：
-  rm -rf "$P/android-37"
-  cp -a "$P/android-37.2" "$P/android-37"
-  sed -i 's/platforms;android-37[.0-9]*/platforms;android-37/g' "$P/android-37/package.xml"
-  sed -i 's/^AndroidVersion\.ApiLevel=37[.0-9]*/AndroidVersion.ApiLevel=37/' \
-        "$P/android-37/source.properties"
-  ls -l "$P/android-37/android.jar" && ./gradlew assembleRelease
-  # 若果完全冇 37.x 先裝：
-  sdkmanager --sdk_root="$ANDROID_HOME" "platforms;android-37.2" \
-             "build-tools;34.0.0" "platform-tools"
+【CI 改動（main build + backfill 兩處）】
+  - `platforms;android-37` 由 optional 變回 **硬性必需**；
+    沿用上一輪實測：runner 預裝 `android-37.2` + 三個 beta，
+    `find37()` 動態對應任何穩定 37.x、跳過 beta，cp -a 成真正
+    `android-37/`，正規化 package.xml path + ApiLevel=37
+  - `build-tools;37.0.0` 安裝；apksigner / aapt 路徑同步
+  - Gradle 8.7 → **9.8.2**，硬編官方 release-checksums 頁嘅
+    Binary-only (-bin) ZIP SHA-256：
+    21bd5da2de49b642904077f38c0efdc7778e92b3ed0889392dca61b97e389607
+    （留意：9.6.0 嘅 SHA 係另一個值，唔好撈亂）
+  - wrapper 亦加 `distributionSha256Sum` 同一個值
+  - verify step 硬性驗 android.jar / ApiLevel=37 / package.xml /
+    apksigner+aapt，兩重 fail-fast
+
+【改咗 11 個檔（全部同名覆蓋，0 新增檔）】
+  build.gradle.kts / app/build.gradle.kts / gradle.properties /
+  gradle-wrapper.properties / build-apk.yml /
+  check_api_fields.py / preflight.py / README.md /
+  RELEASE_NOTES_v1.0.4.md / LocationHelper.kt / LocationTracker.kt
+  後兩個只係註釋 minSdk 26 → 24，功能碼一行冇郁。
+  v1.0.0～v1.0.3 歷史說明保留當時 AGP 8.5.2 / SDK 34 數字（正確）。
+
+【本機即時對應】
+  sdkmanager --sdk_root="$ANDROID_HOME" "platforms;android-37" \
+             "build-tools;37.0.0" "platform-tools"
+  ./gradlew wrapper --gradle-version 9.8.2
+  ./gradlew assembleRelease
+  # runner 只有 37.2 嘅話：cp -a platforms/android-37.2 platforms/android-37
+  # 並改 source.properties -> AndroidVersion.ApiLevel=37
 
 【驗證（本機真實執行）】
-  用 stub sdkmanager 真跑新 CI shell **6 情境**：
-    A 官方 `platforms;android-37`            -> PASS
-    B 只有 `android-37.0`                    -> PASS
-    F 要下載 `android-37.2`                  -> PASS
-    E 【圖中現實】已預裝 37.2 + beta1~3      -> PASS（零下載、跳過 beta）
-    E2 只淨 beta                             -> FAIL（如實跳過、fail-fast）
-    C 乜都冇                                 -> FAIL（install step 即刻 ::error::）
-  每個 PASS 都檢查 `android-37/` 係真目錄、`ApiLevel=37`、
-  `package.xml` 無 beta 殘留。
-  preflight 144 檔 / static 462 條 0 FAIL / inline preflight / YAML /
-  5 份說明中英全對稱（v1.0.4 仍 5 章 5 日期 13 組 84 條）/
-  drift：還原上一輪 workflow -> 兩份 preflight rc=1 點名 android-37.2；
-         覆蓋本輪 5 檔 -> 三閘全綠 /
-  ECJ 84 class + 10 harness 全綠（功能碼 0 改，覆核）
-  ⚠️ 呢邊依然冇 Android SDK / Gradle / 真機：未真跑 assembleRelease、
-     未交付 APK、未打 tag、未代 push。以上係 CI shell 邏輯嘅真實模擬，
-     實際仍要 GitHub runner 行一次先算數。
+  - 三閘：preflight 144 檔 / static **462 條 0 FAIL** / inline preflight
+    + `yaml.safe_load` 全綠
+  - CI shell **6 情境**真跑 install+verify：官方 ID / 只有 .0 /
+    要下載 37.2 /【實測】已預裝 37.2+beta 零下載 / 只淨 beta /
+    乜都冇 → 全部如實 PASS 或 fail-fast
+  - Gradle 9.8.2 checksum step 兩情境（match / mismatch）真跑 ✅
+  - 5 份 Release 說明中英全對稱（v1.0.4：5 章 / 5 日期 / 13 組 /
+    84 條）；README 中英 132:132
+  - drift A：還原 AGP 8.5.2 / compileSdk 34 → 兩份 preflight rc=1
+    點名 AGP 9.6.0 / Gradle 9.8.2 / compileSdk 37 / Build Tools 37.0.0
+  - drift B：最終版但 minSdk 26 / ANDROID_8_TO_17 → rc=1
+    點名「唔支援 Android 7」＋「未標明 Android 7–17」
+  - ECJ 84 class + 10 harness 全綠
+
+【⚠️ 如實限制】
+  呢邊冇 Android SDK / Gradle / kotlinc / 真機：**未真跑
+  `assembleRelease`、未交付 APK、未打 tag、未代 push**。
+  升到 AGP 9.x + KGP 2.4.20 有幾個未經真 build 驗證嘅位：
+    1. `kotlinOptions { jvmTarget = "17" }` 屬舊 DSL，KGP 2.4 可能
+       只出 deprecation warning，亦可能要改 `compilerOptions`
+    2. AGP 9.6 有內置 Kotlin，同時宣告 `org.jetbrains.kotlin.android`
+       2.4.20 官方講會自動對齊，但並存未實測
+    3. 各 androidx 依賴合併後嘅 minSdk 是否仍 ≤24 未驗
+    4. Gradle 9.8.2 對 repo 內其他 plugin / 自訂 script 相容未驗
+  任何一項爆 `e: file:` / `What went wrong`，貼 CI log 嗰幾行即可。
+  你貼嘅 `#1008`（`65369b3`、11-17、17s、2 warnings + 1 notice）
+  係舊 run、要 Sign in 先睇到 logs；三條 annotation 全部係 warning，
+  唔係失敗原因，同本輪無關。
 
 【做法】
-  unzip -o hketa-android37-37x-fix.zip -d <repo 根目錄>
-  cd <repo 根目錄>
-  git add .github/workflows/build-apk.yml scripts/check_api_fields.py \
-          scripts/preflight.py README.md RELEASE_NOTES_v1.0.4.md
-  git commit -m "Fix CI: map preinstalled android-37.2 to AGP android-37" && git push origin main
-  # 或全量：unzip -o hketa-github.zip && cd hketa && git add . && ...
+  # 最穩（推薦，避免新舊檔混住）：
+  unzip -o hketa-github.zip && cd hketa
+  git add . && git commit -m "AGP 9.6.0: full Android 7-17 support" \
+    && git push origin main
+  # 或只覆蓋 11 檔：
+  unzip -o hketa-agp96-android7-17.zip -d <repo 根目錄>
+  cd <repo 根目錄> && git add -A && git commit -m "..." && git push
