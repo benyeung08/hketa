@@ -982,8 +982,26 @@ jobs:
               ('app/build.gradle.kts', 'versionName = "1.0.4"',
                'build.gradle.kts 未 bump 到 1.0.4（打 v1.0.4 tag 會被版本閘門擋低）',
                '改成 versionCode = 5 / versionName = "1.0.4" 並 push，先可打 tag'),
-               ('.github/workflows/build-apk.yml', 'Verify Android 37 platform is usable by AGP',
-                'build-apk.yml 仍係舊版（缺 Android 37 platform fail-fast 驗證）',
+               ('app/build.gradle.kts', 'compileSdk = 37',
+                'build.gradle.kts 仍係舊版（AGP 8.5.2 / compileSdk 34 權宜版未升級）',
+                '升級 AGP 9.6.0 並改成 compileSdk = 37 / targetSdk = 37 並 push'),
+               ('app/build.gradle.kts', 'minSdk = 24',
+                'build.gradle.kts 仍係 Android 8–17 版（minSdk 26，唔支援 Android 7）',
+                '改返 minSdk = 24（Android 7.0 / API 24）並 push'),
+               ('app/build.gradle.kts', 'ANDROID_7_TO_17',
+                'build.gradle.kts 未標明 Android 7–17 支援範圍',
+                '由完整 zip 覆蓋 app/build.gradle.kts'),
+               ('build.gradle.kts', 'version "9.6.0"',
+                'root build.gradle.kts 仍係舊版（AGP 8.5.2 唔支援 compileSdk 37）',
+                '改成 com.android.application version "9.6.0" 並 push'),
+               ('gradle/wrapper/gradle-wrapper.properties', 'gradle-9.8.2-bin.zip',
+                'Gradle wrapper 仍係 8.7（AGP 9.6.0 要 9.8.2）',
+                '由完整 zip 覆蓋 gradle-wrapper.properties'),
+               ('.github/workflows/build-apk.yml', 'build-tools;37.0.0',
+                'build-apk.yml 仍係舊版（未裝 AGP 9.6.0 默認 Build Tools 37.0.0）',
+                '由完整 zip 覆蓋 .github/workflows/build-apk.yml'),
+               ('.github/workflows/build-apk.yml', 'Verify Android 37 platform is usable by AGP (compileSdk 37)',
+                'build-apk.yml 仍係舊版（缺 compileSdk 37 fail-fast 驗證）',
                 '由完整 zip 覆蓋 .github/workflows/build-apk.yml'),
                ('.github/workflows/build-apk.yml', '--sdk_root="$SDK" "platforms;android-37"',
                 'build-apk.yml 仍係舊版（未 pin sdk_root／未裝 platforms;android-37）',
@@ -1219,20 +1237,23 @@ jobs:
           "$SDKMANAGER" --version || true
           echo "### Android SDK: \`$SDK\`" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Accept licenses and install SDK 37 (AGP platforms;android-37)
+      - name: Accept licenses and install SDK 37 (AGP 9.6 compileSdk 37)
         run: |
-          # ANDROID_17_SDK: AGP 8.5.2 resolves compileSdk 37 to the hash string
-          # "android-37", so "$SDK/platforms/android-37/android.jar" MUST exist.
-          # REAL CI EVIDENCE (2026-12-02): --list_installed on the runner shows
-          #   platforms;android-37.2        -> platforms/android-37.2
-          #   platforms;android-37.2-beta1/-beta2/-beta3
-          # and NO platforms;android-37 / android-37.0. The previous fix only
-          # tried ".0", so the install step produced nothing and the next
-          # "Verify Android 37 platform" step exited 1 after 1s. Handle ANY
-          # stable 37.x tree (37.2 / 37.1 / 37.0), preferring a preinstalled
-          # one over a download; betas are deliberately skipped.
+          # AGP_9_6_API_37: AGP 9.6.0 natively supports compileSdk 37, so
+          # "$SDK/platforms/android-37/android.jar" is now the HARD build
+          # requirement. The compileSdk 34 workaround belonged to AGP 8.5.2
+          # (highest known API 34) and is gone.
+          # REAL CI EVIDENCE (2026-12-02): the runner SDK repo ships
+          #   platforms;android-37.2 -> platforms/android-37.2
+          #   plus 37.2-beta1/-beta2/-beta3, and NO android-37 / android-37.0.
+          # Detect ANY stable 37.x tree, prefer a preinstalled one, copy it
+          # into a REAL android-37/ tree (not a symlink) and normalise the
+          # package.xml path + source.properties ApiLevel to plain 37.
+          # Always pin --sdk_root so sdkmanager cannot install elsewhere.
           SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
           PLAT="$SDK/platforms/android-37"
+          yes | "$SDKMANAGER" --sdk_root="$SDK" --licenses > /dev/null || true
+          "$SDKMANAGER" --sdk_root="$SDK" "build-tools;37.0.0" "platform-tools"
           find37() {
             for c in "$SDK/platforms/android-37.2" "$SDK/platforms/android-37.1" \
                      "$SDK/platforms/android-37.0"; do
@@ -1262,52 +1283,56 @@ jobs:
             fi
           fi
           if [ ! -f "$PLAT/android.jar" ]; then
-            yes | "$SDKMANAGER" --sdk_root="$SDK" --licenses > /dev/null || true
             "$SDKMANAGER" --sdk_root="$SDK" "platforms;android-37" \
-              "build-tools;34.0.0" "platform-tools" || true
+              "build-tools;37.0.0" "platform-tools" || true
             for ID in "platforms;android-37.2" "platforms;android-37.1" "platforms;android-37.0"; do
               [ -f "$PLAT/android.jar" ] && break
               "$SDKMANAGER" --sdk_root="$SDK" "$ID" \
-                "build-tools;34.0.0" "platform-tools" || true
+                "build-tools;37.0.0" "platform-tools" || true
               if [ ! -f "$PLAT/android.jar" ]; then
                 if SRC=$(find37); then materialise "$SRC" || true; fi
               fi
             done
           fi
           if [ ! -f "$PLAT/android.jar" ]; then
-            echo "::error::AGP 需要 $PLAT/android.jar，但搵唔到（compileSdk = 37）。"
+            echo "::error::AGP 9.6.0 需要 $PLAT/android.jar（compileSdk = 37），但搵唔到。"
             echo "::error::已裝平台："
             ls -la "$SDK/platforms" || true
             "$SDKMANAGER" --sdk_root="$SDK" --list_installed 2>&1 | tail -30 || true
             exit 1
           fi
-          # Normalise even a directly-installed platforms;android-37: some 37.x
-          # repos ship "ApiLevel=37.2", which AGP 8.5.2 must see as plain 37.
           sed -i 's/^AndroidVersion\.ApiLevel=37[.0-9]*/AndroidVersion.ApiLevel=37/' \
             "$PLAT/source.properties" 2>/dev/null || true
           sed -i 's/platforms;android-37[.0-9]*/platforms;android-37/g' \
             "$PLAT/package.xml" 2>/dev/null || true
-
-      - name: Verify Android 37 platform is usable by AGP
+      - name: Verify Android 37 platform is usable by AGP (compileSdk 37)
         run: |
           SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
-          PLATFORM="$SDK/platforms/android-37"
-          if [ ! -f "$PLATFORM/android.jar" ]; then
-            echo "::error::AGP 需要 $PLATFORM/android.jar，但搵唔到（compileSdk = 37）。"
+          P="$SDK/platforms/android-37"
+          if [ ! -f "$P/android.jar" ]; then
+            echo "::error::AGP 9.6.0 需要 $P/android.jar（compileSdk = 37）。"
             echo "::error::已裝平台："
             ls -la "$SDK/platforms" || true
             "$SDKMANAGER" --sdk_root="$SDK" --list_installed 2>&1 | tail -30 || true
             exit 1
           fi
-          if ! grep -q "AndroidVersion.ApiLevel=37" "$PLATFORM/source.properties"; then
-            echo "::error::$PLATFORM/source.properties 唔係 API 37"
-            cat "$PLATFORM/source.properties" || true
+          if ! grep -q "AndroidVersion.ApiLevel=37" "$P/source.properties"; then
+            echo "::error::$P/source.properties 唔係 API 37"
+            cat "$P/source.properties" || true
             exit 1
           fi
-          echo "### Android 37 platform OK: \`$PLATFORM\`" >> "$GITHUB_STEP_SUMMARY"
-
-      # Every runner uses the SAME committed development keystore, so debug and
-      # fallback-release APKs always share one certificate. Prints the fingerprint.
+          if ! grep -q 'platforms;android-37"' "$P/package.xml"; then
+            echo "::error::$P/package.xml path 未正規化"
+            cat "$P/package.xml" || true
+            exit 1
+          fi
+          BT="$SDK/build-tools/37.0.0"
+          if [ ! -x "$BT/apksigner" ] || [ ! -x "$BT/aapt" ]; then
+            echo "::error::AGP 9.6.0 默認 Build Tools 37.0.0 未裝（$BT）"
+            ls -la "$SDK/build-tools" || true
+            exit 1
+          fi
+          echo "### compileSdk 37 platform + Build Tools 37.0.0 OK" >> "$GITHUB_STEP_SUMMARY"
       - name: Verify committed dev keystore
         run: |
           keytool -list -v \
@@ -1361,20 +1386,21 @@ jobs:
 
       # The repository intentionally ships no gradle-wrapper.jar binary.
       # Grab the official Gradle distribution instead, so CI is self-contained.
-      - name: Gradle 8.7
+      - name: Gradle 9.8.2
         run: |
-          curl -fsSL -o "$RUNNER_TEMP/gradle-8.7-bin.zip" \
-            https://services.gradle.org/distributions/gradle-8.7-bin.zip
-          # API_AUDIT_C3: 硬編官方 Gradle release-checksums 頁嘅 8.7 -bin
-          # SHA-256，唔靠同一條連線嘅 .sha256 sidecar（本機實測 403）。
-          EXPECTED="544c35d6bd849ae8a5ed0bcea39ba677dc40f49df7d1835561582da2009b961d"
-          ACTUAL=$(sha256sum "$RUNNER_TEMP/gradle-8.7-bin.zip" | cut -d' ' -f1)
+          curl -fsSL -o "$RUNNER_TEMP/gradle-9.8.2-bin.zip" \
+            https://services.gradle.org/distributions/gradle-9.8.2-bin.zip
+          # API_AUDIT_C3: 硬編官方 Gradle release-checksums 頁嘅
+          # 9.8.2 Binary-only (-bin) ZIP SHA-256，唔靠同一條連線嘅
+          # .sha256 sidecar（本機實測 403）。AGP 9.6.0 默認 Gradle 9.8.2。
+          EXPECTED="21bd5da2de49b642904077f38c0efdc7778e92b3ed0889392dca61b97e389607"
+          ACTUAL=$(sha256sum "$RUNNER_TEMP/gradle-9.8.2-bin.zip" | cut -d' ' -f1)
           if [ "$ACTUAL" != "$EXPECTED" ]; then
-            echo "::error::Gradle 8.7 checksum mismatch: $ACTUAL"
+            echo "::error::Gradle 9.8.2 checksum mismatch: $ACTUAL"
             exit 1
           fi
-          unzip -q "$RUNNER_TEMP/gradle-8.7-bin.zip" -d "$RUNNER_TEMP/gradle-dist"
-          echo "$RUNNER_TEMP/gradle-dist/gradle-8.7/bin" >> "$GITHUB_PATH"
+          unzip -q "$RUNNER_TEMP/gradle-9.8.2-bin.zip" -d "$RUNNER_TEMP/gradle-dist"
+          echo "$RUNNER_TEMP/gradle-dist/gradle-9.8.2/bin" >> "$GITHUB_PATH"
 
       # NO --stacktrace on purpose: it appends 250+ Gradle-internal frames at
       # the END, so the user only ever sees "at org.gradle.internal..." and
@@ -1447,7 +1473,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         run: |
           SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
-          APKSIGNER="$SDK/build-tools/34.0.0/apksigner"
+          APKSIGNER="$SDK/build-tools/37.0.0/apksigner"
           APK="app/build/outputs/apk/release/app-release.apk"
           "$APKSIGNER" verify --print-certs "$APK" | tee apksigner-output.txt
           APK_FP=$(grep -m1 'SHA-256 digest' apksigner-output.txt \
@@ -1479,7 +1505,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         run: |
           SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
-          AAPT="$SDK/build-tools/34.0.0/aapt"
+          AAPT="$SDK/build-tools/37.0.0/aapt"
           if [ ! -x "$AAPT" ]; then
             echo "::error::搵唔到 aapt（$AAPT）"
             exit 1
@@ -1647,20 +1673,23 @@ jobs:
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
           echo "SDKMANAGER=$SDKMANAGER" >> "$GITHUB_ENV"
 
-      - name: Accept licenses and install SDK 37 (AGP platforms;android-37) (backfill)
+      - name: Accept licenses and install SDK 37 (AGP 9.6 compileSdk 37) (backfill)
         run: |
-          # ANDROID_17_SDK: AGP 8.5.2 resolves compileSdk 37 to the hash string
-          # "android-37", so "$SDK/platforms/android-37/android.jar" MUST exist.
-          # REAL CI EVIDENCE (2026-12-02): --list_installed on the runner shows
-          #   platforms;android-37.2        -> platforms/android-37.2
-          #   platforms;android-37.2-beta1/-beta2/-beta3
-          # and NO platforms;android-37 / android-37.0. The previous fix only
-          # tried ".0", so the install step produced nothing and the next
-          # "Verify Android 37 platform" step exited 1 after 1s. Handle ANY
-          # stable 37.x tree (37.2 / 37.1 / 37.0), preferring a preinstalled
-          # one over a download; betas are deliberately skipped.
+          # AGP_9_6_API_37: AGP 9.6.0 natively supports compileSdk 37, so
+          # "$SDK/platforms/android-37/android.jar" is now the HARD build
+          # requirement. The compileSdk 34 workaround belonged to AGP 8.5.2
+          # (highest known API 34) and is gone.
+          # REAL CI EVIDENCE (2026-12-02): the runner SDK repo ships
+          #   platforms;android-37.2 -> platforms/android-37.2
+          #   plus 37.2-beta1/-beta2/-beta3, and NO android-37 / android-37.0.
+          # Detect ANY stable 37.x tree, prefer a preinstalled one, copy it
+          # into a REAL android-37/ tree (not a symlink) and normalise the
+          # package.xml path + source.properties ApiLevel to plain 37.
+          # Always pin --sdk_root so sdkmanager cannot install elsewhere.
           SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
           PLAT="$SDK/platforms/android-37"
+          yes | "$SDKMANAGER" --sdk_root="$SDK" --licenses > /dev/null || true
+          "$SDKMANAGER" --sdk_root="$SDK" "build-tools;37.0.0" "platform-tools"
           find37() {
             for c in "$SDK/platforms/android-37.2" "$SDK/platforms/android-37.1" \
                      "$SDK/platforms/android-37.0"; do
@@ -1690,50 +1719,56 @@ jobs:
             fi
           fi
           if [ ! -f "$PLAT/android.jar" ]; then
-            yes | "$SDKMANAGER" --sdk_root="$SDK" --licenses > /dev/null || true
             "$SDKMANAGER" --sdk_root="$SDK" "platforms;android-37" \
-              "build-tools;34.0.0" "platform-tools" || true
+              "build-tools;37.0.0" "platform-tools" || true
             for ID in "platforms;android-37.2" "platforms;android-37.1" "platforms;android-37.0"; do
               [ -f "$PLAT/android.jar" ] && break
               "$SDKMANAGER" --sdk_root="$SDK" "$ID" \
-                "build-tools;34.0.0" "platform-tools" || true
+                "build-tools;37.0.0" "platform-tools" || true
               if [ ! -f "$PLAT/android.jar" ]; then
                 if SRC=$(find37); then materialise "$SRC" || true; fi
               fi
             done
           fi
           if [ ! -f "$PLAT/android.jar" ]; then
-            echo "::error::AGP 需要 $PLAT/android.jar，但搵唔到（compileSdk = 37）。"
+            echo "::error::AGP 9.6.0 需要 $PLAT/android.jar（compileSdk = 37），但搵唔到。"
             echo "::error::已裝平台："
             ls -la "$SDK/platforms" || true
             "$SDKMANAGER" --sdk_root="$SDK" --list_installed 2>&1 | tail -30 || true
             exit 1
           fi
-          # Normalise even a directly-installed platforms;android-37: some 37.x
-          # repos ship "ApiLevel=37.2", which AGP 8.5.2 must see as plain 37.
           sed -i 's/^AndroidVersion\.ApiLevel=37[.0-9]*/AndroidVersion.ApiLevel=37/' \
             "$PLAT/source.properties" 2>/dev/null || true
           sed -i 's/platforms;android-37[.0-9]*/platforms;android-37/g' \
             "$PLAT/package.xml" 2>/dev/null || true
-
-      - name: Verify Android 37 platform is usable by AGP (backfill)
+      - name: Verify Android 37 platform is usable by AGP (compileSdk 37) (backfill)
         run: |
           SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
-          PLATFORM="$SDK/platforms/android-37"
-          if [ ! -f "$PLATFORM/android.jar" ]; then
-            echo "::error::AGP 需要 $PLATFORM/android.jar，但搵唔到（compileSdk = 37）。"
+          P="$SDK/platforms/android-37"
+          if [ ! -f "$P/android.jar" ]; then
+            echo "::error::AGP 9.6.0 需要 $P/android.jar（compileSdk = 37）。"
             echo "::error::已裝平台："
             ls -la "$SDK/platforms" || true
             "$SDKMANAGER" --sdk_root="$SDK" --list_installed 2>&1 | tail -30 || true
             exit 1
           fi
-          if ! grep -q "AndroidVersion.ApiLevel=37" "$PLATFORM/source.properties"; then
-            echo "::error::$PLATFORM/source.properties 唔係 API 37"
-            cat "$PLATFORM/source.properties" || true
+          if ! grep -q "AndroidVersion.ApiLevel=37" "$P/source.properties"; then
+            echo "::error::$P/source.properties 唔係 API 37"
+            cat "$P/source.properties" || true
             exit 1
           fi
-          echo "### Android 37 platform OK: \`$PLATFORM\`" >> "$GITHUB_STEP_SUMMARY"
-
+          if ! grep -q 'platforms;android-37"' "$P/package.xml"; then
+            echo "::error::$P/package.xml path 未正規化"
+            cat "$P/package.xml" || true
+            exit 1
+          fi
+          BT="$SDK/build-tools/37.0.0"
+          if [ ! -x "$BT/apksigner" ] || [ ! -x "$BT/aapt" ]; then
+            echo "::error::AGP 9.6.0 默認 Build Tools 37.0.0 未裝（$BT）"
+            ls -la "$SDK/build-tools" || true
+            exit 1
+          fi
+          echo "### compileSdk 37 platform + Build Tools 37.0.0 OK" >> "$GITHUB_STEP_SUMMARY"
       - name: Decode release keystore (backfill)
         env:
           HKETA_KEYSTORE_BASE64: ${{ secrets.HKETA_KEYSTORE_BASE64 }}
@@ -1778,20 +1813,21 @@ jobs:
             echo "::warning::呢個已發佈 tag 嘅 strings.xml 未有 expected_signing_sha256；跳過 pin，下面只用 apksigner 實際憑證核對"
           fi
 
-      - name: Gradle 8.7 (backfill)
+      - name: Gradle 9.8.2 (backfill)
         run: |
-          curl -fsSL -o "$RUNNER_TEMP/gradle-8.7-bin.zip" \
-            https://services.gradle.org/distributions/gradle-8.7-bin.zip
-          # API_AUDIT_C3: 硬編官方 Gradle release-checksums 頁嘅 8.7 -bin
-          # SHA-256，唔靠同一條連線嘅 .sha256 sidecar（本機實測 403）。
-          EXPECTED="544c35d6bd849ae8a5ed0bcea39ba677dc40f49df7d1835561582da2009b961d"
-          ACTUAL=$(sha256sum "$RUNNER_TEMP/gradle-8.7-bin.zip" | cut -d' ' -f1)
+          curl -fsSL -o "$RUNNER_TEMP/gradle-9.8.2-bin.zip" \
+            https://services.gradle.org/distributions/gradle-9.8.2-bin.zip
+          # API_AUDIT_C3: 硬編官方 Gradle release-checksums 頁嘅
+          # 9.8.2 Binary-only (-bin) ZIP SHA-256，唔靠同一條連線嘅
+          # .sha256 sidecar（本機實測 403）。AGP 9.6.0 默認 Gradle 9.8.2。
+          EXPECTED="21bd5da2de49b642904077f38c0efdc7778e92b3ed0889392dca61b97e389607"
+          ACTUAL=$(sha256sum "$RUNNER_TEMP/gradle-9.8.2-bin.zip" | cut -d' ' -f1)
           if [ "$ACTUAL" != "$EXPECTED" ]; then
-            echo "::error::Gradle 8.7 checksum mismatch: $ACTUAL"
+            echo "::error::Gradle 9.8.2 checksum mismatch: $ACTUAL"
             exit 1
           fi
-          unzip -q "$RUNNER_TEMP/gradle-8.7-bin.zip" -d "$RUNNER_TEMP/gradle-dist"
-          echo "$RUNNER_TEMP/gradle-dist/gradle-8.7/bin" >> "$GITHUB_PATH"
+          unzip -q "$RUNNER_TEMP/gradle-9.8.2-bin.zip" -d "$RUNNER_TEMP/gradle-dist"
+          echo "$RUNNER_TEMP/gradle-dist/gradle-9.8.2/bin" >> "$GITHUB_PATH"
 
       - name: Assemble signed release APK (backfill)
         run: |
@@ -1837,7 +1873,7 @@ jobs:
           cd "$SRC"
           TAG="${{ steps.target.outputs.tag }}"
           SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
-          APKSIGNER="$SDK/build-tools/34.0.0/apksigner"
+          APKSIGNER="$SDK/build-tools/37.0.0/apksigner"
           APK="app/build/outputs/apk/release/app-release.apk"
           "$APKSIGNER" verify --print-certs "$APK" | tee apksigner-output.txt
           APK_FP=$(grep -m1 'SHA-256 digest' apksigner-output.txt \
@@ -1862,7 +1898,7 @@ jobs:
           SRC="${{ steps.src.outputs.src }}"
           cd "$SRC"
           SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
-          AAPT="$SDK/build-tools/34.0.0/aapt"
+          AAPT="$SDK/build-tools/37.0.0/aapt"
           if [ ! -x "$AAPT" ]; then
             echo "::error::搵唔到 aapt（backfill）"
             exit 1
