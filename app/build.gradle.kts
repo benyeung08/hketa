@@ -5,16 +5,18 @@ plugins {
 
 android {
     namespace = "hk.eta.app"
-    compileSdk = 34
+    // ANDROID_17_SDK: Android 17 = API 37（官方 2026-06-16 正式版）。
+    // minSdk 24 / AGP 8.5.2 / Gradle 8.7 / Kotlin 1.9.24 全部保持不變。
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "hk.eta.app"
         minSdk = 24
-        targetSdk = 34
+        targetSdk = 37
         // Bump these before tagging vX.Y.Z: the in-app updater compares
         // versionName with the GitHub Release tag_name.
-        versionCode = 4
-        versionName = "1.0.3"
+        versionCode = 5
+        versionName = "1.0.4"
     }
 
     /**
