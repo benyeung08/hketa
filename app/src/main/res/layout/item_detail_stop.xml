@@ -8,19 +8,27 @@
     │       54  分鐘 16:20 預定班次
   Only the selected (上車) stop expands the three arrivals.
 
-  PREDICT_LEFT_RAIL / RESTORE_APP1933_LAYOUT / APP1933_SMALL_CHIP:
-  the reference layout is a SMALL pale rounded chip per downstream stop
-  in the LEFT rail (the "落車 18:54" position), with the big blue time
-  BELOW it and NO surrounding box. The two-layer predicted arrival is
-  restored exactly there: one small chip labelled "預計到站", then
-  "×× minutes" and "××:××" as two large blue lines with no background.
-  It is NOT a single big pill wrapping all three rows, and NOT in the
-  right-hand content column.
+  PREDICT_LEFT_RAIL / RESTORE_APP1933_LAYOUT / APP1933_NUMBERS_ONLY:
+  the user's final wording is "只顯示 ××分鐘、××:××": the LEFT rail shows
+  ONLY the two large blue lines "×× minutes" and "××:××" per downstream
+  stop, pinned to the very left screen edge. The pale "落車" chip in the
+  reference is the alight feature, which is deliberately NOT restored;
+  the earlier "預計到站" label chip is also removed, so there is NO chip,
+  NO label and NO surrounding box at all. This is NOT a single big pill
+  and NOT in the right-hand content column.
+
+  APP1933_FAR_LEFT: the reference chips touch the very left screen edge
+  (x = 0). The row root used to carry paddingStart = 10dp, which pushed
+  the whole left rail 10dp inward; it is now 0dp, with the right content
+  column marginStart raised 10dp -> 20dp so the stop name / fare stay at
+  exactly the same absolute x as before. The small chip and both large
+  time lines carry explicit layout_gravity / gravity = start.
   EXCEPT THE ALIGHT FEATURE: the 落車 placeholders (tvAlight / tvAlightTime)
   keep their exact ids, strings and bind behaviour; they are deliberately
   NOT replaced, renamed or re-enabled, and no alighting time is invented.
-  The pill label stays "預計到站", never "落車". Reuses the existing
-  bg_trip_chip drawable / input_bg colour: no new drawable, no new colour.
+  No label string is rendered here at all. The earlier round reused the
+  existing bg_trip_chip drawable; it is no longer referenced by this row.
+  No new drawable, no new colour, no new id.
 
   DETAIL_STOP_BLACK / DETAIL_ALL_BLACK: this row sits on a fixed WHITE
   background. ALL text — stop names, fare, alight, minutes unit, clock and
@@ -35,20 +43,22 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
-    android:paddingStart="10dp"
+    android:paddingStart="0dp"
     android:paddingTop="12dp"
     android:paddingEnd="12dp">
 
-    <!-- 時間軸 + PREDICT_LEFT_RAIL：上車紅點 / 其後灰圈 + 紅色直線，
-         兩層「預計到站」區塊放喺最左（對照截圖「落車 18:54」嘅位置）。
-         tvAlight / tvAlightTime（落車功能）原封不動留喺最頂。 -->
+    <!-- APP1933_FAR_LEFT / PREDICT_LEFT_RAIL：root paddingStart 歸零，
+          兩層「預計到站」同細 chip 由畫面 x=0 開始（對照截圖「落車
+          19:31」貼最左邊緣）；右欄 marginStart 補到 20dp，站名／車資
+          絕對位置完全不變。圓點／紅線仍喺左欄右半。
+          tvAlight / tvAlightTime（落車功能）原封不動留喺最頂。 -->
     <LinearLayout
         android:layout_width="112dp"
         android:layout_height="match_parent"
         android:orientation="horizontal">
 
-        <!-- RESTORE_APP1933_LAYOUT: 左半放「落車 18:54」位置嘅藥丸；
-             右半 20dp 放時間軸圓點＋紅線，同對照截圖水平並排。 -->
+        <!-- RESTORE_APP1933_LAYOUT / APP1933_NUMBERS_ONLY: 左半只放
+             兩行「×× 分鐘／××:××」大字，右半 20dp 放時間軸圓點＋紅線。 -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -72,16 +82,14 @@
                 android:textColor="@color/detail_aux_text"
                 android:textSize="10sp" />
 
-            <!-- PREDICT_LEFT_RAIL / APP1933_SMALL_CHIP：
-                 對照截圖係「一粒淺灰細 chip 寫落車」＋「下面一個無框
-                 大時鐘 19:31」，唔係一個包住三行嘅大藥丸。上一輪做成
-                 大藥丸，今次拆返開：細 chip 只包「預計到站」四字，
-                 下面兩層藍色大字直接放喺左欄、無背景框。
-                 重用現有 bg_trip_chip / @color/input_bg，0 新色值／drawable。
-                 第一層「×× 分鐘」、第二層「××:××」，數字係官方即時 ETA，
-                 唔係推算；冇回報就顯示 detail_predict_na「—」。
-                 ⚠️ 呢個區塊唔係「落車」功能：tvAlight / tvAlightTime 嘅 id、
-                 字串同 bind 行為完全冇郁，繼續如實、唔捏造落車時間。 -->
+            <!-- PREDICT_LEFT_RAIL / APP1933_NUMBERS_ONLY：
+                 用戶最終要求「只顯示 ××分鐘、××:××」：左側**唔再有
+                 任何 chip／標籤**，只保留兩行無框藍色大字。對照圖粒
+                 「落車」灰 chip 屬落車功能，唔還原；上一輪個
+                 「預計到站」細 chip 亦一齊移除。兩行數字係官方即時
+                 ETA，唔係推算；冇回報就顯示 detail_predict_na「—」。
+                 ⚠️ 呢個區塊唔係「落車」功能：tvAlight / tvAlightTime
+                 嘅 id、字串同 bind 行為完全冇郁，唔捏造落車時間。 -->
             <LinearLayout
                 android:id="@+id/predictContainer"
                 android:layout_width="match_parent"
@@ -91,23 +99,11 @@
                 android:visibility="gone">
 
                 <TextView
-                    android:id="@+id/tvPredictLabel"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_trip_chip"
-                    android:paddingStart="10dp"
-                    android:paddingTop="4dp"
-                    android:paddingEnd="10dp"
-                    android:paddingBottom="4dp"
-                    android:text="@string/detail_predict_label"
-                    android:textColor="@color/detail_aux_text"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-
-                <TextView
                     android:id="@+id/tvPredictMin"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_gravity="start"
+                    android:gravity="start"
                     android:layout_marginTop="4dp"
                     android:textColor="@color/detail_minutes"
                     android:textSize="20sp"
@@ -117,6 +113,8 @@
                     android:id="@+id/tvPredictClock"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_gravity="start"
+                    android:gravity="start"
                     android:layout_marginTop="2dp"
                     android:textColor="@color/detail_minutes"
                     android:textSize="20sp"
@@ -159,7 +157,7 @@
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="10dp"
+        android:layout_marginStart="20dp"
         android:layout_weight="1"
         android:orientation="vertical"
         android:paddingBottom="12dp">
