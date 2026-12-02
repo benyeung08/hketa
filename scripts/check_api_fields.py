@@ -2229,34 +2229,49 @@ check("SECOND_STOP_PREDICTIONS: two-layer ViewModel / adapter wiring, no invente
       and "predictContainer" in _pred_xml
       and "tvPredictMin" in _pred_xml and "tvPredictClock" in _pred_xml
       and "tvPredictNa" in _pred_xml
-      # RESTORE_APP1933_LAYOUT / APP1933_NUMBERS_ONLY: 用戶最終要求
-      # 「只顯示 ××分鐘、××:××」—— 左側唔再有任何 chip／標籤，
-      # 只係兩行無框藍色大字。對照圖粒「落車」chip 屬落車功能，
-      # 唔還原；上一輪個「預計到站」細 chip 亦已移除。
-      # 區塊必須喺左欄（tvAlight 之後、dot 之前），落車功能兩個 id
-      # 原封不動、adapter 仍然 GONE。
+      # RESTORE_APP1933_LAYOUT / APP1933_TRIP_ROW_SIZE: 對照圖
+      # 「6 分鐘 11:27」—— 一行橫排，藍 25sp 分鐘數＋黑 14sp 單位
+      # ＋黑 14sp 時鐘，同下面三班次 trip row 字級／顏色完全一致。
+      # 左側仍冇任何 chip／標籤／外框；「落車」chip 唔還原。
+      # 區塊必須喺左欄（tvAlight 之後、dot 之前），落車 id 唔郁。
       and "RESTORE_APP1933_LAYOUT" in _pred_xml
+      and "APP1933_TRIP_ROW_SIZE" in _pred_xml
       and "APP1933_NUMBERS_ONLY" in _pred_xml
       and "APP1933_SMALL_CHIP" not in _pred_xml
       and 'android:id="@+id/tvPredictLabel"' not in _pred_xml
       and 'android:text="@string/detail_predict_label"' not in _pred_xml
       and 'android:background="@drawable/bg_trip_chip"' not in _pred_xml
-      # APP1933_FAR_LEFT: 兩行數字貼畫面 x=0；root 唔可以再有
-      # paddingStart 推入，右欄用 20dp marginStart 補返令站名不移位。
+      and 'android:textSize="20sp"' not in _pred_xml
+      and _pred_xml.count('android:textSize="25sp"') >= 4
+      and _pred_xml.count('android:textSize="14sp"') >= 8
+      and 'android:id="@+id/predictRow"' in _pred_xml
+      and 'android:id="@+id/tvPredictUnit"' in _pred_xml
+      and 'android:text="@string/detail_predict_unit"' in _pred_xml
+      and (lambda row: 'android:orientation="horizontal"' in row
+           and '@color/detail_aux_text' in row)(
+           _pred_xml.split('android:id="@+id/predictRow"', 1)[1]
+                    .split('</LinearLayout>', 1)[0])
+      # APP1933_FAR_LEFT: 貼 x=0；120dp 左欄 + 12dp 右欄 = 132dp，
+      # 同上一輪 112 + 20 相同，站名／車資絕對 x 不變。
       and "APP1933_FAR_LEFT" in _pred_xml
       and 'android:paddingStart="0dp"' in _pred_xml
-      and 'android:layout_marginStart="20dp"' in _pred_xml
+      and 'android:layout_width="120dp"' in _pred_xml
+      and 'android:layout_marginStart="12dp"' in _pred_xml
       and _pred_xml.count('android:layout_gravity="start"') >= 2
       and _pred_xml.count('android:gravity="start"') >= 2
       and "畫面最左邊緣 x=0" in _pred_str
-      and "只顯示" in _pred_str
+      and "同「6 分鐘 11:27」對照圖一樣嘅字級" in _pred_str
+      and "上一站完全唔顯示預計到站功能" in _pred_str
+      # NO_PREV_STOP_PREDICTION: 上車站之前嘅站連「—」都唔顯示。
+      and "NO_PREV_STOP_PREDICTION" in _pred_act
+      and "position < selectedPos" in _pred_act
+      and "R.id.predictRow" in _pred_act
+      and "holder.predictRoot.visibility = View.GONE" in _pred_act
       and "EXCEPT THE ALIGHT FEATURE" in _pred_xml
       and "PREDICT_LEFT_RAIL" in _pred_xml
       and (lambda cont: 'android:background=' not in cont)(
            _pred_xml.split('android:id="@+id/predictContainer"', 1)[1]
-                    .split('android:id="@+id/tvPredictMin"', 1)[0])
-      and _pred_xml.count('android:textSize="20sp"') >= 2
-      and _pred_xml.count('android:textStyle="bold"') >= 2
+                    .split('android:id="@+id/predictRow"', 1)[0])
       and _pred_xml.index('android:id="@+id/tvAlight"') \
           < _pred_xml.index('android:id="@+id/predictContainer"') \
           < _pred_xml.index('android:id="@+id/detailDot"') \
