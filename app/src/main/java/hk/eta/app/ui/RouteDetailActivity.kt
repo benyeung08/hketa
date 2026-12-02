@@ -86,6 +86,12 @@ class RouteDetailActivity : AppCompatActivity() {
     private var autoSelected = false
     /** SECOND_STOP_PREDICTIONS：同一組站序／上車站／方向只查一次官方 ETA。 */
     private var predictKey = ""
+
+    // PERF_RENDER_MEMO: render() 會被 LiveData 多次觸發（ETA patch、
+    // stopPredictions、loading、audit…）。同一份官方 etas + 同一個選站
+    // 唔使每次都行 App1933Format.cardsFrom() 全量分組；只用 key 命中快取。
+    private var tripsCacheKey = ""
+    private var tripsCache: List<Trip> = emptyList()
     /** AUDIT_FIX_E1: 轉方向後強制重新揀上車站，舊 selectedId 唔再殘留。 */
     private var renderBound = ""
     private var emptyNotified = false
@@ -435,11 +441,20 @@ class RouteDetailActivity : AppCompatActivity() {
             auditText = state.stopAudit
         }
         renderFooter()
-        val cards = App1933Format.cardsFrom(
-            state.etas, stopName, selectedId, "", circularHint = circular
-        )
-        val trips = (cards.firstOrNull { it.route == route } ?: cards.firstOrNull())
-            ?.trips ?: emptyList()
+        val cardsKey = state.etas.hashCode().toString() + "|" +
+            stopName + "|" + selectedId + "|" + route + "|" + circular
+        val trips: List<Trip> = if (cardsKey == tripsCacheKey) {
+            tripsCache
+        } else {
+            val cards = App1933Format.cardsFrom(
+                state.etas, stopName, selectedId, "", circularHint = circular
+            )
+            val next = (cards.firstOrNull { it.route == route } ?: cards.firstOrNull())
+                ?.trips ?: emptyList()
+            tripsCacheKey = cardsKey
+            tripsCache = next
+            next
+        }
 
         // SECOND_STOP_PREDICTIONS：第二站起逐站查官方即時 ETA（唔係推算），
         // 用 key 去重，避免 state patch 觸發嘅 render 又再打一次 API。
@@ -454,7 +469,7 @@ class RouteDetailActivity : AppCompatActivity() {
         val selectedPos = if (selectedId.isEmpty()) -1
             else visible.indexOfFirst { it.stopId == selectedId }
         adapter.submit(visible, selectedId, trips, state.stopPredictions, circular, selectedPos)
-        renderFooter()
+        // PERF_RENDER_MEMO: footer 已喺上面 render 過，呢度唔再重畫一次。
 
         if (!autoSelected && visible.isNotEmpty()) {
             autoSelected = true
@@ -501,10 +516,15 @@ class DetailStopAdapter(
         loop: Boolean = false,
         selectedPos: Int = -1
     ) {
-        val token = selected + "|" + selectedPos + "|" + loop + "|" +
-            next3.hashCode().toString() + "|" +
-            predicted.hashCode().toString()
+        // PERF_PREDICT_PAYLOAD: 舊 token 包咗 predicted.hashCode()，任何
+        // 一次 ETA patch 都會令全部列 areContentsTheSame=false → 全量 rebind。
+        // 而家 token 只代表「結構」（選站／班次／循環），predictions 變化
+        // 另用 notifyItemRangeChanged(..., PAYLOAD_PREDICTION) 只更新兩行數字。
+        val structuralToken = selected + "|" + selectedPos + "|" + loop + "|" +
+            next3.hashCode().toString()
         val previousToken = selectionToken
+        val predictionsChanged = predicted != predictions
+        val structureUnchanged = previousToken == structuralToken
         DiffDispatch.submit(
             old = stops, new = list,
             sameItem = { a, b ->
@@ -514,7 +534,7 @@ class DetailStopAdapter(
                     LoopTermini.rowKey(b.stopId, b.seq, b.serviceType)
             },
             sameContent = { a, b ->
-                previousToken == token && a.company == b.company &&
+                structureUnchanged && a.company == b.company &&
                     a.route == b.route && a.bound == b.bound &&
                     a.stopName == b.stopName && a.note == b.note &&
                     a.loopLastSeq == b.loopLastSeq
@@ -528,7 +548,12 @@ class DetailStopAdapter(
         predictions = predicted
         this.loop = loop
         this.selectedPos = selectedPos
-        selectionToken = token
+        selectionToken = structuralToken
+        // 結構無變、只係沿途 ETA 數字變 → 逐列 payload，唔重畫站名／車資／
+        // phase／三班次。結構有變就交返 DiffDispatch 正常全量處理。
+        if (predictionsChanged && structureUnchanged && stops.isNotEmpty()) {
+            notifyItemRangeChanged(0, stops.size, PAYLOAD_PREDICTION)
+        }
     }
 
     class VH(v: View) : RecyclerView.ViewHolder(v) {
@@ -578,6 +603,30 @@ class DetailStopAdapter(
     }
 
     override fun getItemCount(): Int = stops.size
+
+    companion object {
+        /** 只更新左側「預計到站」兩行數字嘅局部刷新 payload。 */
+        const val PAYLOAD_PREDICTION = "hketa.predict.payload"
+    }
+
+    override fun onBindViewHolder(holder: VH, position: Int, payloads: MutableList<Any>) {
+        // PERF_PREDICT_PAYLOAD: 官方逐站 ETA 每 15–60s 更新一次；呢條路徑
+        // 唔再重建 title / fare / phase / 三班次，只改兩行數字嘅可見性同文字。
+        if (payloads.isNotEmpty() && payloads.all { it == PAYLOAD_PREDICTION }) {
+            val stop = stops.getOrNull(position) ?: return
+            val selected = if (selectedPos >= 0) {
+                position == selectedPos
+            } else {
+                stop.stopId == selectedId
+            }
+            if (!selected) {
+                holder.container.visibility = View.GONE
+                bindPrediction(holder, position, stop)
+            }
+            return
+        }
+        super.onBindViewHolder(holder, position, payloads)
+    }
 
     override fun onBindViewHolder(holder: VH, position: Int) {
         val stop = stops[position]
@@ -640,29 +689,36 @@ class DetailStopAdapter(
             }
         } else {
             holder.container.visibility = View.GONE
-            // NO_PREV_STOP_PREDICTION: 上車站之前嘅站（上一站／已過站）
-            // 完全唔顯示預計到站功能 —— 連「暫無預計到站」placeholder
-            // 都唔好出現。舊邏輯只擋咗 selected 本身，position <
-            // selectedPos 仍會 VISIBLE + 「—」，正正係用戶報嘅問題。
-            if (selectedPos >= 0 && position < selectedPos) {
-                holder.predictRoot.visibility = View.GONE
-            } else {
-                // SECOND_STOP_PREDICTIONS / APP1933_STACKED_ROWS：
-                // 上下兩行「6 分鐘」／「11:27」，數字係官方即時 ETA；
-                // 官方冇回報就如實顯示 detail_predict_na。
-                holder.predictRoot.visibility = View.VISIBLE
-                val pred = predictions[stop.stopId]
-                if (pred != null) {
-                    holder.predictRow.visibility = View.VISIBLE
-                    holder.predictNa.visibility = View.GONE
-                    holder.predictMin.text = pred.first
-                    holder.predictClock.text = pred.second
-                } else {
-                    holder.predictRow.visibility = View.GONE
-                    holder.predictNa.visibility = View.VISIBLE
-                }
-            }
+            bindPrediction(holder, position, stop)
         }
         holder.root.setOnClickListener { onClick(stop) }
+    }
+
+    /**
+     * PERF_PREDICT_PAYLOAD / NO_PREV_STOP_PREDICTION：
+     * 上車站之前嘅站（上一站／已過站）完全唔顯示預計到站功能 ——
+     * 連「暫無預計到站」placeholder 都唔好出現。舊邏輯只擋咗 selected
+     * 本身，position < selectedPos 仍會 VISIBLE + 「—」，呢個係真 bug。
+     * 抽出嚟畀 2-arg bind 同 3-arg payload 共用，兩條路徑行為完全一致。
+     */
+    private fun bindPrediction(holder: VH, position: Int, stop: StopOption) {
+        if (selectedPos >= 0 && position < selectedPos) {
+            holder.predictRoot.visibility = View.GONE
+            return
+        }
+        // SECOND_STOP_PREDICTIONS / APP1933_STACKED_ROWS：
+        // 上下兩行「6 分鐘」／「11:27」，數字係官方即時 ETA；
+        // 官方冇回報就如實顯示 detail_predict_na。
+        holder.predictRoot.visibility = View.VISIBLE
+        val pred = predictions[stop.stopId]
+        if (pred != null) {
+            holder.predictRow.visibility = View.VISIBLE
+            holder.predictNa.visibility = View.GONE
+            holder.predictMin.text = pred.first
+            holder.predictClock.text = pred.second
+        } else {
+            holder.predictRow.visibility = View.GONE
+            holder.predictNa.visibility = View.VISIBLE
+        }
     }
 }

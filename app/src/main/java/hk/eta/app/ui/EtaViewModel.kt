@@ -69,6 +69,13 @@ class EtaViewModel(app: Application) : AndroidViewModel(app) {
     @Volatile private var refreshJob: kotlinx.coroutines.Job? = null
     private var searchJob: kotlinx.coroutines.Job? = null
 
+    // PERF_ETA_REFRESH_SERIAL: 一條前景 ETA 更新鏈（自動 tick / 用戶撳站 /
+    // 下拉）同一時間只准有一條喺度跑。舊版 refreshVisibleEta() 係
+    // fire-and-forget，30s tick 會喺 2000m 半徑嗰輪（數百個官方請求、
+    // 12 個一批 + 120ms）未完之前再開一輪 → 重疊 HTTP、撞 429、
+    // 舊結果覆蓋新結果。新 job 取代舊 job，取消嘅舊鏈唔會再 patch state。
+    @Volatile private var etaRefreshJob: kotlinx.coroutines.Job? = null
+
     init {
         maybeAutoUpdateCatalogue()
         maybeAutoCheckAppUpdate()
@@ -426,6 +433,8 @@ class EtaViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 EtaRefreshPrefs.markAutoRefreshed(app)
             } catch (e: Exception) {
+                // PERF_ETA_REFRESH_SERIAL: 取消唔係失敗，唔好覆蓋新一輪結果。
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 patch { copy(loading = false, message = "附近路線載入失敗：${e.message}") }
             }
         }
@@ -576,7 +585,7 @@ class EtaViewModel(app: Application) : AndroidViewModel(app) {
             patch { copy(message = "請先載入並點選車站，或輸入站號後按「查 ETA」。") }
             return
         }
-        viewModelScope.launch {
+        launchEtaRefresh {
             patch { copy(loading = true, message = "正在更新到站時間…") }
             try {
                 val list = withContext(Dispatchers.IO) { repo.etaFor(selection) }.sortedBy { it.etaMillis }
@@ -595,6 +604,7 @@ class EtaViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 EtaRefreshPrefs.markAutoRefreshed(getApplication())
             } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 patch { copy(loading = false, message = "更新失敗：${e.message}") }
             }
         }
@@ -622,6 +632,10 @@ class EtaViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun refreshVisibleEta() {
         val state = _state.value ?: return
+        // PERF_ETA_REFRESH_SERIAL: 上一輪未完就跳過今次 tick，唔排隊、
+        // 唔疊請求；下一格 interval 自然會再試，狀態永遠係最新一輪。
+        val running = etaRefreshJob
+        if (running != null && running.isActive) return
         when {
             state.selection != null -> refresh()
             state.cards.isNotEmpty() && state.stops.isNotEmpty() ->
@@ -630,9 +644,15 @@ class EtaViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** 單一 ETA 更新鏈：新請求取代舊請求，舊鏈被 cancel 後唔會再寫 state。 */
+    private fun launchEtaRefresh(block: suspend kotlinx.coroutines.CoroutineScope.() -> Unit) {
+        etaRefreshJob?.cancel()
+        etaRefreshJob = viewModelScope.launch(block = block)
+    }
+
     /** Re-query ETA for the SAME cached stops; does NOT call LocationHelper. */
     private fun refreshNearbyCards(stops: List<StopOption>) {
-        viewModelScope.launch {
+        launchEtaRefresh {
             try {
                 // 重用已 expanded 嘅快取站點：自動 ETA 刷新都維持「同站更多路線」，
                 // 唔重新定位、唔重新下載站點清單（既有設計唔變）。
@@ -652,6 +672,7 @@ class EtaViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 EtaRefreshPrefs.markAutoRefreshed(app)
             } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 patch { copy(message = "ETA 自動更新失敗：${e.message}") }
             }
         }
@@ -668,6 +689,7 @@ class EtaViewModel(app: Application) : AndroidViewModel(app) {
     /** Called from Activity.onPause(): no background polling, ever. */
     fun onBackground() {
         refreshJob?.cancel()
+        etaRefreshJob?.cancel()
     }
 
     /** Shared by the initial nearby load and every automatic ETA refresh. */
@@ -676,7 +698,13 @@ class EtaViewModel(app: Application) : AndroidViewModel(app) {
             // ALL_ROUTES: 全部站點別名都要查，唔再 take(12)。切成每批
             // ETA_BATCH_SIZE 個逐批 awaitAll()，批次之間讓一讓，避免一次過
             // 幾百個並行請求撞官方 429；rank 用原本嘅距離序，唔變。
-            val indexed = stops.withIndex().toList()
+            // PERF_DEDUPE_STOPS: GeoStops 對同一實體站可以出幾個公司別名，
+            // 合併目錄更新後亦可能出現重複 (company, stopId)。同一個官方
+            // 站查兩次 ETA 純屬浪費；distinctBy 用 IndexedValue 去重，
+            // **保留原本距離序 index**，rank／分車站排序完全唔變。
+            val indexed = stops.withIndex()
+                .distinctBy { it.value.company + "|" + it.value.stopId }
+                .toList()
             val pairs = ArrayList<Triple<StopOption, List<EtaItem>, Int>>(indexed.size)
             for (batch in NearbyMoreRoutes.batches(indexed)) {
                 pairs.addAll(batch.map { (rank, s) ->
@@ -755,6 +783,7 @@ class EtaViewModel(app: Application) : AndroidViewModel(app) {
     override fun onCleared() {
         onBackground()
         searchJob?.cancel()
+        etaRefreshJob?.cancel()
         super.onCleared()
     }
 }
