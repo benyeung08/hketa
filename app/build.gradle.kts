@@ -1,6 +1,9 @@
 plugins {
+    // AGP_9_5_BUILTIN_KOTLIN: AGP 9.0+ 內置 Kotlin，唔好再 apply
+    // kotlin-android plugin（兩個 plugin 會爭同一個 `kotlin` extension，
+    // 真 CI 36s 報 "plugin is no longer required for Kotlin support
+    // since AGP 9.0"）。Kotlin 支援由 com.android.application 自動提供。
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
 }
 
 android {
@@ -76,10 +79,11 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-
-    kotlinOptions {
-        jvmTarget = "17"
-    }
+    // AGP_9_5_BUILTIN_KOTLIN: 舊版由 kotlin-android plugin 提供嘅
+    // jvmTarget 區塊已移除。官方「遷移到內置 Kotlin」講明內置 Kotlin 嘅
+    // JVM target 默認就係上面 compileOptions.targetCompatibility，
+    // 亦即 JavaVersion.VERSION_17，唔使再寫任何 Kotlin compiler DSL，
+    // 亦避免 "Unresolved reference" 呢類 configuration 錯誤。
 }
 
 dependencies {
