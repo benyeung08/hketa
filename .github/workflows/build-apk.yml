@@ -72,6 +72,8 @@ jobs:
                'RELEASE_NOTES_v1.0.2.md',
                # v1.0.3：11-25 起至最新嘅中英雙語 Release 說明
                'RELEASE_NOTES_v1.0.3.md',
+               # v1.0.4：11-27 之後至最新 12-02 嘅中英雙語 Release 說明
+               'RELEASE_NOTES_v1.0.4.md',
                # SECOND_STOP_PREDICTIONS
                'app/src/main/java/hk/eta/app/api/PredictedArrivals.java',
                # AUDIT_FIX
@@ -977,9 +979,9 @@ jobs:
               ('RELEASE_NOTES_v1.0.1.md', '## English',
                'v1.0.1 Release 說明唔見咗或得中文（缺 English 對稱版）',
                '由完整 zip 覆蓋 RELEASE_NOTES_v1.0.1.md'),
-              ('app/build.gradle.kts', 'versionName = "1.0.3"',
-               'build.gradle.kts 未 bump 到 1.0.3（打 v1.0.3 tag 會被版本閘門擋低）',
-               '改成 versionCode = 4 / versionName = "1.0.3" 並 push，先可打 tag'),
+              ('app/build.gradle.kts', 'versionName = "1.0.4"',
+               'build.gradle.kts 未 bump 到 1.0.4（打 v1.0.4 tag 會被版本閘門擋低）',
+               '改成 versionCode = 5 / versionName = "1.0.4" 並 push，先可打 tag'),
                # RELEASE_NOTES_v1.0.2：今日（2026-11-24）
                # RELEASE_NOTES_v1.0.3：11-25 起至最新嘅中英雙語說明
                ('RELEASE_NOTES_v1.0.3.md', 'Scope: 2026-11-25 through the latest (2026-11-27)',
@@ -992,6 +994,13 @@ jobs:
                ('RELEASE_NOTES_v1.0.3.md', '**⑫ 取消「必須啟用手機網絡」',
                 'RELEASE_NOTES_v1.0.3.md 仍係舊版（缺取消網絡預檢 ⑫ 說明）',
                 '由完整 zip 覆蓋 RELEASE_NOTES_v1.0.3.md'),
+               # RELEASE_NOTES_v1.0.4：11-27 之後至最新 12-02
+               ('RELEASE_NOTES_v1.0.4.md', '收錄範圍：2026-11-27（v1.0.3 之後）至最新（2026-12-02）',
+                'RELEASE_NOTES_v1.0.4.md 唔見咗或仍係舊版（11-27 之後嘅說明未建立）',
+                '由完整 zip 覆蓋 RELEASE_NOTES_v1.0.4.md'),
+               ('RELEASE_NOTES_v1.0.4.md', 'Version bump complete',
+                'RELEASE_NOTES_v1.0.4.md 仍係舊版（缺版本已 bump 嘅如實說明）',
+                '由完整 zip 覆蓋 RELEASE_NOTES_v1.0.4.md'),
                ('app/src/main/java/hk/eta/app/ui/EtaViewModel.kt',
                 '// NO_NETWORK_GATE：唔預先擋低；下面 try/catch 會如實報「更新失敗」。',
                 'EtaViewModel.kt 仍係舊版（網絡預檢未取消）',
@@ -1201,10 +1210,17 @@ jobs:
           "$SDKMANAGER" --version || true
           echo "### Android SDK: \`$SDK\`" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Accept licenses and install SDK 34
+      - name: Accept licenses and install SDK 37 (API 37.0)
         run: |
           yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0" "platform-tools" > /dev/null
+          "$SDKMANAGER" "platforms;android-37.0" "build-tools;34.0.0" "platform-tools" > /dev/null
+          # ANDROID_17_SDK: 現行 SDK repo 包名係 platforms;android-37.0，舊 AGP 8.5.2
+          # 仍然用 hash string "android-37" 搵平台目錄，兩者要對上，否則會報
+          # "Failed to find target with hash string 'android-37'"。保留 build-tools
+          # 34.0.0（AGP 8.5.2 默認 + apksigner/aapt 路徑沿用），只加平台別名。
+          if [ ! -d "$SDK/platforms/android-37" ] && [ -d "$SDK/platforms/android-37.0" ]; then
+            ln -s android-37.0 "$SDK/platforms/android-37"
+          fi
 
       # Every runner uses the SAME committed development keystore, so debug and
       # fallback-release APKs always share one certificate. Prints the fingerprint.
@@ -1547,10 +1563,17 @@ jobs:
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
           echo "SDKMANAGER=$SDKMANAGER" >> "$GITHUB_ENV"
 
-      - name: Accept licenses and install SDK 34 (backfill)
+      - name: Accept licenses and install SDK 37 (API 37.0) (backfill)
         run: |
           yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0" "platform-tools" > /dev/null
+          "$SDKMANAGER" "platforms;android-37.0" "build-tools;34.0.0" "platform-tools" > /dev/null
+          # ANDROID_17_SDK: 現行 SDK repo 包名係 platforms;android-37.0，舊 AGP 8.5.2
+          # 仍然用 hash string "android-37" 搵平台目錄，兩者要對上，否則會報
+          # "Failed to find target with hash string 'android-37'"。保留 build-tools
+          # 34.0.0（AGP 8.5.2 默認 + apksigner/aapt 路徑沿用），只加平台別名。
+          if [ ! -d "$SDK/platforms/android-37" ] && [ -d "$SDK/platforms/android-37.0" ]; then
+            ln -s android-37.0 "$SDK/platforms/android-37"
+          fi
 
       - name: Decode release keystore (backfill)
         env:
