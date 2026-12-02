@@ -13,11 +13,11 @@
 
 ### 簡介
 
-**HK ETA** 用 **Java 17**（HTTPS／JSON／CSV 解析、時間換算）加 **Kotlin 1.9.24**（介面、協程並行、自動輪詢）寫成，直接串運輸署、各巴士營運商同港鐵嘅公開實時到站 API，**唔需要申請 API key**，亦**唔依賴 Google Play Services**。
+**HK ETA** 用 **Java 17**（HTTPS／JSON／CSV 解析、時間換算）加 **Kotlin 2.4.20**（介面、協程並行、自動輪詢）寫成，直接串運輸署、各巴士營運商同港鐵嘅公開實時到站 API，**唔需要申請 API key**，亦**唔依賴 Google Play Services**。
 
 介面由 `v1.0.0` 起採用 **APP1933 風格**：九巴紅色標頭、主頁附近路線卡片、底部三分頁、每條路線顯示未來三班次。**資料層完全冇改**——八種營運商、線路資料更新、App 內更新同簽名一致性全部保留。
 
-目前版本 **`v1.0.4`**（`versionCode = 5`）｜**版本已 bump（Version bump complete）**｜Android 7.0+（minSdk 24）｜target / compile SDK **37（Android 17 / API 37）**。
+目前版本 **`v1.0.4`**（`versionCode = 5`）｜**版本已 bump（Version bump complete）**｜**Android 7.0–17（minSdk 24 → targetSdk 37）**｜**compile / target SDK 37（API 37）／AGP 9.6.0**。
 中英雙語 Release 說明：[RELEASE_NOTES_v1.0.4.md](RELEASE_NOTES_v1.0.4.md)（現行，2026-11-27 之後至 12-02）、[RELEASE_NOTES_v1.0.3.md](RELEASE_NOTES_v1.0.3.md)（歷史 `1.0.3`／`4`）、[RELEASE_NOTES_v1.0.2.md](RELEASE_NOTES_v1.0.2.md)（歷史）、[RELEASE_NOTES_v1.0.1.md](RELEASE_NOTES_v1.0.1.md)（歷史）、[RELEASE_NOTES_v1.0.0.md](RELEASE_NOTES_v1.0.0.md)（首版）。
 
 ### ✨ 功能
@@ -88,14 +88,14 @@ FE:7B:35:E1:9D:90:F5:88:09:1B:08:1B:05:28:40:12:71:56:52:24:13:2D:9A:EB:1C:C0:53
 
 ### 🛠 由原始碼建置
 
-需要 **JDK 17**、**Android SDK 37（API 37）/ Build Tools 34.0.0**、**Gradle 8.7**；CI 明確 `--sdk_root`，並會將 runner 實測預裝嘅 **`platforms;android-37.2`**（或任何穩定 `37.x`，跳過 beta）對應成 AGP 要嘅 `android-37/`，再喺 Gradle 前 fail-fast 驗證 `android.jar` ＋ `ApiLevel=37`。
+需要 **JDK 17**、**Android SDK 37（compileSdk，AGP 9.6.0 原生認）/ Build Tools 37.0.0**、**Gradle 9.8.2**、**KGP 2.4.20**；CI 明確 `--sdk_root` 將 runner 實裝嘅 **`platforms;android-37.2`**（或任何穩定 `37.x`，跳過 beta）對應成 `android-37/`，並喺 Gradle 前硬性驗證 `android.jar` ＋ `ApiLevel=37` ＋ Build Tools 37.0.0。`minSdk 24` 由 app 自己 declare，AGP 9.x 冇下限高過 21。
 
 ```bash
 gradle assembleRelease --no-daemon
 # 輸出：app/build/outputs/apk/release/app-release.apk（已簽名；冇注入 release keystore 時自動用 repo 內置 dev key）
 ```
 
-> ⚠️ Repo **刻意唔提交 `gradle-wrapper.jar`**，所以 `./gradlew` 會失敗；本機請用已安裝嘅 Gradle 8.7，或自行補回 wrapper jar。CI 直接下載官方 Gradle 8.7 發行版。
+> ⚠️ Repo **刻意唔提交 `gradle-wrapper.jar`**，所以 `./gradlew` 會失敗；本機請用已安裝嘅 Gradle 9.8.2，或自行補回 wrapper jar。CI 直接下載官方 Gradle 9.8.2 發行版並核對官方 SHA-256。
 
 推送到 `main` **或**打 `v*` tag，`.github/workflows/build-apk.yml` 都會組裝**正式版（signed release）APK**，Actions「Artifacts」區從此只有一個 `hketa-release-apk`；**唔再組裝／上傳 debug APK**。打 tag 時額外跑版本三重校驗並發布到該版本嘅 Release：
 
@@ -264,7 +264,7 @@ git tag v1.0.4 && git push origin v1.0.4
 hketa/
 ├── .github/workflows/build-apk.yml   # CI：預檢、打包、簽章驗證、版本對應、Release
 ├── app/
-│   ├── build.gradle.kts              # AGP 8.5.2 / Kotlin 1.9.24 / signingConfigs
+│   ├── build.gradle.kts              # AGP 9.6.0 / Kotlin 2.4.20 / signingConfigs
 │   ├── hketa-debug.keystore          # 固定開發金鑰（公開、僅供 sideload）
 │   ├── icon-source.png               # 圖示原始圖
 │   └── src/main/
@@ -351,11 +351,11 @@ CI 第一步係**自包含預檢**（唔依賴 repo 入面任何 `.py`），會�
 
 ### Overview
 
-**HK ETA** is written in **Java 17** (HTTPS / JSON / CSV parsing, time conversion) and **Kotlin 1.9.24** (UI, coroutines, auto-refresh). It talks directly to the public real-time arrival APIs of the Transport Department, bus operators and MTR — **no API key required** and **no Google Play Services dependency**.
+**HK ETA** is written in **Java 17** (HTTPS / JSON / CSV parsing, time conversion) and **Kotlin 2.4.20** (UI, coroutines, auto-refresh). It talks directly to the public real-time arrival APIs of the Transport Department, bus operators and MTR — **no API key required** and **no Google Play Services dependency**.
 
 Since `v1.0.0` the shell follows the **APP1933** layout: KMB-red header, nearby-route cards, four bottom tabs, and the next three arrivals per route. **The data layer is untouched** — all eight operators, the catalogue updater, the in-app updater and signature consistency remain.
 
-Current version **`v1.0.4`** (`versionCode = 5`) | **Version bump complete** | Android 7.0+ (minSdk 24) | target / compile SDK **37 (Android 17 / API 37)**.
+Current version **`v1.0.4`** (`versionCode = 5`) | **Version bump complete** | **Android 7.0–17 (minSdk 24 → targetSdk 37)** | **compile / target SDK 37 (API 37) / AGP 9.6.0**.
 Bilingual release notes: [RELEASE_NOTES_v1.0.4.md](RELEASE_NOTES_v1.0.4.md) (current, after 2026-11-27 through 12-02), [RELEASE_NOTES_v1.0.3.md](RELEASE_NOTES_v1.0.3.md) (history `1.0.3` / `4`), [RELEASE_NOTES_v1.0.2.md](RELEASE_NOTES_v1.0.2.md) (history), [RELEASE_NOTES_v1.0.1.md](RELEASE_NOTES_v1.0.1.md) (history), [RELEASE_NOTES_v1.0.0.md](RELEASE_NOTES_v1.0.0.md) (first release).
 
 ### ✨ Features
@@ -426,14 +426,14 @@ FE:7B:35:E1:9D:90:F5:88:09:1B:08:1B:05:28:40:12:71:56:52:24:13:2D:9A:EB:1C:C0:53
 
 ### 🛠 Build from source
 
-Requires **JDK 17**, **Android SDK 37 (API 37) / Build Tools 34.0.0**, **Gradle 8.7**; CI pins `--sdk_root` and maps the runner's real **`platforms;android-37.2`** (or any stable `37.x`, skipping betas) into the `android-37/` tree AGP needs, then fails fast before Gradle on `android.jar` + `ApiLevel=37`.
+Requires **JDK 17**, **Android SDK 37 (compileSdk, natively known to AGP 9.6.0) / Build Tools 37.0.0**, **Gradle 9.8.2**, **KGP 2.4.20**; CI maps the runner's real **`platforms;android-37.2`** (or any stable `37.x`, skipping betas) into `android-37/` with an explicit `--sdk_root`, then hard-verifies `android.jar` + `ApiLevel=37` + Build Tools 37.0.0 before Gradle. `minSdk 24` is declared by the app itself; AGP 9.x imposes no floor above 21.
 
 ```bash
 gradle assembleRelease --no-daemon
 # Output: app/build/outputs/apk/release/app-release.apk (signed; falls back to the repo dev key when no release keystore is injected)
 ```
 
-> ⚠️ The repo **deliberately does not ship `gradle-wrapper.jar`**, so `./gradlew` will fail. Use an installed Gradle 8.7 locally (or restore the wrapper jar). CI downloads the official Gradle 8.7 distribution instead.
+> ⚠️ The repo **deliberately does not ship `gradle-wrapper.jar`**, so `./gradlew` will fail. Use an installed Gradle 9.8.2 locally (or restore the wrapper jar). CI downloads the official Gradle 9.8.2 distribution and verifies its official SHA-256 instead.
 
 Pushing to `main` **or** a `v*` tag triggers `.github/workflows/build-apk.yml`, which assembles the **signed production (release) APK**; the Actions "Artifacts" section now contains exactly one `hketa-release-apk` and **no debug APK is built or uploaded at all**. Tag builds additionally run the three-way version gate and publish to that version's Release:
 
@@ -602,7 +602,7 @@ For production, inject `app/hketa-release.keystore` via Secrets. Rotating the ke
 hketa/
 ├── .github/workflows/build-apk.yml   # CI: preflight, build, signing verify, version gate, Release
 ├── app/
-│   ├── build.gradle.kts              # AGP 8.5.2 / Kotlin 1.9.24 / signingConfigs
+│   ├── build.gradle.kts              # AGP 9.6.0 / Kotlin 2.4.20 / signingConfigs
 │   ├── hketa-debug.keystore          # fixed dev key (public, sideload only)
 │   ├── icon-source.png               # launcher artwork source
 │   └── src/main/

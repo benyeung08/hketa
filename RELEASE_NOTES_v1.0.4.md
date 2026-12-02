@@ -94,11 +94,11 @@
 
 **⑦ 升級 Android 17 / API 37（ANDROID17_SDK）**
 
-- **🔢 compile / target 34 → 37**：官方 2026-06-16 正式版（唔係 API 17／Android 4.2）；`minSdk 24` 同當時版本 `versionName 1.0.3`／`versionCode 4` 全部唔郁（**本版已 bump 到 `1.0.4`／`5`**）。
+- **🔢 AGP 8.5.2 → 9.6.0、Android 7–17 全支援**：官方 compatibility table 寫明 AGP 9.6 最高支援 **API 37**，所以 `compileSdk`／`targetSdk` **一齊用 37**，撤走上一輪「compileSdk 34 權宜版」；`minSdk 24`（Android 7.0）**保持不變**，AGP 9.x 冇 minSdk 下限高過 21。靜態掃描全 repo **0 個 API 35+ 呼叫**；版本 `1.0.3`／`4` 已 bump 到 **`1.0.4`／`5`**。
 
-- **🧰 Toolchain 保持**：AGP 8.5.2／Gradle 8.7／Kotlin 1.9.24／JDK 17 一個都冇郁；`gradle.properties` 加 `android.suppressUnsupportedCompileSdk=37`（對 37 係 warning 唔係 error）。
+- **🧰 完整 toolchain 升級**：AGP **9.6.0**／Gradle **9.8.2**（wrapper 加官方 SHA-256）／KGP **2.4.20**／JDK **17**／SDK Build Tools **37.0.0**；舊嘅 unsupported-compile-SDK 抑制設定整行移除。**如實更正**：之前寫「compileSdk 37 只係 warning 唔係 error」係錯 —— 真 CI 證明 AGP 8.5.2 內置最高已知 API = 34，會令 `:app:checkReleaseAarMetadata` 硬失敗，所以今次直接升 AGP 而唔係降 compileSdk。
 
-- **🤖 CI platform 修正（兩次真 CI 實測）**：先報 `Failed to find Platform SDK with path: platforms;android-37`（`lintVitalReportRelease`）；加 fail-fast 後 step 1 秒擋低並印出真相 —— runner 預裝嘅係 **`platforms;android-37.2`**（另有 `37.2-beta1/2/3`），根本冇 `android-37`／`android-37.0`。最終改為動態探測**任何穩定 `android-37.x`**（優先已預裝、跳過 beta），`cp -a` 成真正 `android-37/` 並正規化 `package.xml` path ＋ `ApiLevel=37`，全部 `--sdk_root`，Gradle 前雙重 fail-fast。
+- **🤖 CI 三段實測收斂於升級 AGP**：① `Failed to find Platform SDK with path: platforms;android-37`（`lintVitalReportRelease`）→ ② `Verify Android 37 platform` 1s 擋低並印出 runner 實裝 **`android-37.2`** ＋ 三個 beta → ③ 平台對應成功後 Gradle 再報 **`checkReleaseAarMetadata` 30 issues**。最終：動態對應任何穩定 `37.x` 成真正 `android-37/`（硬性必需）、`--sdk_root` 裝 Build Tools 37.0.0、Gradle 前雙重 fail-fast；AGP 9.6.0 原生認得 37，30 個 AAR 全部正常通過。
 
 - **📐 行為變更如實**：targetSdk 37 起 sw≥600dp 忽略方向／可調整尺寸限制、部分 `CONFIG_*` 唔再重建 Activity；平板／折疊機排版未實機驗證，v1.0.0／1／2 說明仍保留當時 SDK 34 歷史數字。
 
@@ -181,7 +181,7 @@
 - **路線詳情**：第二站起兩層預計到站、循環線首尾站分開＋「未開出／未到站班次」標籤、單向三顆／循環線兩顆紅頂圖標。
 - **搜尋**：全部官方目錄列、香港出行易式分類、點列開詳情；附近卡共用同一個 `openDetail()`，唔帶附近站號。
 - **網絡**：任何網絡都放行、冇任何預檢；`INTERNET` ＋ `ACCESS_NETWORK_STATE` 只係宣告，失敗如實回報。
-- **Android 17**：compile / target SDK 37、所有摺疊機／平板即時重算版面、精確簽名去重 ＋ `DiffUtil` 局部更新。
+- **Android 7–17**：`minSdk 24` → `compileSdk`／`targetSdk 37`（AGP 9.6.0）、所有摺疊機／平板即時重算版面、精確簽名去重 ＋ `DiffUtil` 局部更新。
 - **服務時間及班次**：日曆圖標由運輸署政府公開 GTFS 提供，並正式計入「更新線路資料」嘅來源狀態同報告。
 - **懸浮液態玻璃導航欄**：56dp 藥丸、28dp 圓角、3 分頁，折射亮邊＋流動高光＋回彈；中國版 Android 17 進階材質容錯降級。
 - **簽章與更新**：`RELEASE_VERSION_GATE` 三重校驗、只附一個正式版 APK、App 內更新驗簽指紋。
@@ -192,9 +192,9 @@
 - **版本與說明同步，但 APK 未組裝**：冇改功能碼、冇重新編譯 APK、冇打 tag、冇代為 push；正式版 APK 要由 CI 由呢份 source 重新組裝並通過 `RELEASE_VERSION_GATE`，**改說明唔等於改 APK**、唔會用舊 `1.0.3`／`4` 嘅 APK 冒充新版本。
 - 下載對應 Release 的 **`hketa-v1.0.4-release.apk`**（正式版、已簽名；由 CI 組裝）；Actions run 的唯一 Artifact 為 **`hketa-release-apk`**。
 - `RELEASE_NOTES_${TAG}.md` 會由 **`v1.0.4` tag build** 自動選用做該版本 Release 內文；`VERSION_INFO.txt` 記錄實際 badging。
-- `applicationId = hk.eta.app`；Android 7.0+（minSdk 24），target / compile SDK **37（Android 17 / API 37）**；簽章指紋 `FE:7B:35:E1…20:02:57`。
+- `applicationId = hk.eta.app`；**Android 7.0–17（minSdk 24 → targetSdk 37）**，**compile / target SDK 37（API 37）**；簽章指紋 `FE:7B:35:E1…20:02:57`。
 - 由舊版升級可直接覆蓋安裝（憑證一致）；若曾裝過唔同憑證嘅包，要先解除安裝。
-- Java 17 資料層 + Kotlin 1.9.24 UI／協程｜AGP 8.5.2｜Gradle 8.7｜JDK 17｜Android SDK 37 platform｜官方開放數據，免 API key。
+- Java 17 資料層 + Kotlin 2.4.20 UI／協程｜AGP 9.6.0｜Gradle 9.8.2｜JDK 17｜Android SDK 37 compile platform｜Build Tools 37.0.0｜官方開放數據，免 API key。
 
 ### ✅ 驗證與資料來源
 
@@ -208,7 +208,7 @@
 
 - **⚠️ 版本欄位已 bump，但 APK 未組裝**：gradle 現為 `1.0.4`／`5`，可以直接打 `v1.0.4` tag；但呢邊冇編譯工具，Release 入面嘅 APK 要由 CI 重新組裝並通過 `RELEASE_VERSION_GATE`，唔會用舊 `1.0.3`／`4` 嘅 APK 冒充新版本。
 - **呢邊冇真機／編譯工具**：冇 `kotlinc`／Android SDK／Gradle／repo 權限；Kotlin 只做靜態符號同括號對照，Java 有 ECJ 實編譯，**未真跑 `compileReleaseKotlin`、未實機撳過附近卡、冇交付 APK、冇代為 push**。
-- **本機全綠唔等同 CI 成功**：真 CI 先後報過 `Failed to find Platform SDK with path: platforms;android-37`（Gradle 8.7、`lintVitalReportRelease`、1m1s）同 `Verify Android 37 platform is usable by AGP` 1s `exit code 1`（`--list_installed` 顯示 `android-37.2`／`37.2-beta1~3`）—— 根因係 SDK repo 用 `37.x` minor 包名，CI 卻硬試 `android-37`／`android-37.0`；本輪已改為動態對應任何穩定 `37.x`。`#1008`（`65369b3`、11-17、17s）係舊 run、要 Sign in 先睇到 logs；三條 annotation（Node 20／setup-java v4／ubuntu-latest）全部係 warning，唔係失敗原因。
+- **本機全綠唔等同 CI 成功**：真 CI 三段 —— `Failed to find Platform SDK with path: platforms;android-37`（1m1s）→ `Verify Android 37 platform` 1s `exit code 1`（`--list_installed` 顯示 `android-37.2`／`37.2-beta1~3`）→ **`checkReleaseAarMetadata` 30 issues**：連要求「version 1 or later」嘅 material 都報，且建議「at least 34, for example 34」，鐵證 AGP 8.5.2 把 `android-37` 當未知 preview、apiLevel 計做 -1。最終升級 **AGP 9.6.0**（原生認 API 37）而唔係降 compileSdk、唔關檢查、唔降依賴，`minSdk 24` 亦冇郁。KGP 2.4.20 嘅舊 `kotlinOptions` DSL 同 dependency minSdk 合併未經真 `assembleRelease` 驗證。`#1008`（`65369b3`、11-17、17s）係舊 run、要 Sign in 先睇到 logs；三條 annotation 全部係 warning，唔係失敗原因。
 - **政府班次資料係 GTFS、唔係即時**：每兩星期更新、唔反映臨時改道；即時到站仍由官方 ETA 提供，兩者來源清楚分開。
 - **「未開出／未到站班次」係狀態標籤**：唔係新 ETA 數字；官方冇回報就如實留空，唔捏造。
 - **附近卡揀相反方向係按圖一→圖二嘅例子**：單方向／循環線只有一列就用該列；目錄未載入就如實降級，唔捏造第二方向。
@@ -298,11 +298,11 @@
 
 **⑦ Upgraded to Android 17 / API 37 (ANDROID17_SDK)**
 
-- **🔢 compile / target 34 → 37**: the official 2026-06-16 release (not API 17 / Android 4.2); `minSdk 24` and the then-current `versionName 1.0.3` / `versionCode 4` stayed unchanged (**this release bumps them to `1.0.4` / `5`**).
+- **🔢 AGP 8.5.2 → 9.6.0, full Android 7–17 support**: the official compatibility table states AGP 9.6 supports up to **API 37**, so `compileSdk` and `targetSdk` are **both 37** and the previous compileSdk-34 workaround is gone; `minSdk 24` (Android 7.0) **stays unchanged** and AGP 9.x imposes no minSdk floor above 21. A static scan found **0 API 35+ calls**; `1.0.3` / `4` are now **`1.0.4` / `5`**.
 
-- **🧰 Toolchain unchanged**: AGP 8.5.2 / Gradle 8.7 / Kotlin 1.9.24 / JDK 17 are untouched; `gradle.properties` adds `android.suppressUnsupportedCompileSdk=37` (a warning, not an error, for 37).
+- **🧰 Full toolchain upgrade**: AGP **9.6.0** / Gradle **9.8.2** (wrapper pins the official SHA-256) / KGP **2.4.20** / JDK **17** / SDK Build Tools **37.0.0**; the old unsupported-compile-SDK suppression property was removed entirely. **Honest correction**: the earlier claim that compileSdk 37 was "a warning, not an error" was wrong — real CI proved AGP 8.5.2's highest known API is 34 and it fails `:app:checkReleaseAarMetadata`, so this round upgrades AGP instead of downgrading compileSdk.
 
-- **🤖 CI platform fixed (two real CI runs)**: first `Failed to find Platform SDK with path: platforms;android-37` (`lintVitalReportRelease`); after adding fail-fast the step exited in 1s and printed the truth — the runner actually ships **`platforms;android-37.2`** (plus `37.2-beta1/2/3`) and has no `android-37` / `android-37.0` at all. Both steps now detect **any stable `android-37.x`** (prefer preinstalled, skip betas), `cp -a` it into a real `android-37/` tree, normalise the `package.xml` path + `ApiLevel=37`, pin `--sdk_root` throughout, and fail fast twice before Gradle.
+- **🤖 Three CI runs converged on an AGP upgrade**: ① `Failed to find Platform SDK with path: platforms;android-37` (`lintVitalReportRelease`) → ② `Verify Android 37 platform` exited in 1s and printed the runner real **`android-37.2`** + three betas → ③ once the platform mapped, Gradle reported **`checkReleaseAarMetadata` 30 issues**. Final: map any stable `37.x` into a real `android-37/` tree (hard requirement), install Build Tools 37.0.0 with `--sdk_root`, double fail-fast before Gradle; AGP 9.6.0 natively knows API 37 and all 30 AARs pass.
 
 - **📐 Behaviour changes stated honestly**: from targetSdk 37, sw≥600dp ignores orientation / resizability restrictions and some `CONFIG_*` no longer recreate the Activity; tablet / foldable layout is not device-verified, and the v1.0.0 / 1 / 2 notes keep their historical SDK 34 numbers.
 
@@ -385,7 +385,7 @@
 - **Route detail**: two-layer predicted arrivals from the second stop, separate loop termini with "not yet departed / not yet arrived" labels, three header icons for one-way lines and two for loops.
 - **Search**: every official catalogue row, HKeMobility-style categories, tap-through to detail; nearby cards share the same `openDetail()` with no nearby stop id.
 - **Network**: any network is allowed with zero pre-checks; `INTERNET` + `ACCESS_NETWORK_STATE` are declarations only and failures are reported honestly.
-- **Android 17**: compile / target SDK 37, instant layout recompute on all foldables / tablets, exact-signature de-dup + `DiffUtil` partial updates.
+- **Android 7–17**: `minSdk 24` → `compileSdk` / `targetSdk 37` (AGP 9.6.0), instant layout recompute on all foldables / tablets, exact-signature de-dup + `DiffUtil` partial updates.
 - **Service hours and headways**: the calendar icon reads the Transport Department's open GTFS, formally counted as a source in "update route data" status and reports.
 - **Floating liquid-glass nav**: 56dp pill, 28dp radius, 3 tabs, refraction rim + flowing sheen + spring; China-ROM Android 17 advanced material degrades honestly.
 - **Signing and updates**: `RELEASE_VERSION_GATE` three-way check, exactly one production APK, in-app update fingerprint verification.
@@ -396,9 +396,9 @@
 - **Version and notes synced, APK not yet assembled**: no feature-code change, no recompiled APK, no tag, no push on your behalf; the production APK must be rebuilt by CI from this source and pass `RELEASE_VERSION_GATE` — **Editing notes never touches the APK**, and an old `1.0.3` / `4` APK is never passed off as the new version.
 - Download **`hketa-v1.0.4-release.apk`** from the matching Release (production, signed, assembled by CI); the sole Actions Artifact is **`hketa-release-apk`**.
 - `RELEASE_NOTES_${TAG}.md` is selected automatically by the **`v1.0.4` tag build** as that Release's body; `VERSION_INFO.txt` records the actual badging.
-- `applicationId = hk.eta.app`; Android 7.0+ (minSdk 24), target / compile SDK **37 (Android 17 / API 37)**; signing fingerprint `FE:7B:35:E1…20:02:57`.
+- `applicationId = hk.eta.app`; **Android 7.0–17 (minSdk 24 → targetSdk 37)**, **compile / target SDK 37 (API 37)**; signing fingerprint `FE:7B:35:E1…20:02:57`.
 - Upgrading from an older build installs over the top (same certificate); if a differently signed build was installed before, uninstall it first.
-- Java 17 data layer + Kotlin 1.9.24 UI / coroutines | AGP 8.5.2 | Gradle 8.7 | JDK 17 | Android SDK 37 platform | official open data, no API key.
+- Java 17 data layer + Kotlin 2.4.20 UI / coroutines | AGP 9.6.0 | Gradle 9.8.2 | JDK 17 | Android SDK 37 compile platform | Build Tools 37.0.0 | official open data, no API key.
 
 ### ✅ Verification and data sources
 
@@ -412,7 +412,7 @@
 
 - **⚠️ Version fields bumped, APK not yet assembled**: gradle is `1.0.4` / `5`, so `v1.0.4` can be tagged directly; but with no build tools here the Release APK must be rebuilt by CI and pass `RELEASE_VERSION_GATE` — no old `1.0.3` / `4` APK is passed off as the new version.
 - **No device / compiler here**: no `kotlinc`, Android SDK, Gradle or repo access; Kotlin is checked statically (symbols + brackets) while Java is really compiled by ECJ — **`compileReleaseKotlin` was not run, the nearby card was not tapped on a device, no APK was delivered, nothing was pushed**.
-- **Local green ≠ CI green**: real CI reported `Failed to find Platform SDK with path: platforms;android-37` (Gradle 8.7, `lintVitalReportRelease`, 1m1s), then `Verify Android 37 platform is usable by AGP` exited 1 in 1s with `--list_installed` showing `android-37.2` / `37.2-beta1~3` — the SDK repo uses `37.x` minor package IDs while CI hard-tried `android-37` / `android-37.0`; this round maps any stable `37.x` instead. `#1008` (`65369b3`, 11-17, 17s) is an old run whose logs need Sign in; all three annotations (Node 20 / setup-java v4 / ubuntu-latest) are warnings, not failure causes.
+- **Local green ≠ CI green**: three real CI stages — `Failed to find Platform SDK with path: platforms;android-37` (1m1s) → `Verify Android 37 platform` 1s `exit code 1` (`--list_installed` showed `android-37.2` / `37.2-beta1~3`) → **`checkReleaseAarMetadata` 30 issues**: even material, which requires only "version 1 or later", failed and AGP suggested "at least 34, for example 34" — proof AGP 8.5.2 treated `android-37` as an unknown preview with apiLevel -1. Final: upgrade to **AGP 9.6.0** (natively knows API 37) instead of downgrading compileSdk, no disabled checks, no dependency downgrades, `minSdk 24` untouched. KGP 2.4.20's legacy `kotlinOptions` DSL and merged dependency minSdk are not verified by a real `assembleRelease`. `#1008` (`65369b3`, 11-17, 17s) is an old run whose logs need Sign in; all three annotations (Node 20 / setup-java v4 / ubuntu-latest) are warnings, not failure causes.
 - **Government headway data is GTFS, not live**: updated fortnightly and blind to temporary diversions; live arrivals still come from official ETA, with the two sources clearly separated.
 - **"Not yet departed / not yet arrived" are status labels**: not new ETA numbers; an unanswered stop stays honestly blank, nothing is invented.
 - **Opposite-direction picking follows the image 1 → image 2 example**: single-direction / circular lines use their one row, and a missing catalogue degrades honestly without inventing a second direction.
