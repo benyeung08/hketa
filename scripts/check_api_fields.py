@@ -2321,17 +2321,20 @@ check("uses runner-preinstalled Android SDK", all(
                               "ANDROID_SDK_ROOT", "cmdline-tools/latest/bin/sdkmanager",
                               "SDKMANAGER=", '"$SDKMANAGER" --sdk_root="$SDK" --licenses',
                               "::error::搵唔到")))
-check("ANDROID_17_SDK: CI installs the platforms;android-37 tree AGP needs (fail-fast verified)",
+check("ANDROID_17_SDK: CI maps ANY stable android-37.x tree (incl. real 37.2) to AGP android-37",
       '"platforms;android-37"' in workflow
+      and '"platforms;android-37.2"' in workflow
       and '--sdk_root="$SDK"' in workflow
-      and "Verify Android 37 platform is usable by AGP" in workflow
+      and "find37()" in workflow
+      and "materialise()" in workflow
+      and "case \"$c\" in *beta*) continue ;; esac" in workflow
+      and "Runner 已預裝" in workflow
       and "AndroidVersion.ApiLevel=37" in workflow
-      and '$SDK/platforms/android-37/android.jar' in workflow
-      and "cp -a \"$SDK/platforms/android-37.0\"" in workflow
+      and "Verify Android 37 platform is usable by AGP" in workflow
       and "build-tools/34.0.0/apksigner" in workflow
       and "build-tools/34.0.0/aapt" in workflow
       and "ln -s android-37.0" not in workflow,
-      "CI 仍淨係裝 android-37.0／缺 --sdk_root／缺 fail-fast platform 驗證 → 由完整包覆蓋 build-apk.yml")
+      "CI 未對應實測嘅 android-37.2／缺 --sdk_root／缺 fail-fast 驗證 → 由完整包覆蓋 build-apk.yml")
 check("static check runs before toolchain setup",
       workflow.index("Check API field names against official samples")
       < workflow.index("JDK 17"))

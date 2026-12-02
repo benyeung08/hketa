@@ -1002,6 +1002,9 @@ def main() -> int:
         ('.github/workflows/build-apk.yml', '--sdk_root="$SDK" "platforms;android-37"',
          'build-apk.yml 仍係舊版（未 pin sdk_root／未裝 platforms;android-37）',
          '由完整 zip 覆蓋 .github/workflows/build-apk.yml'),
+        ('.github/workflows/build-apk.yml', 'for ID in "platforms;android-37.2"',
+         'build-apk.yml 仍係舊版（未對應 runner 實測嘅 android-37.2 平台）',
+         '由完整 zip 覆蓋 .github/workflows/build-apk.yml'),
         # RELEASE_NOTES_v1.0.2：今日（2026-11-24）
         # RELEASE_NOTES_v1.0.3：11-25 起至最新嘅中英雙語說明
         ('RELEASE_NOTES_v1.0.3.md', 'Scope: 2026-11-25 through the latest (2026-11-27)',
