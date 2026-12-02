@@ -561,8 +561,10 @@ class DetailStopAdapter(
             v.findViewById(R.id.tripTag2),
             v.findViewById(R.id.tripTag3)
         )
-        // SECOND_STOP_PREDICTIONS：兩層「預計到站時間」
+        // SECOND_STOP_PREDICTIONS / APP1933_TRIP_ROW_SIZE：
+        // 一行「6 分鐘 11:27」，字級同 trip row 一致。
         val predictRoot: View = v.findViewById(R.id.predictContainer)
+        val predictRow: View = v.findViewById(R.id.predictRow)
         val predictMin: TextView = v.findViewById(R.id.tvPredictMin)
         val predictClock: TextView = v.findViewById(R.id.tvPredictClock)
         val predictNa: TextView = v.findViewById(R.id.tvPredictNa)
@@ -637,21 +639,27 @@ class DetailStopAdapter(
             }
         } else {
             holder.container.visibility = View.GONE
-            // SECOND_STOP_PREDICTIONS：第一層「×× 分鐘」、第二層「××:××」。
-            // 數字係官方即時 ETA；官方冇回報就如實顯示 detail_predict_na。
-            holder.predictRoot.visibility = View.VISIBLE
-            val pred = predictions[stop.stopId]
-            if (pred != null) {
-                holder.predictMin.visibility = View.VISIBLE
-                holder.predictClock.visibility = View.VISIBLE
-                holder.predictNa.visibility = View.GONE
-                holder.predictMin.text = pred.first + " " +
-                        holder.itemView.context.getString(R.string.detail_predict_unit)
-                holder.predictClock.text = pred.second
+            // NO_PREV_STOP_PREDICTION: 上車站之前嘅站（上一站／已過站）
+            // 完全唔顯示預計到站功能 —— 連「暫無預計到站」placeholder
+            // 都唔好出現。舊邏輯只擋咗 selected 本身，position <
+            // selectedPos 仍會 VISIBLE + 「—」，正正係用戶報嘅問題。
+            if (selectedPos >= 0 && position < selectedPos) {
+                holder.predictRoot.visibility = View.GONE
             } else {
-                holder.predictMin.visibility = View.GONE
-                holder.predictClock.visibility = View.GONE
-                holder.predictNa.visibility = View.VISIBLE
+                // SECOND_STOP_PREDICTIONS / APP1933_TRIP_ROW_SIZE：
+                // 一行「6 分鐘 11:27」，數字係官方即時 ETA；
+                // 官方冇回報就如實顯示 detail_predict_na。
+                holder.predictRoot.visibility = View.VISIBLE
+                val pred = predictions[stop.stopId]
+                if (pred != null) {
+                    holder.predictRow.visibility = View.VISIBLE
+                    holder.predictNa.visibility = View.GONE
+                    holder.predictMin.text = pred.first
+                    holder.predictClock.text = pred.second
+                } else {
+                    holder.predictRow.visibility = View.GONE
+                    holder.predictNa.visibility = View.VISIBLE
+                }
             }
         }
         holder.root.setOnClickListener { onClick(stop) }
