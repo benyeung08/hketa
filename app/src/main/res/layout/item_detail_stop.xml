@@ -8,11 +8,14 @@
     │       54  分鐘 16:20 預定班次
   Only the selected (上車) stop expands the three arrivals.
 
-  PREDICT_LEFT_RAIL / RESTORE_APP1933_LAYOUT: the two-layer "predicted
-  arrival" block is restored to the APP1933 reference layout: a pale
-  rounded pill in the LEFT rail (small label, big blue minute, big blue
-  clock), one pill per downstream stop, exactly where the reference shows
-  "落車 18:54" / "落車 18:56". It is NOT in the right-hand content column.
+  PREDICT_LEFT_RAIL / RESTORE_APP1933_LAYOUT / APP1933_SMALL_CHIP:
+  the reference layout is a SMALL pale rounded chip per downstream stop
+  in the LEFT rail (the "落車 18:54" position), with the big blue time
+  BELOW it and NO surrounding box. The two-layer predicted arrival is
+  restored exactly there: one small chip labelled "預計到站", then
+  "×× minutes" and "××:××" as two large blue lines with no background.
+  It is NOT a single big pill wrapping all three rows, and NOT in the
+  right-hand content column.
   EXCEPT THE ALIGHT FEATURE: the 落車 placeholders (tvAlight / tvAlightTime)
   keep their exact ids, strings and bind behaviour; they are deliberately
   NOT replaced, renamed or re-enabled, and no alighting time is invented.
@@ -69,10 +72,12 @@
                 android:textColor="@color/detail_aux_text"
                 android:textSize="10sp" />
 
-            <!-- PREDICT_LEFT_RAIL / SECOND_STOP_PREDICTIONS：
-                 第二站起嘅兩層「預計到站時間」，而家放喺**左邊時間軸欄**，
-                 用同對照截圖「落車 18:54」一樣嘅淺灰圓角藥丸
-                 （重用現有 bg_trip_chip / @color/input_bg，0 新色值／drawable）。
+            <!-- PREDICT_LEFT_RAIL / APP1933_SMALL_CHIP：
+                 對照截圖係「一粒淺灰細 chip 寫落車」＋「下面一個無框
+                 大時鐘 19:31」，唔係一個包住三行嘅大藥丸。上一輪做成
+                 大藥丸，今次拆返開：細 chip 只包「預計到站」四字，
+                 下面兩層藍色大字直接放喺左欄、無背景框。
+                 重用現有 bg_trip_chip / @color/input_bg，0 新色值／drawable。
                  第一層「×× 分鐘」、第二層「××:××」，數字係官方即時 ETA，
                  唔係推算；冇回報就顯示 detail_predict_na「—」。
                  ⚠️ 呢個區塊唔係「落車」功能：tvAlight / tvAlightTime 嘅 id、
@@ -82,27 +87,28 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:background="@drawable/bg_trip_chip"
                 android:orientation="vertical"
-                android:paddingStart="8dp"
-                android:paddingTop="6dp"
-                android:paddingEnd="8dp"
-                android:paddingBottom="6dp"
                 android:visibility="gone">
 
                 <TextView
                     android:id="@+id/tvPredictLabel"
-                    android:layout_width="match_parent"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:background="@drawable/bg_trip_chip"
+                    android:paddingStart="10dp"
+                    android:paddingTop="4dp"
+                    android:paddingEnd="10dp"
+                    android:paddingBottom="4dp"
                     android:text="@string/detail_predict_label"
                     android:textColor="@color/detail_aux_text"
-                    android:textSize="11sp" />
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tvPredictMin"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="4dp"
                     android:textColor="@color/detail_minutes"
                     android:textSize="20sp"
                     android:textStyle="bold" />
