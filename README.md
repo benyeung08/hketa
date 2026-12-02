@@ -17,7 +17,7 @@
 
 介面由 `v1.0.0` 起採用 **APP1933 風格**：九巴紅色標頭、主頁附近路線卡片、底部三分頁、每條路線顯示未來三班次。**資料層完全冇改**——八種營運商、線路資料更新、App 內更新同簽名一致性全部保留。
 
-目前版本 **`v1.0.4`**（`versionCode = 5`）｜**版本已 bump（Version bump complete）**｜**Android 7.0–17（minSdk 24 → targetSdk 37）**｜**compile / target SDK 37（API 37）／AGP 9.6.0**。
+目前版本 **`v1.0.4`**（`versionCode = 5`）｜**版本已 bump（Version bump complete）**｜**Android 7.0–17（minSdk 24 → targetSdk 37）**｜**compile / target SDK 37（API 37）／AGP 9.5.3**。（9.6.0 仍係 preview alpha，唔係已發佈穩定版。）
 中英雙語 Release 說明：[RELEASE_NOTES_v1.0.4.md](RELEASE_NOTES_v1.0.4.md)（現行，2026-11-27 之後至 12-02）、[RELEASE_NOTES_v1.0.3.md](RELEASE_NOTES_v1.0.3.md)（歷史 `1.0.3`／`4`）、[RELEASE_NOTES_v1.0.2.md](RELEASE_NOTES_v1.0.2.md)（歷史）、[RELEASE_NOTES_v1.0.1.md](RELEASE_NOTES_v1.0.1.md)（歷史）、[RELEASE_NOTES_v1.0.0.md](RELEASE_NOTES_v1.0.0.md)（首版）。
 
 ### ✨ 功能
@@ -88,7 +88,7 @@ FE:7B:35:E1:9D:90:F5:88:09:1B:08:1B:05:28:40:12:71:56:52:24:13:2D:9A:EB:1C:C0:53
 
 ### 🛠 由原始碼建置
 
-需要 **JDK 17**、**Android SDK 37（compileSdk，AGP 9.6.0 原生認）/ Build Tools 37.0.0**、**Gradle 9.8.2**、**KGP 2.4.20**；CI 明確 `--sdk_root` 將 runner 實裝嘅 **`platforms;android-37.2`**（或任何穩定 `37.x`，跳過 beta）對應成 `android-37/`，並喺 Gradle 前硬性驗證 `android.jar` ＋ `ApiLevel=37` ＋ Build Tools 37.0.0。`minSdk 24` 由 app 自己 declare，AGP 9.x 冇下限高過 21。
+需要 **JDK 17**、**Android SDK 37（compileSdk，AGP 9.5.3 原生認）/ Build Tools 36.0.0**、**Gradle 9.8.2**、**KGP 2.4.20**；CI 明確 `--sdk_root` 將 runner 實裝嘅 **`platforms;android-37.2`**（或任何穩定 `37.x`，跳過 beta）對應成 `android-37/`，並喺 Gradle 前硬性驗證 `android.jar` ＋ `ApiLevel=37` ＋ Build Tools 36.0.0。`minSdk 24` 由 app 自己 declare，AGP 9.x 冇下限高過 21。⚠️ **9.6.0 只喺 agp-preview 頁出過 alpha，Google Maven 冇 `com.android.application.gradle.plugin:9.6.0`**，直接寫 9.6.0 會出 `Plugin ... was not found`；穩定線係 9.5.x（最新 patch 9.5.3）。
 
 ```bash
 gradle assembleRelease --no-daemon
@@ -264,7 +264,7 @@ git tag v1.0.4 && git push origin v1.0.4
 hketa/
 ├── .github/workflows/build-apk.yml   # CI：預檢、打包、簽章驗證、版本對應、Release
 ├── app/
-│   ├── build.gradle.kts              # AGP 9.6.0 / Kotlin 2.4.20 / signingConfigs
+│   ├── build.gradle.kts              # AGP 9.5.3 / Kotlin 2.4.20 / signingConfigs
 │   ├── hketa-debug.keystore          # 固定開發金鑰（公開、僅供 sideload）
 │   ├── icon-source.png               # 圖示原始圖
 │   └── src/main/
@@ -355,7 +355,7 @@ CI 第一步係**自包含預檢**（唔依賴 repo 入面任何 `.py`），會�
 
 Since `v1.0.0` the shell follows the **APP1933** layout: KMB-red header, nearby-route cards, four bottom tabs, and the next three arrivals per route. **The data layer is untouched** — all eight operators, the catalogue updater, the in-app updater and signature consistency remain.
 
-Current version **`v1.0.4`** (`versionCode = 5`) | **Version bump complete** | **Android 7.0–17 (minSdk 24 → targetSdk 37)** | **compile / target SDK 37 (API 37) / AGP 9.6.0**.
+Current version **`v1.0.4`** (`versionCode = 5`) | **Version bump complete** | **Android 7.0–17 (minSdk 24 → targetSdk 37)** | **compile / target SDK 37 (API 37) / AGP 9.5.3**. (9.6.0 is preview-only alpha, not a published stable release.)
 Bilingual release notes: [RELEASE_NOTES_v1.0.4.md](RELEASE_NOTES_v1.0.4.md) (current, after 2026-11-27 through 12-02), [RELEASE_NOTES_v1.0.3.md](RELEASE_NOTES_v1.0.3.md) (history `1.0.3` / `4`), [RELEASE_NOTES_v1.0.2.md](RELEASE_NOTES_v1.0.2.md) (history), [RELEASE_NOTES_v1.0.1.md](RELEASE_NOTES_v1.0.1.md) (history), [RELEASE_NOTES_v1.0.0.md](RELEASE_NOTES_v1.0.0.md) (first release).
 
 ### ✨ Features
@@ -426,7 +426,7 @@ FE:7B:35:E1:9D:90:F5:88:09:1B:08:1B:05:28:40:12:71:56:52:24:13:2D:9A:EB:1C:C0:53
 
 ### 🛠 Build from source
 
-Requires **JDK 17**, **Android SDK 37 (compileSdk, natively known to AGP 9.6.0) / Build Tools 37.0.0**, **Gradle 9.8.2**, **KGP 2.4.20**; CI maps the runner's real **`platforms;android-37.2`** (or any stable `37.x`, skipping betas) into `android-37/` with an explicit `--sdk_root`, then hard-verifies `android.jar` + `ApiLevel=37` + Build Tools 37.0.0 before Gradle. `minSdk 24` is declared by the app itself; AGP 9.x imposes no floor above 21.
+Requires **JDK 17**, **Android SDK 37 (compileSdk, natively known to AGP 9.5.3) / Build Tools 36.0.0**, **Gradle 9.8.2**, **KGP 2.4.20**; CI maps the runner's real **`platforms;android-37.2`** (or any stable `37.x`, skipping betas) into `android-37/` with an explicit `--sdk_root`, then hard-verifies `android.jar` + `ApiLevel=37` + Build Tools 36.0.0 before Gradle. `minSdk 24` is declared by the app itself; AGP 9.x imposes no floor above 21. ⚠️ **9.6.0 only exists as alphas on the agp-preview page; Google Maven has no `com.android.application.gradle.plugin:9.6.0`**, so declaring 9.6.0 yields `Plugin ... was not found`. The stable line is 9.5.x (latest patch 9.5.3).
 
 ```bash
 gradle assembleRelease --no-daemon
@@ -602,7 +602,7 @@ For production, inject `app/hketa-release.keystore` via Secrets. Rotating the ke
 hketa/
 ├── .github/workflows/build-apk.yml   # CI: preflight, build, signing verify, version gate, Release
 ├── app/
-│   ├── build.gradle.kts              # AGP 9.6.0 / Kotlin 2.4.20 / signingConfigs
+│   ├── build.gradle.kts              # AGP 9.5.3 / Kotlin 2.4.20 / signingConfigs
 │   ├── hketa-debug.keystore          # fixed dev key (public, sideload only)
 │   ├── icon-source.png               # launcher artwork source
 │   └── src/main/
