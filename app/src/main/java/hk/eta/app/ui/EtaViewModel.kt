@@ -368,16 +368,21 @@ class EtaViewModel(app: Application) : AndroidViewModel(app) {
      * granted. Without consent we show a waiting state and make NO API call.
      */
     /**
-     * 初次載入／改半徑：背景自行拎一次 fix，之後同 [loadNearbyRoutesFromFix]
-     * 共用同一條背景鏈。簽名保持不變，權限閘、loading 狀態、自動 ETA 刷新不變。
+     * AUTO_LOCATE_INITIAL_BACKGROUND 嘅**極端後備**：Tracker 一個可用
+     * provider 都冇時，由 [LocationTracker.onBackground] 喺背景线程呼叫，
+     * 背景自行拎一次 fix。正常開 App／授權／改半徑已統一由 Tracker 嘅
+     * 背景初次 fix → [loadNearbyRoutesFromFix] 驅動，唔再行呢條入口。
+     * 簽名保持不變，權限閘、loading 狀態、自動 ETA 刷新不變。
      */
     fun loadNearbyRoutes(radiusMeters: Int) = loadNearby(radiusMeters, null)
 
     /**
-     * BACKGROUND_AUTO_LOCATE: LocationTracker 已經喺背景 HandlerThread 拎到
-     * 新 fix，直接用，唔再重定位。查站、查車站所有路線 ETA、併卡、排序全部
-     * 喺 viewModelScope(IO) 行；前台只經 LiveData 收到「新定位位置的車站與
-     * 車站所有路線」並 render，唔再做任何定位／網絡／排序工作。
+     * BACKGROUND_AUTO_LOCATE / AUTO_LOCATE_INITIAL_BACKGROUND:
+     * LocationTracker 已經喺**同一條背景 HandlerThread** 拎到 fix（開 App
+     * 初次、之後位置更新、逾時 fallback 都係），直接用，唔再重定位。
+     * 查站、查車站所有路線 ETA、併卡、排序全部喺 viewModelScope(IO) 行；
+     * 前台只經 LiveData 收到「新定位位置的車站」並 render，
+     * 唔再做任何定位／網絡／排序工作。
      */
     fun loadNearbyRoutesFromFix(fix: LocationHelper.Fix, radiusMeters: Int) =
         loadNearby(radiusMeters, fix)

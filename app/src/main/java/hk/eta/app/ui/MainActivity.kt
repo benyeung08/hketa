@@ -112,7 +112,8 @@ class MainActivity : AppCompatActivity() {
             permissionHint.visibility = View.GONE
             statusText.text = getString(R.string.location_auto)
             nearbyLoaded = true
-            vm.loadNearbyRoutes(selectedRadius())
+            // AUTO_LOCATE_INITIAL_BACKGROUND: 唔再喺 main 直接開第二條定位鏈；
+            // startLocationUpdates() 會由 Tracker 背景線程補第一個 fix。
             startLocationUpdates()
         } else {
             // 拒絕：唔打 API、唔 fallback 中環，只顯示可點嘅授權提示
@@ -346,7 +347,9 @@ class MainActivity : AppCompatActivity() {
         if (LocationHelper.hasPermission(this) && (!nearbyLoaded || radiusChanged)) {
             permissionHint.visibility = View.GONE
             nearbyLoaded = true
-            vm.loadNearbyRoutes(radius)
+            // AUTO_LOCATE_INITIAL_BACKGROUND: 改半徑／啱啱授權返嚟都係由
+            // 下面 startLocationUpdates() → Tracker.reset() + 背景初次 fix
+            // 重新載入，前台只留上面兩個顯示旗標。
         }
         // LOCATION_AUTO_UPDATE：返前景（包括由系統設定開啟權限／改半徑）重新
         // 註冊位置更新；未授權就確保冇任何 listener 留低。
@@ -701,7 +704,8 @@ class MainActivity : AppCompatActivity() {
         if (LocationHelper.hasPermission(this)) {
             permissionHint.visibility = View.GONE
             nearbyLoaded = true
-            vm.loadNearbyRoutes(selectedRadius())
+            // AUTO_LOCATE_INITIAL_BACKGROUND: 開 App 嘅初次自動定位亦落
+            // 背景 Tracker；前台只顯示新定位位置嘅車站。
             startLocationUpdates()
             return
         }
@@ -720,9 +724,12 @@ class MainActivity : AppCompatActivity() {
      * LOCATION_AUTO_UPDATE — 授權後註冊位置更新。
      * 系統 LocationManager 回報新位置、且移動距離同時間都過咗閾值，
      * 先至重整附近路線；未授權／熄晒定位服務就直接收工。
-     * BACKGROUND_AUTO_LOCATE: callback 行喺背景 HandlerThread；只有
+     * BACKGROUND_AUTO_LOCATE / AUTO_LOCATE_INITIAL_BACKGROUND: 開 App、
+     * 啱啱授權、改半徑嘅**初次自動定位**同之後嘅位置更新，全部由
+     * LocationTracker 嘅單一背景 HandlerThread 發出 fix；只有
      * `onForeground` 入面嗰兩個顯示旗標落返 main，其餘（fix → 查站 →
-     * 查車站所有路線 → 組卡）全部交 ViewModel 喺背景做。
+     * 查車站所有路線 → 組卡 → 排序）全部交 ViewModel(IO) 喺背景做，
+     * 前台只經 LiveData 顯示「新定位位置的車站」。
      */
     private fun startLocationUpdates() {
         if (!LocationHelper.hasPermission(this)) {
@@ -743,6 +750,14 @@ class MainActivity : AppCompatActivity() {
             )
         }
         locationUpdatesRunning = LocationTracker.isRunning()
+        if (!locationUpdatesRunning) {
+            // 極端情況：一個可用 provider 都冇（例如熄咗定位服務）。
+            // 如實沿用原本一次性定位後備，但連入口都保持喺背景線程，
+            // 唔還原 main 嘅 vm.loadNearbyRoutes() 直接呼叫。
+            LocationTracker.onBackground {
+                vm.loadNearbyRoutes(selectedRadius())
+            }
+        }
         renderAutoRefreshStatus()
     }
 
