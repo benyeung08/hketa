@@ -1670,7 +1670,7 @@ check("CI builds a SIGNED RELEASE (production) APK, not just debug",
 check("RELEASE_VERSION_GATE: tag == gradle version == actual APK badging",
       all(s in workflow for s in (
           "RELEASE_VERSION_GATE", "scripts/verify_release_version.py",
-          "dump badging", "build-tools/34.0.0/aapt", "apk-badging.txt",
+          "dump badging", "build-tools/37.0.0/aapt", "apk-badging.txt",
           "Verify release version matches tag", "VERSION_INFO.txt"))
       and all(s in release_script for s in (
           "RELEASE_VERSION_GATE", "def normalize_tag", "def parse_gradle",
@@ -2321,20 +2321,25 @@ check("uses runner-preinstalled Android SDK", all(
                               "ANDROID_SDK_ROOT", "cmdline-tools/latest/bin/sdkmanager",
                               "SDKMANAGER=", '"$SDKMANAGER" --sdk_root="$SDK" --licenses',
                               "::error::搵唔到")))
-check("ANDROID_17_SDK: CI maps ANY stable android-37.x tree (incl. real 37.2) to AGP android-37",
-      '"platforms;android-37"' in workflow
+check("AGP_9_6_API_37: CI hard-installs compileSdk 37 platform + Build Tools 37.0.0",
+      "AGP_9_6_API_37" in workflow
+      and "build-tools;37.0.0" in workflow
+      and "build-tools/37.0.0/apksigner" in workflow
+      and "build-tools/37.0.0/aapt" in workflow
+      and '"platforms;android-37"' in workflow
       and '"platforms;android-37.2"' in workflow
+      and '"platforms;android-34"' not in workflow
+      and "AGP_8_5_2_MAX_API_34" not in workflow
+      and "compile 34 required" not in workflow
       and '--sdk_root="$SDK"' in workflow
       and "find37()" in workflow
       and "materialise()" in workflow
       and "case \"$c\" in *beta*) continue ;; esac" in workflow
       and "Runner 已預裝" in workflow
       and "AndroidVersion.ApiLevel=37" in workflow
-      and "Verify Android 37 platform is usable by AGP" in workflow
-      and "build-tools/34.0.0/apksigner" in workflow
-      and "build-tools/34.0.0/aapt" in workflow
+      and "Verify Android 37 platform is usable by AGP (compileSdk 37)" in workflow
       and "ln -s android-37.0" not in workflow,
-      "CI 未對應實測嘅 android-37.2／缺 --sdk_root／缺 fail-fast 驗證 → 由完整包覆蓋 build-apk.yml")
+      "CI 仍係 AGP 8.5.2／compileSdk 34 權宜版 → 由完整包覆蓋 build-apk.yml")
 check("static check runs before toolchain setup",
       workflow.index("Check API field names against official samples")
       < workflow.index("JDK 17"))
@@ -2391,20 +2396,24 @@ root_gradle = read(ROOT / "build.gradle.kts")
 app_gradle = read(ROOT / "app/build.gradle.kts")
 wrapper = read(ROOT / "gradle/wrapper/gradle-wrapper.properties")
 workflow = read(ROOT / ".github/workflows/build-apk.yml")
-check("AGP 8.5.2", 'version "8.5.2"' in root_gradle)
-check("Kotlin 1.9.24", 'version "1.9.24"' in root_gradle)
-check("Gradle 8.7 wrapper", "gradle-8.7-bin.zip" in wrapper)
-check("Gradle 8.7 in CI", "gradle-8.7-bin.zip" in workflow)
-check("ANDROID_17_SDK: app targets API 37 while toolchain stays pinned",
+check("AGP 9.6.0 (official max API 37)", 'version "9.6.0"' in root_gradle)
+check("KGP 2.4.20 (AGP 9.6 default)", 'version "2.4.20"' in root_gradle)
+check("Gradle 9.8.2 wrapper + pinned SHA-256", "gradle-9.8.2-bin.zip" in wrapper
+      and "21bd5da2de49b642904077f38c0efdc7778e92b3ed0889392dca61b97e389607" in wrapper)
+check("Gradle 9.8.2 in CI", "gradle-9.8.2-bin.zip" in workflow
+      and "gradle-8.7" not in workflow)
+check("ANDROID_7_TO_17: minSdk 24 .. compileSdk/targetSdk 37 on AGP 9.6.0",
       "compileSdk = 37" in app_gradle
       and "targetSdk = 37" in app_gradle
       and "minSdk = 24" in app_gradle
+      and "minSdk = 26" not in app_gradle
+      and "AGP_9_6_API_37" in app_gradle
+      and "ANDROID_7_TO_17" in app_gradle
       and 'versionName = "1.0.4"' in app_gradle
       and "versionCode = 5" in app_gradle
-      and "android.suppressUnsupportedCompileSdk=37" in read(ROOT / "gradle.properties")
-      and "Accept licenses and install SDK 37 (AGP platforms;android-37)" in workflow
-      and '"platforms;android-34"' not in workflow,
-      "app/build.gradle.kts 或 gradle.properties 仍係 SDK 34 → 由完整包覆蓋兩檔")
+      and "android.suppressUnsupportedCompileSdk" not in read(ROOT / "gradle.properties")
+      and "Accept licenses and install SDK 37 (AGP 9.6 compileSdk 37)" in workflow,
+      "支援範圍唔係 Android 7.0(24)→17(37)／仍係 AGP 8.5.2 或 minSdk 26 → 由完整包覆蓋 gradle + workflow")
 # RELEASE_ONLY_ARTIFACT — 2026-11-24: Actions「Artifacts」區只准出正式版 APK。
 # main push 都要出（唔再係「打 tag 先有」），debug APK 連組裝都唔做。
 check("CI assembles ONLY the signed production APK",
@@ -2986,8 +2995,8 @@ check("API_AUDIT_B/C: dest cache, 8KB error cap, APK + pinned Gradle sha256",
       and 'downloadVerified(' in _au
       and 'AppUpdate.downloadVerified(' in _sa
       and 'sha256Hex(f)' in _au
-      and '544c35d6bd849ae8a5ed0bcea39ba677dc40f49df7d1835561582da2009b961d' in workflow
-      and workflow.count('sha256sum "$RUNNER_TEMP/gradle-8.7-bin.zip"') >= 2)
+      and '21bd5da2de49b642904077f38c0efdc7778e92b3ed0889392dca61b97e389607' in workflow
+      and workflow.count('sha256sum "$RUNNER_TEMP/gradle-9.8.2-bin.zip"') >= 2)
 
 # --- DIRECTION_TITLE_SYNC: 撳 ⇅ 之後紅頂標題要跟住方向轉 --------------------
 check("DIRECTION_TITLE_SYNC: ⇅ switches the red header destination too",
