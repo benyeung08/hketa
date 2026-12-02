@@ -88,7 +88,7 @@ FE:7B:35:E1:9D:90:F5:88:09:1B:08:1B:05:28:40:12:71:56:52:24:13:2D:9A:EB:1C:C0:53
 
 ### 🛠 由原始碼建置
 
-需要 **JDK 17**、**Android SDK 37（API 37）/ Build Tools 34.0.0**、**Gradle 8.7**；CI 明確 `--sdk_root` 裝 `platforms;android-37`（`android-37.0` fallback 會複製成可用目錄），並喺 Gradle 前 fail-fast 驗證 `android-37/android.jar`。
+需要 **JDK 17**、**Android SDK 37（API 37）/ Build Tools 34.0.0**、**Gradle 8.7**；CI 明確 `--sdk_root`，並會將 runner 實測預裝嘅 **`platforms;android-37.2`**（或任何穩定 `37.x`，跳過 beta）對應成 AGP 要嘅 `android-37/`，再喺 Gradle 前 fail-fast 驗證 `android.jar` ＋ `ApiLevel=37`。
 
 ```bash
 gradle assembleRelease --no-daemon
@@ -426,7 +426,7 @@ FE:7B:35:E1:9D:90:F5:88:09:1B:08:1B:05:28:40:12:71:56:52:24:13:2D:9A:EB:1C:C0:53
 
 ### 🛠 Build from source
 
-Requires **JDK 17**, **Android SDK 37 (API 37) / Build Tools 34.0.0**, **Gradle 8.7**; CI installs `platforms;android-37` with an explicit `--sdk_root` (the `android-37.0` fallback is copied into a usable tree) and fails fast if `android-37/android.jar` is missing.
+Requires **JDK 17**, **Android SDK 37 (API 37) / Build Tools 34.0.0**, **Gradle 8.7**; CI pins `--sdk_root` and maps the runner's real **`platforms;android-37.2`** (or any stable `37.x`, skipping betas) into the `android-37/` tree AGP needs, then fails fast before Gradle on `android.jar` + `ApiLevel=37`.
 
 ```bash
 gradle assembleRelease --no-daemon

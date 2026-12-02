@@ -98,7 +98,7 @@
 
 - **🧰 Toolchain 保持**：AGP 8.5.2／Gradle 8.7／Kotlin 1.9.24／JDK 17 一個都冇郁；`gradle.properties` 加 `android.suppressUnsupportedCompileSdk=37`（對 37 係 warning 唔係 error）。
 
-- **🤖 CI platform 修正（真 CI log）**：AGP 8.5.2 實報 `Failed to find Platform SDK with path: platforms;android-37`（`lintVitalReportRelease`）；改為明確 `--sdk_root` 優先裝 `platforms;android-37`，repo 只有 `android-37.0` 時先 fallback 並複製成**真正可用**嘅 `android-37/`（唔再靠條件式 symlink），再加 Gradle 前 fail-fast 驗證 `android.jar` ＋ `ApiLevel=37`。
+- **🤖 CI platform 修正（兩次真 CI 實測）**：先報 `Failed to find Platform SDK with path: platforms;android-37`（`lintVitalReportRelease`）；加 fail-fast 後 step 1 秒擋低並印出真相 —— runner 預裝嘅係 **`platforms;android-37.2`**（另有 `37.2-beta1/2/3`），根本冇 `android-37`／`android-37.0`。最終改為動態探測**任何穩定 `android-37.x`**（優先已預裝、跳過 beta），`cp -a` 成真正 `android-37/` 並正規化 `package.xml` path ＋ `ApiLevel=37`，全部 `--sdk_root`，Gradle 前雙重 fail-fast。
 
 - **📐 行為變更如實**：targetSdk 37 起 sw≥600dp 忽略方向／可調整尺寸限制、部分 `CONFIG_*` 唔再重建 Activity；平板／折疊機排版未實機驗證，v1.0.0／1／2 說明仍保留當時 SDK 34 歷史數字。
 
@@ -208,7 +208,7 @@
 
 - **⚠️ 版本欄位已 bump，但 APK 未組裝**：gradle 現為 `1.0.4`／`5`，可以直接打 `v1.0.4` tag；但呢邊冇編譯工具，Release 入面嘅 APK 要由 CI 重新組裝並通過 `RELEASE_VERSION_GATE`，唔會用舊 `1.0.3`／`4` 嘅 APK 冒充新版本。
 - **呢邊冇真機／編譯工具**：冇 `kotlinc`／Android SDK／Gradle／repo 權限；Kotlin 只做靜態符號同括號對照，Java 有 ECJ 實編譯，**未真跑 `compileReleaseKotlin`、未實機撳過附近卡、冇交付 APK、冇代為 push**。
-- **本機全綠唔等同 CI 成功**：真 CI log 報過 `Failed to find Platform SDK with path: platforms;android-37`（Gradle 8.7、`lintVitalReportRelease`、1m1s）—— 根因係 CI 只裝 `platforms;android-37.0`、冇 `--sdk_root`、條件式 symlink 冇落地；本輪已改為優先裝 `platforms;android-37` ＋ Gradle 前 fail-fast 驗證。`#1008`（`65369b3`、11-17、17s）係舊 run、要 Sign in 先睇到 logs；三條 annotation（Node 20／setup-java v4／ubuntu-latest）全部係 warning，唔係失敗原因。
+- **本機全綠唔等同 CI 成功**：真 CI 先後報過 `Failed to find Platform SDK with path: platforms;android-37`（Gradle 8.7、`lintVitalReportRelease`、1m1s）同 `Verify Android 37 platform is usable by AGP` 1s `exit code 1`（`--list_installed` 顯示 `android-37.2`／`37.2-beta1~3`）—— 根因係 SDK repo 用 `37.x` minor 包名，CI 卻硬試 `android-37`／`android-37.0`；本輪已改為動態對應任何穩定 `37.x`。`#1008`（`65369b3`、11-17、17s）係舊 run、要 Sign in 先睇到 logs；三條 annotation（Node 20／setup-java v4／ubuntu-latest）全部係 warning，唔係失敗原因。
 - **政府班次資料係 GTFS、唔係即時**：每兩星期更新、唔反映臨時改道；即時到站仍由官方 ETA 提供，兩者來源清楚分開。
 - **「未開出／未到站班次」係狀態標籤**：唔係新 ETA 數字；官方冇回報就如實留空，唔捏造。
 - **附近卡揀相反方向係按圖一→圖二嘅例子**：單方向／循環線只有一列就用該列；目錄未載入就如實降級，唔捏造第二方向。
@@ -302,7 +302,7 @@
 
 - **🧰 Toolchain unchanged**: AGP 8.5.2 / Gradle 8.7 / Kotlin 1.9.24 / JDK 17 are untouched; `gradle.properties` adds `android.suppressUnsupportedCompileSdk=37` (a warning, not an error, for 37).
 
-- **🤖 CI platform fixed (real CI log)**: AGP 8.5.2 actually reported `Failed to find Platform SDK with path: platforms;android-37` (`lintVitalReportRelease`); both steps now pin `--sdk_root` and install `platforms;android-37` first, fall back to `android-37.0` only when needed (copying it into a **real usable** `android-37/` tree instead of a conditional symlink), then fail fast before Gradle on `android.jar` + `ApiLevel=37`.
+- **🤖 CI platform fixed (two real CI runs)**: first `Failed to find Platform SDK with path: platforms;android-37` (`lintVitalReportRelease`); after adding fail-fast the step exited in 1s and printed the truth — the runner actually ships **`platforms;android-37.2`** (plus `37.2-beta1/2/3`) and has no `android-37` / `android-37.0` at all. Both steps now detect **any stable `android-37.x`** (prefer preinstalled, skip betas), `cp -a` it into a real `android-37/` tree, normalise the `package.xml` path + `ApiLevel=37`, pin `--sdk_root` throughout, and fail fast twice before Gradle.
 
 - **📐 Behaviour changes stated honestly**: from targetSdk 37, sw≥600dp ignores orientation / resizability restrictions and some `CONFIG_*` no longer recreate the Activity; tablet / foldable layout is not device-verified, and the v1.0.0 / 1 / 2 notes keep their historical SDK 34 numbers.
 
@@ -412,7 +412,7 @@
 
 - **⚠️ Version fields bumped, APK not yet assembled**: gradle is `1.0.4` / `5`, so `v1.0.4` can be tagged directly; but with no build tools here the Release APK must be rebuilt by CI and pass `RELEASE_VERSION_GATE` — no old `1.0.3` / `4` APK is passed off as the new version.
 - **No device / compiler here**: no `kotlinc`, Android SDK, Gradle or repo access; Kotlin is checked statically (symbols + brackets) while Java is really compiled by ECJ — **`compileReleaseKotlin` was not run, the nearby card was not tapped on a device, no APK was delivered, nothing was pushed**.
-- **Local green ≠ CI green**: a real CI log reported `Failed to find Platform SDK with path: platforms;android-37` (Gradle 8.7, `lintVitalReportRelease`, 1m1s) — the CI only installed `platforms;android-37.0` without `--sdk_root` and its conditional symlink never landed; this round installs `platforms;android-37` first and fails fast before Gradle. `#1008` (`65369b3`, 11-17, 17s) is an old run whose logs need Sign in; all three annotations (Node 20 / setup-java v4 / ubuntu-latest) are warnings, not failure causes.
+- **Local green ≠ CI green**: real CI reported `Failed to find Platform SDK with path: platforms;android-37` (Gradle 8.7, `lintVitalReportRelease`, 1m1s), then `Verify Android 37 platform is usable by AGP` exited 1 in 1s with `--list_installed` showing `android-37.2` / `37.2-beta1~3` — the SDK repo uses `37.x` minor package IDs while CI hard-tried `android-37` / `android-37.0`; this round maps any stable `37.x` instead. `#1008` (`65369b3`, 11-17, 17s) is an old run whose logs need Sign in; all three annotations (Node 20 / setup-java v4 / ubuntu-latest) are warnings, not failure causes.
 - **Government headway data is GTFS, not live**: updated fortnightly and blind to temporary diversions; live arrivals still come from official ETA, with the two sources clearly separated.
 - **"Not yet departed / not yet arrived" are status labels**: not new ETA numbers; an unanswered stop stays honestly blank, nothing is invented.
 - **Opposite-direction picking follows the image 1 → image 2 example**: single-direction / circular lines use their one row, and a missing catalogue degrades honestly without inventing a second direction.
