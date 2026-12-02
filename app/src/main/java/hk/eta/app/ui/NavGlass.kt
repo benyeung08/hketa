@@ -317,7 +317,12 @@ object NavGlass {
         reduced: Boolean,
         scale: Float,
         crossWindow: Boolean,
-        probe: NavGlassMaterial.MaterialProbe
+        // CN_ADVANCED_MATERIAL_SCOPE: MaterialProbe 係 **NavGlassCompat** 嘅
+        // nested data class（NavGlassCompat.kt:39 object 入面嘅 :235），
+        // 唔係 NavGlassMaterial（同一檔案 :329 另一個 object）嘅成員。
+        // 上一輪 P0 精確簽名去重寫錯 owner → 真 kotlinc 報 6 個
+        // Unresolved reference（MaterialProbe + 5 個 probe.* field）。
+        probe: NavGlassCompat.MaterialProbe
     ): String = listOf(
         cfg.smallestScreenWidthDp.toString(), cfg.orientation.toString(),
         cfg.uiMode.toString(), dm.widthPixels.toString(),
