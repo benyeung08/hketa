@@ -746,7 +746,17 @@ check("ViewModel polls EVERY visible ETA surface, interval read from prefs",
       and "delay(30_000L)" not in eta_vm_kt
       and "state.selection != null -> refresh()" in eta_vm_kt
       and "state.cards.isNotEmpty() && state.stops.isNotEmpty()" in eta_vm_kt
-      and "else -> return" in eta_vm_kt)
+      and "else -> return" in eta_vm_kt
+      # PERF_ETA_REFRESH_SERIAL: 一條 ETA 更新鏈，唔准 30s tick 疊
+      # 上一輪幾百個官方請求；取消要 propagate 唔好 patch「失敗」。
+      and "PERF_ETA_REFRESH_SERIAL" in eta_vm_kt
+      and "etaRefreshJob" in eta_vm_kt
+      and "launchEtaRefresh" in eta_vm_kt
+      and "running.isActive" in eta_vm_kt
+      and "if (e is kotlinx.coroutines.CancellationException) throw e" in eta_vm_kt
+      # PERF_DEDUPE_STOPS: 同 (company, stopId) 只查一次，保留原 rank。
+      and "PERF_DEDUPE_STOPS" in eta_vm_kt
+      and ".distinctBy { it.value.company" in eta_vm_kt)
 check("nearby auto-refresh reuses CACHED stops, never re-locates",
       "fetchCards(stops)" in eta_vm_kt
       and "refreshNearbyCards(state.stops)" in eta_vm_kt
@@ -2293,6 +2303,13 @@ check("SECOND_STOP_PREDICTIONS: two-layer ViewModel / adapter wiring, no invente
       and "predictKey" in _pred_act
       and "submit(visible, selectedId, trips, state.stopPredictions," in _pred_act
       and "circular, selectedPos" in _pred_act
+      # PERF_PREDICT_PAYLOAD / PERF_RENDER_MEMO
+      and "PERF_PREDICT_PAYLOAD" in _pred_act
+      and "PAYLOAD_PREDICTION" in _pred_act
+      and "bindPrediction(holder, position, stop)" in _pred_act
+      and "predicted.hashCode()" not in _pred_act.split("val structuralToken",1)[1].split("DiffDispatch.submit",1)[0]
+      and "PERF_RENDER_MEMO" in _pred_act
+      and "tripsCacheKey" in _pred_act
       and "detail_predict_na" in _pred_str
       and "detail_footer_honest" in _pred_str)
 check("SECOND_STOP_PREDICTIONS: v1.0.3 notes document group ⑬ in BOTH languages",
@@ -2312,7 +2329,8 @@ _fix_act = read(UI / "RouteDetailActivity.kt")
 check("AUDIT_FIX: pure-Java decision layer + offline harness exist",
       "public final class AuditFixes" in _fix_java
       and "MTR_BUS_TTL_MS = 10_000L" in _fix_java
-      and "CTB_FAST_TIMEOUT_MS = 8_000" in _fix_java
+      and "CTB_FAST_TIMEOUT_MS = 18_000" in _fix_java
+      and "PERF_CTB_COLD_START" in _fix_java
       and "MAX_GTFS_ATTEMPTS = 2" in _fix_java
       and "SelectedIndex" in _fix_java and "MtrBusCache" in _fix_java
       and "PartnerLookup" in _fix_java and "GtfsDownload" in _fix_java
