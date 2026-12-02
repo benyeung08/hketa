@@ -13,7 +13,7 @@
 
 ### 簡介
 
-**HK ETA** 用 **Java 17**（HTTPS／JSON／CSV 解析、時間換算）加 **Kotlin 2.4.20**（介面、協程並行、自動輪詢）寫成，直接串運輸署、各巴士營運商同港鐵嘅公開實時到站 API，**唔需要申請 API key**，亦**唔依賴 Google Play Services**。
+**HK ETA** 用 **Java 17**（HTTPS／JSON／CSV 解析、時間換算）加 **Kotlin 2.2.10（AGP 9.5.3 內置）**（介面、協程並行、自動輪詢）寫成，直接串運輸署、各巴士營運商同港鐵嘅公開實時到站 API，**唔需要申請 API key**，亦**唔依賴 Google Play Services**。
 
 介面由 `v1.0.0` 起採用 **APP1933 風格**：九巴紅色標頭、主頁附近路線卡片、底部三分頁、每條路線顯示未來三班次。**資料層完全冇改**——八種營運商、線路資料更新、App 內更新同簽名一致性全部保留。
 
@@ -88,7 +88,7 @@ FE:7B:35:E1:9D:90:F5:88:09:1B:08:1B:05:28:40:12:71:56:52:24:13:2D:9A:EB:1C:C0:53
 
 ### 🛠 由原始碼建置
 
-需要 **JDK 17**、**Android SDK 37（compileSdk，AGP 9.5.3 原生認）/ Build Tools 36.0.0**、**Gradle 9.8.2**、**KGP 2.4.20**；CI 明確 `--sdk_root` 將 runner 實裝嘅 **`platforms;android-37.2`**（或任何穩定 `37.x`，跳過 beta）對應成 `android-37/`，並喺 Gradle 前硬性驗證 `android.jar` ＋ `ApiLevel=37` ＋ Build Tools 36.0.0。`minSdk 24` 由 app 自己 declare，AGP 9.x 冇下限高過 21。⚠️ **9.6.0 只喺 agp-preview 頁出過 alpha，Google Maven 冇 `com.android.application.gradle.plugin:9.6.0`**，直接寫 9.6.0 會出 `Plugin ... was not found`；穩定線係 9.5.x（最新 patch 9.5.3）。
+需要 **JDK 17**、**Android SDK 37（compileSdk，AGP 9.5.3 原生認）/ Build Tools 36.0.0**、**Gradle 9.8.2**、**內置 Kotlin（runtime KGP 2.2.10）**；CI 明確 `--sdk_root` 將 runner 實裝嘅 **`platforms;android-37.2`**（或任何穩定 `37.x`，跳過 beta）對應成 `android-37/`，並喺 Gradle 前硬性驗證 `android.jar` ＋ `ApiLevel=37` ＋ Build Tools 36.0.0。`minSdk 24` 由 app 自己 declare，AGP 9.x 冇下限高過 21。⚠️ **AGP 9.0 起內置 Kotlin 默認啟用，`org.jetbrains.kotlin.android` plugin 必須由 root 同 app 移除**，否則 Gradle configuration 階段會報「plugin is no longer required for Kotlin support」；9.6.0 亦只係 preview alpha，唔係已發佈穩定版。
 
 ```bash
 gradle assembleRelease --no-daemon
@@ -264,7 +264,7 @@ git tag v1.0.4 && git push origin v1.0.4
 hketa/
 ├── .github/workflows/build-apk.yml   # CI：預檢、打包、簽章驗證、版本對應、Release
 ├── app/
-│   ├── build.gradle.kts              # AGP 9.5.3 / Kotlin 2.4.20 / signingConfigs
+│   ├── build.gradle.kts              # AGP 9.5.3 / built-in Kotlin / signingConfigs
 │   ├── hketa-debug.keystore          # 固定開發金鑰（公開、僅供 sideload）
 │   ├── icon-source.png               # 圖示原始圖
 │   └── src/main/
@@ -351,7 +351,7 @@ CI 第一步係**自包含預檢**（唔依賴 repo 入面任何 `.py`），會�
 
 ### Overview
 
-**HK ETA** is written in **Java 17** (HTTPS / JSON / CSV parsing, time conversion) and **Kotlin 2.4.20** (UI, coroutines, auto-refresh). It talks directly to the public real-time arrival APIs of the Transport Department, bus operators and MTR — **no API key required** and **no Google Play Services dependency**.
+**HK ETA** is written in **Java 17** (HTTPS / JSON / CSV parsing, time conversion) and **Kotlin 2.2.10 (built into AGP 9.5.3)** (UI, coroutines, auto-refresh). It talks directly to the public real-time arrival APIs of the Transport Department, bus operators and MTR — **no API key required** and **no Google Play Services dependency**.
 
 Since `v1.0.0` the shell follows the **APP1933** layout: KMB-red header, nearby-route cards, four bottom tabs, and the next three arrivals per route. **The data layer is untouched** — all eight operators, the catalogue updater, the in-app updater and signature consistency remain.
 
@@ -426,7 +426,7 @@ FE:7B:35:E1:9D:90:F5:88:09:1B:08:1B:05:28:40:12:71:56:52:24:13:2D:9A:EB:1C:C0:53
 
 ### 🛠 Build from source
 
-Requires **JDK 17**, **Android SDK 37 (compileSdk, natively known to AGP 9.5.3) / Build Tools 36.0.0**, **Gradle 9.8.2**, **KGP 2.4.20**; CI maps the runner's real **`platforms;android-37.2`** (or any stable `37.x`, skipping betas) into `android-37/` with an explicit `--sdk_root`, then hard-verifies `android.jar` + `ApiLevel=37` + Build Tools 36.0.0 before Gradle. `minSdk 24` is declared by the app itself; AGP 9.x imposes no floor above 21. ⚠️ **9.6.0 only exists as alphas on the agp-preview page; Google Maven has no `com.android.application.gradle.plugin:9.6.0`**, so declaring 9.6.0 yields `Plugin ... was not found`. The stable line is 9.5.x (latest patch 9.5.3).
+Requires **JDK 17**, **Android SDK 37 (compileSdk, natively known to AGP 9.5.3) / Build Tools 36.0.0**, **Gradle 9.8.2**, **built-in Kotlin (runtime KGP 2.2.10)**; CI maps the runner's real **`platforms;android-37.2`** (or any stable `37.x`, skipping betas) into `android-37/` with an explicit `--sdk_root`, then hard-verifies `android.jar` + `ApiLevel=37` + Build Tools 36.0.0 before Gradle. `minSdk 24` is declared by the app itself; AGP 9.x imposes no floor above 21. ⚠️ **AGP 9.0 turns on built-in Kotlin by default; the `org.jetbrains.kotlin.android` plugin must be removed from both root and app build files**, otherwise Gradle fails at configuration with "plugin is no longer required for Kotlin support". 9.6.0 is also preview-only alpha, not a published stable release.
 
 ```bash
 gradle assembleRelease --no-daemon
@@ -602,7 +602,7 @@ For production, inject `app/hketa-release.keystore` via Secrets. Rotating the ke
 hketa/
 ├── .github/workflows/build-apk.yml   # CI: preflight, build, signing verify, version gate, Release
 ├── app/
-│   ├── build.gradle.kts              # AGP 9.5.3 / Kotlin 2.4.20 / signingConfigs
+│   ├── build.gradle.kts              # AGP 9.5.3 / built-in Kotlin / signingConfigs
 │   ├── hketa-debug.keystore          # fixed dev key (public, sideload only)
 │   ├── icon-source.png               # launcher artwork source
 │   └── src/main/
