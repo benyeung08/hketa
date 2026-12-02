@@ -88,6 +88,18 @@
             android:textColor="@color/detail_aux_text"
             android:textSize="12sp" />
 
+        <!-- LOOP_TERMINI：循環線第一個站「未開出班次」／最尾一個站
+             「未到站班次」。只係狀態標籤，唔取代官方 ETA 三分鐘／時鐘。 -->
+        <TextView
+            android:id="@+id/tvStopPhase"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:textColor="@color/detail_aux_text"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
         <!-- SECOND_STOP_PREDICTIONS：第二站起嘅兩層「預計到站時間」。
              第一層「×× 分鐘」、第二層「××:××」，數字係官方即時 ETA，
              唔係推算；冇回報就顯示 detail_predict_na「—」。 -->
