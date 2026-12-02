@@ -2319,14 +2319,19 @@ check("Node 24-native action versions",
 check("uses runner-preinstalled Android SDK", all(
       s in workflow for s in ("Locate Android SDK (preinstalled on runner)",
                               "ANDROID_SDK_ROOT", "cmdline-tools/latest/bin/sdkmanager",
-                              "SDKMANAGER=", '"$SDKMANAGER" --licenses',
+                              "SDKMANAGER=", '"$SDKMANAGER" --sdk_root="$SDK" --licenses',
                               "::error::搵唔到")))
-check("ANDROID_17_SDK: CI installs API 37.0 platform + legacy AGP hash alias",
-      '"platforms;android-37.0" "build-tools;34.0.0" "platform-tools"' in workflow
-      and 'ln -s android-37.0 "$SDK/platforms/android-37"' in workflow
+check("ANDROID_17_SDK: CI installs the platforms;android-37 tree AGP needs (fail-fast verified)",
+      '"platforms;android-37"' in workflow
+      and '--sdk_root="$SDK"' in workflow
+      and "Verify Android 37 platform is usable by AGP" in workflow
+      and "AndroidVersion.ApiLevel=37" in workflow
+      and '$SDK/platforms/android-37/android.jar' in workflow
+      and "cp -a \"$SDK/platforms/android-37.0\"" in workflow
       and "build-tools/34.0.0/apksigner" in workflow
-      and "build-tools/34.0.0/aapt" in workflow,
-      "CI 仍裝緊 android-34／缺 android-37 兼容別名 → 由完整包覆蓋 build-apk.yml")
+      and "build-tools/34.0.0/aapt" in workflow
+      and "ln -s android-37.0" not in workflow,
+      "CI 仍淨係裝 android-37.0／缺 --sdk_root／缺 fail-fast platform 驗證 → 由完整包覆蓋 build-apk.yml")
 check("static check runs before toolchain setup",
       workflow.index("Check API field names against official samples")
       < workflow.index("JDK 17"))
@@ -2394,7 +2399,7 @@ check("ANDROID_17_SDK: app targets API 37 while toolchain stays pinned",
       and 'versionName = "1.0.4"' in app_gradle
       and "versionCode = 5" in app_gradle
       and "android.suppressUnsupportedCompileSdk=37" in read(ROOT / "gradle.properties")
-      and "Accept licenses and install SDK 37 (API 37.0)" in workflow
+      and "Accept licenses and install SDK 37 (AGP platforms;android-37)" in workflow
       and '"platforms;android-34"' not in workflow,
       "app/build.gradle.kts 或 gradle.properties 仍係 SDK 34 → 由完整包覆蓋兩檔")
 # RELEASE_ONLY_ARTIFACT — 2026-11-24: Actions「Artifacts」區只准出正式版 APK。

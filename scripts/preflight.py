@@ -996,6 +996,12 @@ def main() -> int:
         ('app/build.gradle.kts', 'versionName = "1.0.4"',
          'build.gradle.kts 未 bump 到 1.0.4（打 v1.0.4 tag 會被版本閘門擋低）',
          '改成 versionCode = 5 / versionName = "1.0.4" 並 push，先可打 tag'),
+        ('.github/workflows/build-apk.yml', 'Verify Android 37 platform is usable by AGP',
+         'build-apk.yml 仍係舊版（缺 Android 37 platform fail-fast 驗證）',
+         '由完整 zip 覆蓋 .github/workflows/build-apk.yml'),
+        ('.github/workflows/build-apk.yml', '--sdk_root="$SDK" "platforms;android-37"',
+         'build-apk.yml 仍係舊版（未 pin sdk_root／未裝 platforms;android-37）',
+         '由完整 zip 覆蓋 .github/workflows/build-apk.yml'),
         # RELEASE_NOTES_v1.0.2：今日（2026-11-24）
         # RELEASE_NOTES_v1.0.3：11-25 起至最新嘅中英雙語說明
         ('RELEASE_NOTES_v1.0.3.md', 'Scope: 2026-11-25 through the latest (2026-11-27)',
