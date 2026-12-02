@@ -561,8 +561,9 @@ class DetailStopAdapter(
             v.findViewById(R.id.tripTag2),
             v.findViewById(R.id.tripTag3)
         )
-        // SECOND_STOP_PREDICTIONS / APP1933_TRIP_ROW_SIZE：
-        // 一行「6 分鐘 11:27」，字級同 trip row 一致。
+        // SECOND_STOP_PREDICTIONS / APP1933_TRIP_ROW_SIZE /
+        // APP1933_STACKED_ROWS：上下兩行「6 分鐘」／「11:27」，
+        // 字級同 trip row 一致。predictRow 仍係一個 View，整組 GONE。
         val predictRoot: View = v.findViewById(R.id.predictContainer)
         val predictRow: View = v.findViewById(R.id.predictRow)
         val predictMin: TextView = v.findViewById(R.id.tvPredictMin)
@@ -646,8 +647,8 @@ class DetailStopAdapter(
             if (selectedPos >= 0 && position < selectedPos) {
                 holder.predictRoot.visibility = View.GONE
             } else {
-                // SECOND_STOP_PREDICTIONS / APP1933_TRIP_ROW_SIZE：
-                // 一行「6 分鐘 11:27」，數字係官方即時 ETA；
+                // SECOND_STOP_PREDICTIONS / APP1933_STACKED_ROWS：
+                // 上下兩行「6 分鐘」／「11:27」，數字係官方即時 ETA；
                 // 官方冇回報就如實顯示 detail_predict_na。
                 holder.predictRoot.visibility = View.VISIBLE
                 val pred = predictions[stop.stopId]
