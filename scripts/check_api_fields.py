@@ -906,8 +906,15 @@ check("geometry scales with screen width; re-applied on rotation / resume",
           "lastGlassKeys", "private fun glassKey(",
           "if (lastGlassKeys[bar] == key) return",
           "lastGlassKeys.clear()", "private val lastLayoutKeys",
-          "fun layoutKey(", "if (lastLayoutKeys[v] == key) continue"))
-      and "android." not in glass_kt.split("object NavLiquid {", 1)[1])
+          "fun layoutKey(", "if (lastLayoutKeys[v] == key) continue",
+          # CN_ADVANCED_MATERIAL_SCOPE: 真正 compile 過嘅 owner + call site
+          "probe: NavGlassCompat.MaterialProbe",
+          "NavGlassCompat.materialProbe(activity)",
+          "probe.powerSave", "probe.backdropEffect",
+          "probe.oemValue", "probe.oemKey", "probe.source"))
+      and "NavGlassMaterial.MaterialProbe" not in glass_kt
+      and "android." not in glass_kt.split("object NavLiquid {", 1)[1],
+      "CN_ADVANCED_MATERIAL_SCOPE: glassKey 參數要用 NavGlassCompat.MaterialProbe（唔係 NavGlassMaterial.MaterialProbe）")
 check("glass follows system night / high-contrast / reduced-motion settings",
       all(s in glass_kt for s in (
           "fun apply(", "fun selectTab(", "fun status(",
@@ -1041,6 +1048,14 @@ check("CN_ANDROID17_GLASS: NavGlass.apply is probe-driven and status is honest",
           "Settings.System.getString", "PowerManager", "isPowerSaveMode",
           "fun materialSourceLabel(probe: MaterialProbe): String",
           "OEM_DISABLED", "OEM_ENABLED", "POWER_SAVE", "USER_SIMPLE", "USER_FULL"))
+      # CN_ADVANCED_MATERIAL_SCOPE: MaterialProbe 必须喺 NavGlassCompat
+      # object 範圍內（:39 之後、:329 NavGlassMaterial 之前），唔係另一個 object。
+      and "data class MaterialProbe(" in compat_kt \
+          .split("object NavGlassCompat {", 1)[1] \
+          .split("object NavGlassMaterial {", 1)[0]
+      and all(s in compat_kt for s in (
+          "val powerSave: Boolean", "val backdropEffect: Boolean",
+          "val oemValue: Int", "val oemKey: String?", "val source: String"))
       and "android." not in compat_kt.split("object NavGlassMaterial {", 1)[1]
       and all(s in read(UI / "NavGlassPrefs.kt") for s in (
           "private const val KEY_MATERIAL_MODE =",
@@ -2214,6 +2229,21 @@ check("SECOND_STOP_PREDICTIONS: two-layer ViewModel / adapter wiring, no invente
       and "predictContainer" in _pred_xml
       and "tvPredictMin" in _pred_xml and "tvPredictClock" in _pred_xml
       and "tvPredictNa" in _pred_xml
+      # RESTORE_APP1933_LAYOUT: 藥丸必須喺左欄（tvAlight 之後、dot 之前），
+      # 而且「落車」功能嘅兩個 id 原封不動、adapter 仍然 GONE。
+      and "RESTORE_APP1933_LAYOUT" in _pred_xml
+      and "EXCEPT THE ALIGHT FEATURE" in _pred_xml
+      and "PREDICT_LEFT_RAIL" in _pred_xml
+      and "bg_trip_chip" in _pred_xml
+      and _pred_xml.index('android:id="@+id/tvAlight"') \
+          < _pred_xml.index('android:id="@+id/predictContainer"') \
+          < _pred_xml.index('android:id="@+id/detailDot"') \
+          < _pred_xml.index('android:id="@+id/tvStopTitle"')
+      and 'android:id="@+id/tvAlight"' in _pred_xml
+      and 'android:id="@+id/tvAlightTime"' in _pred_xml
+      and "holder.alight.visibility = View.GONE" in _pred_act
+      and "holder.alightTime.visibility = View.GONE" in _pred_act
+      and "還原 App1933 版式" in _pred_str
       and "predictKey" in _pred_act
       and "submit(visible, selectedId, trips, state.stopPredictions," in _pred_act
       and "circular, selectedPos" in _pred_act
