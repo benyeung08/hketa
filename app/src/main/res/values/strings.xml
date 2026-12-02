@@ -190,7 +190,11 @@
     <string name="detail_na">—</string>
     <string name="detail_no_eta">暫無到站班次（可能非服務時間、臨時改道或 API 暫停）</string>
     <!-- SECOND_STOP_PREDICTIONS -->
-    <string name="detail_predict_label">預計到站</string>
+        <!-- LOOP_TERMINI：循環線首／尾站嘅班次狀態標籤（唔係 ETA 數字） -->
+    <string name="detail_loop_not_departed">未開出班次</string>
+    <string name="detail_loop_not_arrived">未到站班次</string>
+    <string name="detail_loop_split_hint">循環線首站與尾站分開顯示</string>
+<string name="detail_predict_label">預計到站</string>
     <string name="detail_predict_na">暫無預計到站（官方未回報）</string>
     <string name="detail_predict_unit">分鐘</string>
     <string name="detail_chip_board">上車</string>
@@ -250,7 +254,11 @@
     <string name="eta_refresh_auto_tag">· 自動更新</string>
     <string name="eta_refresh_nearby_tag">· 附近路線已自動更新</string>
     <!-- MORE_ROUTES_PER_STOP：自動定位同站路線全收錄 -->
-    <string name="nearby_more_routes_tag"> · 半徑內所有路線全部顯示 · 每條未來三班次</string>
+        <!-- NEARBY_BY_STATION：分車站顯示 + 最頂總覽（唔加新色值／View 檔） -->
+    <string name="nearby_group_summary_title">所有最近的車站路線</string>
+    <string name="nearby_group_summary_meta">%1$d 個站 · %2$d 條路線 · 由近至遠</string>
+    <string name="nearby_group_station">%1$s · %2$d 條路線%3$s</string>
+<string name="nearby_more_routes_tag"> · 半徑內所有路線全部顯示 · 每條未來三班次</string>
     <string-array name="eta_refresh_interval_labels">
         <item>15 秒</item>
         <item>30 秒</item>
