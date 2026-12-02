@@ -184,7 +184,7 @@
     <string name="joint_trip_prefix">該班次：</string>
     <string name="joint_operator_ctb">城巴</string>
     <string name="joint_operator_kmb">九巴</string>
-    <string name="detail_footer_honest">沿途各站嘅「預計到站時間」係官方即時 ETA，按站逐個查、**還原 App1933 版式**，喺**畫面最左邊緣 x=0** 用**同「6 分鐘 11:27」對照圖一樣嘅字級**一行顯示（藍色 25sp 分鐘數＋黑色 14sp「分鐘」＋黑色 14sp 時鐘），唔再有灰色 chip／「預計到站」標籤、亦唔係「落車」功能；**上車站之前嘅上一站完全唔顯示預計到站功能**（連「暫無預計到站」都唔顯示）；官方冇回報就如實「—」；車資同「預計落車時間」公開 ETA 仍然唔包含，繼續顯示「—」，唔捏造 $5.6／15:31 呢類數字；上車站三班次同站名全部嚟自官方即時 API。</string>
+    <string name="detail_footer_honest">沿途各站嘅「預計到站時間」係官方即時 ETA，按站逐個查、**還原 App1933 版式**，喺**畫面最左邊緣 x=0** 用**同「6 分鐘 11:27」對照圖一樣嘅字級**改**上下兩行**顯示（上行藍色 25sp 分鐘數＋黑色 14sp「分鐘」，下行黑色 14sp 時鐘），唔再有灰色 chip／「預計到站」標籤、亦唔係「落車」功能；**上車站之前嘅上一站完全唔顯示預計到站功能**（連「暫無預計到站」都唔顯示）；官方冇回報就如實「—」；車資同「預計落車時間」公開 ETA 仍然唔包含，繼續顯示「—」，唔捏造 $5.6／15:31 呢類數字；上車站三班次同站名全部嚟自官方即時 API。</string>
     <string name="detail_fare_na">車資 —</string>
     <string name="detail_alight">落車</string>
     <string name="detail_na">—</string>
