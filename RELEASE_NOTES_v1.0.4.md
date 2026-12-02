@@ -49,6 +49,7 @@
 - **🛠 六個修復**：`splitEnds()` 相容官方 `" > "`；`destFor(CTB)` 如實返回空字串靠站序降級；`kmbServiceTypes()` 列舉特別班次；有效 `/stop-eta/` 排先、422 唔再換 UA 重試；GMB／鐵路改「（未查方向）」／官方線名。
 
 - **⚡ 效能實測**：`destFor` 8.61 → **0.0019 ms/call**（~4500×）、`preload` 429.8 → **168.4 ms**、`search("1")` 重複查詢 2947 → **13 ms**；錯誤回應加上限 8KB；APK 加 size ＋可選 `sha256` 校驗、PR 寫入雙重 gate、Gradle 8.7 硬編 SHA-256。
+- **⚡ 效能 P0 實測落地（PERF）**：`etaRefreshJob` 令前景 ETA 更新鏈**同一時間只一條**（舊版 30s tick 會喺 2000m 半徑嗰輪數百個官方請求未完前再開一輪，重疊 HTTP／撞 429／舊結果覆蓋新結果），並正確 `throw CancellationException`；`predictions` 變化改用 `notifyItemRangeChanged(..., PAYLOAD_PREDICTION)` **只更新兩行數字**，唔再全列 rebind；`render()` 刪走重複 `renderFooter()` ＋ `tripsCacheKey` 記憶化 `cardsFrom()`；`fetchCards` 用 `distinctBy` 對同 `(company, stopId)` 只查一次並**保留原距離 rank**；CTB 目錄 timeout `8s → 18s`（實測冷 15.8–17.5s 先 200，8s 令新裝機冇城巴目錄）。零行為改變：官方端點、站序排序、ETA 數字、版本 `1.0.4/5` 全部不變。
 
 - **🔁 P1/P2 全部落地**：E1 轉方向後 `indexOfFirst=-1` 唔再「第一站起」、E2 MTRB 18 次 POST → 10s TTL 快取、E4 predictions 關閉注定空嘅 partner、A1 `getFirstFast()` 8s、A2 GTFS 單檔 retry、E3 `CancellationException` rethrow、E5 LRT `ALL`、E6 即時時鐘；`minify`／backup rules 保持唔郁。
 
@@ -253,6 +254,7 @@
 - **🛠 Six fixes**: `splitEnds()` accepts the official `" > "`; `destFor(CTB)` honestly returns an empty string and falls back to the stop sequence; `kmbServiceTypes()` enumerates special trips; the working `/stop-eta/` comes first and a 422 no longer retries with another UA; GMB / rail show "(direction not fetched)" or the official line name.
 
 - **⚡ Measured performance**: `destFor` 8.61 → **0.0019 ms/call** (~4500×), `preload` 429.8 → **168.4 ms**, repeated `search("1")` lookups 2947 → **13 ms**; error bodies capped at 8KB; APK size + optional `sha256` check, dual-gated PR writes and a pinned Gradle 8.7 SHA-256 were added.
+- **⚡ Perf P0 landed (PERF)**: `etaRefreshJob` keeps **exactly one** foreground ETA refresh chain alive (the old 30s tick started a new round while the 2000 m radius round with hundreds of official requests was still running — overlapping HTTP, 429s and stale results overwriting fresh ones), with proper `CancellationException` propagation; prediction changes now use `notifyItemRangeChanged(..., PAYLOAD_PREDICTION)` to **update only the two number lines** instead of rebinding every row; `render()` drops the duplicate `renderFooter()` and memoises `cardsFrom()` via `tripsCacheKey`; `fetchCards` uses `distinctBy` so each `(company, stopId)` is queried once while **preserving the original distance rank**; CTB catalogue timeout `8s → 18s` (measured cold 15.8–17.5s to 200, 8s left fresh installs with no Citybus catalogue). Zero behaviour change: official endpoints, stop ordering, ETA numbers and `1.0.4/5` are untouched.
 
 - **🔁 Every P1/P2 landed**: E1 stops direction switches starting at stop 0 from `indexOfFirst=-1`, E2 turns 18 MTRB POSTs into a 10 s TTL cache, E4 disables doomed partner lookups, A1 adds `getFirstFast()` 8 s, A2 retries a GTFS file once, E3 rethrows `CancellationException`, E5 accepts LRT `ALL`, E6 uses a live clock; `minify` / backup rules stay untouched.
 
