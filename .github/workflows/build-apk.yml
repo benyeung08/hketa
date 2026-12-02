@@ -786,9 +786,9 @@ jobs:
                '由完整 zip 覆蓋 EtaViewModel.kt'),
               # LOCATION_AUTO_UPDATE
               ('app/src/main/java/hk/eta/app/ui/LocationTracker.kt',
-               'fun minDistanceForRadius',
-               'LocationTracker.kt 唔見咗或仍係舊版（前景位置更新未接上）',
-               '由完整 zip 覆蓋 LocationTracker.kt'),
+               'AUTO_LOCATE_INITIAL_BACKGROUND',
+               'LocationTracker.kt 仍係舊版：只有「持續位置更新」落背景，開 App 初次自動定位仍喺 main 開第二條 IO 定位鏈',
+               '由完整 zip 覆蓋 LocationTracker.kt：deliverInitial / onBackground 令初次 fix 同之後更新共用同一條背景 HandlerThread'),
               ('app/src/main/java/hk/eta/app/ui/MainActivity.kt',
                'LocationTracker.start(this, selectedRadius())',
                'MainActivity.kt 仍係舊版（自動定位未加入更新定位位置）',
