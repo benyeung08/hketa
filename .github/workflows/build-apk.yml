@@ -988,6 +988,9 @@ jobs:
                ('.github/workflows/build-apk.yml', '--sdk_root="$SDK" "platforms;android-37"',
                 'build-apk.yml 仍係舊版（未 pin sdk_root／未裝 platforms;android-37）',
                 '由完整 zip 覆蓋 .github/workflows/build-apk.yml'),
+               ('.github/workflows/build-apk.yml', 'for ID in "platforms;android-37.2"',
+                'build-apk.yml 仍係舊版（未對應 runner 實測嘅 android-37.2 平台）',
+                '由完整 zip 覆蓋 .github/workflows/build-apk.yml'),
                # RELEASE_NOTES_v1.0.2：今日（2026-11-24）
                # RELEASE_NOTES_v1.0.3：11-25 起至最新嘅中英雙語說明
                ('RELEASE_NOTES_v1.0.3.md', 'Scope: 2026-11-25 through the latest (2026-11-27)',
@@ -1220,29 +1223,70 @@ jobs:
         run: |
           # ANDROID_17_SDK: AGP 8.5.2 resolves compileSdk 37 to the hash string
           # "android-37", so "$SDK/platforms/android-37/android.jar" MUST exist.
-          # The old step installed "platforms;android-37.0" with NO --sdk_root and
-          # only made a conditional symlink; a missing / mis-rooted install then
-          # failed a minute later at lintVitalReportRelease with
-          # "Failed to find Platform SDK with path: platforms;android-37".
-          # Always pin --sdk_root so sdkmanager cannot install into another root.
-          yes | "$SDKMANAGER" --sdk_root="$SDK" --licenses > /dev/null || true
-          if ! "$SDKMANAGER" --sdk_root="$SDK" "platforms;android-37" \
-               "build-tools;34.0.0" "platform-tools"; then
-            echo "::warning::platforms;android-37 唔喺呢個 SDK repo；試 platforms;android-37.0"
-            "$SDKMANAGER" --sdk_root="$SDK" "platforms;android-37.0" \
-              "build-tools;34.0.0" "platform-tools"
-            # Some SDK repos only ship the ".0" package. Materialise a REAL
-            # android-37/ tree (not a symlink: package.xml would then disagree
-            # with the directory name and AGP rejects it as inconsistent).
-            if [ ! -f "$SDK/platforms/android-37/android.jar" ] \
-               && [ -f "$SDK/platforms/android-37.0/android.jar" ]; then
-              rm -rf "$SDK/platforms/android-37"
-              cp -a "$SDK/platforms/android-37.0" "$SDK/platforms/android-37"
-              sed -i 's/platforms;android-37\.0/platforms;android-37/g' \
-                "$SDK/platforms/android-37/package.xml" \
-                "$SDK/platforms/android-37/source.properties" 2>/dev/null || true
+          # REAL CI EVIDENCE (2026-12-02): --list_installed on the runner shows
+          #   platforms;android-37.2        -> platforms/android-37.2
+          #   platforms;android-37.2-beta1/-beta2/-beta3
+          # and NO platforms;android-37 / android-37.0. The previous fix only
+          # tried ".0", so the install step produced nothing and the next
+          # "Verify Android 37 platform" step exited 1 after 1s. Handle ANY
+          # stable 37.x tree (37.2 / 37.1 / 37.0), preferring a preinstalled
+          # one over a download; betas are deliberately skipped.
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          PLAT="$SDK/platforms/android-37"
+          find37() {
+            for c in "$SDK/platforms/android-37.2" "$SDK/platforms/android-37.1" \
+                     "$SDK/platforms/android-37.0"; do
+              [ -f "$c/android.jar" ] && echo "$c" && return 0
+            done
+            for c in "$SDK/platforms"/android-37*; do
+              [ -d "$c" ] || continue
+              [ "$c" = "$PLAT" ] && continue
+              case "$c" in *beta*) continue ;; esac
+              [ -f "$c/android.jar" ] && echo "$c" && return 0
+            done
+            return 1
+          }
+          materialise() {
+            rm -rf "$PLAT"
+            cp -a "$1" "$PLAT" || return 1
+            sed -i 's/platforms;android-37[.0-9]*/platforms;android-37/g' \
+              "$PLAT/package.xml" 2>/dev/null || true
+            sed -i 's/^AndroidVersion\.ApiLevel=37[.0-9]*/AndroidVersion.ApiLevel=37/' \
+              "$PLAT/source.properties" 2>/dev/null || true
+            [ -f "$PLAT/android.jar" ] || return 1
+          }
+          if [ ! -f "$PLAT/android.jar" ]; then
+            if SRC=$(find37); then
+              echo "Runner 已預裝 $(basename "$SRC")；直接對應成 android-37/"
+              materialise "$SRC" || { echo "::error::對應 $SRC → android-37 失敗"; exit 1; }
             fi
           fi
+          if [ ! -f "$PLAT/android.jar" ]; then
+            yes | "$SDKMANAGER" --sdk_root="$SDK" --licenses > /dev/null || true
+            "$SDKMANAGER" --sdk_root="$SDK" "platforms;android-37" \
+              "build-tools;34.0.0" "platform-tools" || true
+            for ID in "platforms;android-37.2" "platforms;android-37.1" "platforms;android-37.0"; do
+              [ -f "$PLAT/android.jar" ] && break
+              "$SDKMANAGER" --sdk_root="$SDK" "$ID" \
+                "build-tools;34.0.0" "platform-tools" || true
+              if [ ! -f "$PLAT/android.jar" ]; then
+                if SRC=$(find37); then materialise "$SRC" || true; fi
+              fi
+            done
+          fi
+          if [ ! -f "$PLAT/android.jar" ]; then
+            echo "::error::AGP 需要 $PLAT/android.jar，但搵唔到（compileSdk = 37）。"
+            echo "::error::已裝平台："
+            ls -la "$SDK/platforms" || true
+            "$SDKMANAGER" --sdk_root="$SDK" --list_installed 2>&1 | tail -30 || true
+            exit 1
+          fi
+          # Normalise even a directly-installed platforms;android-37: some 37.x
+          # repos ship "ApiLevel=37.2", which AGP 8.5.2 must see as plain 37.
+          sed -i 's/^AndroidVersion\.ApiLevel=37[.0-9]*/AndroidVersion.ApiLevel=37/' \
+            "$PLAT/source.properties" 2>/dev/null || true
+          sed -i 's/platforms;android-37[.0-9]*/platforms;android-37/g' \
+            "$PLAT/package.xml" 2>/dev/null || true
 
       - name: Verify Android 37 platform is usable by AGP
         run: |
@@ -1607,29 +1651,70 @@ jobs:
         run: |
           # ANDROID_17_SDK: AGP 8.5.2 resolves compileSdk 37 to the hash string
           # "android-37", so "$SDK/platforms/android-37/android.jar" MUST exist.
-          # The old step installed "platforms;android-37.0" with NO --sdk_root and
-          # only made a conditional symlink; a missing / mis-rooted install then
-          # failed a minute later at lintVitalReportRelease with
-          # "Failed to find Platform SDK with path: platforms;android-37".
-          # Always pin --sdk_root so sdkmanager cannot install into another root.
-          yes | "$SDKMANAGER" --sdk_root="$SDK" --licenses > /dev/null || true
-          if ! "$SDKMANAGER" --sdk_root="$SDK" "platforms;android-37" \
-               "build-tools;34.0.0" "platform-tools"; then
-            echo "::warning::platforms;android-37 唔喺呢個 SDK repo；試 platforms;android-37.0"
-            "$SDKMANAGER" --sdk_root="$SDK" "platforms;android-37.0" \
-              "build-tools;34.0.0" "platform-tools"
-            # Some SDK repos only ship the ".0" package. Materialise a REAL
-            # android-37/ tree (not a symlink: package.xml would then disagree
-            # with the directory name and AGP rejects it as inconsistent).
-            if [ ! -f "$SDK/platforms/android-37/android.jar" ] \
-               && [ -f "$SDK/platforms/android-37.0/android.jar" ]; then
-              rm -rf "$SDK/platforms/android-37"
-              cp -a "$SDK/platforms/android-37.0" "$SDK/platforms/android-37"
-              sed -i 's/platforms;android-37\.0/platforms;android-37/g' \
-                "$SDK/platforms/android-37/package.xml" \
-                "$SDK/platforms/android-37/source.properties" 2>/dev/null || true
+          # REAL CI EVIDENCE (2026-12-02): --list_installed on the runner shows
+          #   platforms;android-37.2        -> platforms/android-37.2
+          #   platforms;android-37.2-beta1/-beta2/-beta3
+          # and NO platforms;android-37 / android-37.0. The previous fix only
+          # tried ".0", so the install step produced nothing and the next
+          # "Verify Android 37 platform" step exited 1 after 1s. Handle ANY
+          # stable 37.x tree (37.2 / 37.1 / 37.0), preferring a preinstalled
+          # one over a download; betas are deliberately skipped.
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          PLAT="$SDK/platforms/android-37"
+          find37() {
+            for c in "$SDK/platforms/android-37.2" "$SDK/platforms/android-37.1" \
+                     "$SDK/platforms/android-37.0"; do
+              [ -f "$c/android.jar" ] && echo "$c" && return 0
+            done
+            for c in "$SDK/platforms"/android-37*; do
+              [ -d "$c" ] || continue
+              [ "$c" = "$PLAT" ] && continue
+              case "$c" in *beta*) continue ;; esac
+              [ -f "$c/android.jar" ] && echo "$c" && return 0
+            done
+            return 1
+          }
+          materialise() {
+            rm -rf "$PLAT"
+            cp -a "$1" "$PLAT" || return 1
+            sed -i 's/platforms;android-37[.0-9]*/platforms;android-37/g' \
+              "$PLAT/package.xml" 2>/dev/null || true
+            sed -i 's/^AndroidVersion\.ApiLevel=37[.0-9]*/AndroidVersion.ApiLevel=37/' \
+              "$PLAT/source.properties" 2>/dev/null || true
+            [ -f "$PLAT/android.jar" ] || return 1
+          }
+          if [ ! -f "$PLAT/android.jar" ]; then
+            if SRC=$(find37); then
+              echo "Runner 已預裝 $(basename "$SRC")；直接對應成 android-37/"
+              materialise "$SRC" || { echo "::error::對應 $SRC → android-37 失敗"; exit 1; }
             fi
           fi
+          if [ ! -f "$PLAT/android.jar" ]; then
+            yes | "$SDKMANAGER" --sdk_root="$SDK" --licenses > /dev/null || true
+            "$SDKMANAGER" --sdk_root="$SDK" "platforms;android-37" \
+              "build-tools;34.0.0" "platform-tools" || true
+            for ID in "platforms;android-37.2" "platforms;android-37.1" "platforms;android-37.0"; do
+              [ -f "$PLAT/android.jar" ] && break
+              "$SDKMANAGER" --sdk_root="$SDK" "$ID" \
+                "build-tools;34.0.0" "platform-tools" || true
+              if [ ! -f "$PLAT/android.jar" ]; then
+                if SRC=$(find37); then materialise "$SRC" || true; fi
+              fi
+            done
+          fi
+          if [ ! -f "$PLAT/android.jar" ]; then
+            echo "::error::AGP 需要 $PLAT/android.jar，但搵唔到（compileSdk = 37）。"
+            echo "::error::已裝平台："
+            ls -la "$SDK/platforms" || true
+            "$SDKMANAGER" --sdk_root="$SDK" --list_installed 2>&1 | tail -30 || true
+            exit 1
+          fi
+          # Normalise even a directly-installed platforms;android-37: some 37.x
+          # repos ship "ApiLevel=37.2", which AGP 8.5.2 must see as plain 37.
+          sed -i 's/^AndroidVersion\.ApiLevel=37[.0-9]*/AndroidVersion.ApiLevel=37/' \
+            "$PLAT/source.properties" 2>/dev/null || true
+          sed -i 's/platforms;android-37[.0-9]*/platforms;android-37/g' \
+            "$PLAT/package.xml" 2>/dev/null || true
 
       - name: Verify Android 37 platform is usable by AGP (backfill)
         run: |
