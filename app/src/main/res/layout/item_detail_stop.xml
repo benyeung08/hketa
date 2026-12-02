@@ -9,20 +9,23 @@
   Only the selected (上車) stop expands the three arrivals.
 
   PREDICT_LEFT_RAIL / RESTORE_APP1933_LAYOUT / APP1933_NUMBERS_ONLY /
-  APP1933_TRIP_ROW_SIZE: the LEFT rail shows ONLY the arrival text per
-  downstream stop, pinned to the very left screen edge. It now matches
-  the reference "6 分鐘 11:27" EXACTLY: ONE horizontal row with a big blue
-  25sp minutes number, then black 14sp "分鐘", then black 14sp "××:××" —
-  the very same sizes / colours as the three expanded trip rows below.
-  NO chip, NO label, NO surrounding box. The pale "落車" chip in the
-  reference is the alight feature, deliberately NOT restored.
+  APP1933_TRIP_ROW_SIZE / APP1933_STACKED_ROWS: the LEFT rail shows ONLY
+  the arrival text per downstream stop, pinned to the very left screen
+  edge. It keeps the reference "6 分鐘 11:27" sizes / colours EXACTLY
+  (big blue 25sp minutes + black 14sp "分鐘" + black 14sp "××:××", the
+  very same as the three expanded trip rows below), but is now STACKED
+  TOP / BOTTOM: top line = "6 分鐘" (number + unit side by side),
+  bottom line = "11:27". NO chip, NO label, NO surrounding box. The
+  pale "落車" chip in the reference is the alight feature, deliberately
+  NOT restored.
 
-  APP1933_FAR_LEFT: the arrival row touches the very left screen edge
-  (x = 0). The row root carries paddingStart = 0dp; the left rail is
-  120dp and the right column marginStart is 12dp, so 120 + 12 = 132dp —
-  exactly the same total as the previous 112 + 20, keeping stop names /
-  fares at exactly the same absolute x while giving the one-line row the
-  8 extra dp it needs. All three TextViews carry start gravity.
+  APP1933_FAR_LEFT: the arrival block touches the very left screen edge
+  (x = 0). The row root carries paddingStart = 0dp; the left rail stays
+  120dp and the right column marginStart stays 12dp, so 120 + 12 = 132dp
+  — exactly the same total as the previous 112 + 20, keeping stop names /
+  fares at exactly the same absolute x. The two stacked lines need less
+  width than the one-line row, so this extra 8dp is harmless (kept to
+  avoid another new/old layout mix). All TextViews carry start gravity.
   EXCEPT THE ALIGHT FEATURE: the 落車 placeholders (tvAlight / tvAlightTime)
   keep their exact ids, strings and bind behaviour; they are deliberately
   NOT replaced, renamed or re-enabled, and no alighting time is invented.
@@ -59,8 +62,9 @@
         android:layout_height="match_parent"
         android:orientation="horizontal">
 
-        <!-- RESTORE_APP1933_LAYOUT / APP1933_TRIP_ROW_SIZE: 左半只放
-             一行「6 分鐘 11:27」（同圖字級），右半 20dp 放圓點＋紅線。 -->
+        <!-- RESTORE_APP1933_LAYOUT / APP1933_STACKED_ROWS: 左半只放
+             上下兩行「6 分鐘」／「11:27」（同圖字級），
+             右半 20dp 放圓點＋紅線。 -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -84,14 +88,16 @@
                 android:textColor="@color/detail_aux_text"
                 android:textSize="10sp" />
 
-            <!-- PREDICT_LEFT_RAIL / APP1933_TRIP_ROW_SIZE：
-                 對照圖「6 分鐘 11:27」：**一行橫排**，藍色 25sp 分鐘數
-                 ＋黑色 14sp「分鐘」＋黑色 14sp「11:27」，字級／顏色
-                 同下面三班次 trip row 完全一致。左側仍**冇任何 chip／
-                 標籤／外框**；對照圖粒「落車」灰 chip 屬落車功能，
-                 唔還原。數字係官方即時 ETA，唔係推算；冇回報就顯示
-                 detail_predict_na「—」。NO_PREV_STOP_PREDICTION：上車站
-                 之前嘅站由 adapter 成個區塊 GONE，連「—」都唔顯示。
+            <!-- PREDICT_LEFT_RAIL / APP1933_STACKED_ROWS：
+                 用戶要求「顯示改上下」：**上下兩行**，字級／顏色沿用
+                 對照圖「6 分鐘 11:27」同下面三班次 trip row ——
+                 上行「6 分鐘」（藍色 25sp 分鐘數 ＋ 黑色 14sp「分鐘」
+                 水平並排），下行黑色 14sp「11:27」。
+                 左側仍**冇任何 chip／標籤／外框**；對照圖粒「落車」
+                 灰 chip 屬落車功能，唔還原。數字係官方即時 ETA，
+                 唔係推算；冇回報就顯示 detail_predict_na「—」。
+                 NO_PREV_STOP_PREDICTION：上車站之前嘅站由 adapter
+                 成個區塊 GONE，連「—」都唔顯示。
                  ⚠️ tvAlight / tvAlightTime 嘅 id、字串同 bind 行為
                  完全冇郁，唔捏造落車時間。 -->
             <LinearLayout
@@ -108,33 +114,44 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_gravity="start"
-                    android:gravity="start|center_vertical"
-                    android:orientation="horizontal">
+                    android:gravity="start"
+                    android:orientation="vertical">
 
-                    <TextView
-                        android:id="@+id/tvPredictMin"
+                    <!-- 上行：「6 分鐘」 -->
+                    <LinearLayout
+                        android:id="@+id/predictMinRow"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:gravity="start"
-                        android:textColor="@color/detail_minutes"
-                        android:textSize="25sp"
-                        android:textStyle="bold" />
+                        android:layout_gravity="start"
+                        android:gravity="start|center_vertical"
+                        android:orientation="horizontal">
 
-                    <TextView
-                        android:id="@+id/tvPredictUnit"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="4dp"
-                        android:gravity="start"
-                        android:text="@string/detail_predict_unit"
-                        android:textColor="@color/detail_aux_text"
-                        android:textSize="14sp" />
+                        <TextView
+                            android:id="@+id/tvPredictMin"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:gravity="start"
+                            android:textColor="@color/detail_minutes"
+                            android:textSize="25sp"
+                            android:textStyle="bold" />
 
+                        <TextView
+                            android:id="@+id/tvPredictUnit"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:gravity="start"
+                            android:text="@string/detail_predict_unit"
+                            android:textColor="@color/detail_aux_text"
+                            android:textSize="14sp" />
+                    </LinearLayout>
+
+                    <!-- 下行：「11:27」 -->
                     <TextView
                         android:id="@+id/tvPredictClock"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
+                        android:layout_marginTop="2dp"
                         android:gravity="start"
                         android:textColor="@color/detail_aux_text"
                         android:textSize="14sp" />
