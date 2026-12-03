@@ -5,9 +5,16 @@ import hk.eta.app.api.JointRoutes
 import hk.eta.app.api.RouteSearch
 
 /**
- * NEARBY_CARD_OPENS_SEARCH_DETAIL — 定位附近路線嘅卡片撳落去，改為開
- * **「搜尋」結果撳入去嗰個路線詳情頁**（紅頂「12 往 海麗邨」、站序由
- * 官方第一站開始、標題唔帶附近站號），而唔係由附近站 id 直接開。
+ * NEARBY_CARD_OPENS_SEARCH_DETAIL — 定位附近路線嘅卡片撳落去，開
+ * **「搜尋」結果撳入去嗰個路線詳情頁**（紅頂「936 往 銅鑼灣(棉花路)」、
+ * 站序由官方第一站開始、標題唔帶附近站號），而唔係由附近站 id 直接開。
+ *
+ * NEARBY_CARD_SAME_DIRECTION（本輪更正）：舊版 [pick] 刻意揀
+ * **目的地同卡片唔同**嘅官方列（舊例子「12 往 尖沙咀東(麼地道)」→
+ * 「12 往 海麗邨」），令「936 往 銅鑼灣(棉花路)」附近卡撳入去變成
+ * 「936 往 石圍角」＋站序由銅鑼灣總站開出，**方向反咗 180°**。
+ * 而家改為優先揀**同卡片一樣方向**嘅官方列，紅頂、站序、⇅ 起點全部
+ * 同卡片一致；其餘（唔帶附近站、共用 openDetail()、零 IO）完全不變。
  *
  * 之前 openCard() 傳 card.stopId / card.stopName / card.dest 但**冇 bound**：
  *   - buildTitle() 會加 " (366341F6311738C5)"
@@ -27,8 +34,28 @@ object NearbyCardOpen {
         val bound: String
     )
 
-    /** "往 尖沙咀東(麼地道)" 同 card.dest "尖沙咀東(麼地道)" 要可比。 */
-    fun normalizeDest(s: String): String = s.removePrefix("往 ").trim()
+    /** "往 銅鑼灣(棉花路)"／"往銅鑼灣(棉花路)" 同卡片 dest 要可比。 */
+    fun normalizeDest(s: String): String =
+        s.removePrefix("往 ").removePrefix("往").trim()
+
+    /** 官方目錄 dest_tc 同即時 ETA dest_tc 用字可以差「總站／巴士總站」。 */
+    private fun looseDest(s: String): String = normalizeDest(s)
+        .replace("巴士總站", "").replace("總站", "").trim()
+
+    /**
+     * NEARBY_CARD_SAME_DIRECTION: 同方向匹配。先精確，再容忍官方
+     * 「總站」後綴同互相包含（例如卡片「銅鑼灣(棉花路)」vs 目錄
+     * 「銅鑼灣(棉花路)總站」）。**只喺已預載嘅官方目錄列之間揀**，
+     * 唔捏造任何方向／目的地。
+     */
+    fun destMatches(rowDest: String, cardDest: String): Boolean {
+        val a = looseDest(rowDest)
+        val b = looseDest(cardDest)
+        if (a.isEmpty() || b.isEmpty()) return false
+        if (a == b) return true
+        return a.length >= 3 && b.length >= 3 &&
+            (a.contains(b) || b.contains(a))
+    }
 
     /** 聯營卡（城巴/九巴）可以配對返 KMB 或 CTB 嘅官方目錄列。 */
     fun companyMatches(cardCompany: String, rowCompany: String): Boolean =
@@ -38,10 +65,12 @@ object NearbyCardOpen {
                     rowCompany == EtaRepository.CTB))
 
     /**
-     * 揀一列官方搜尋結果：
-     *  ① 優先揀**目的地同卡片唔同**嘅方向 —— 圖一「往 尖沙咀東(麼地道)」
-     *     嘅附近卡 -> 圖二「12 往 海麗邨」嘅搜尋詳情頁；
-     *  ② 單方向／循環線只有一列，就用該列（唔捏造第二個方向）；
+     * NEARBY_CARD_SAME_DIRECTION — 揀一列官方搜尋結果：
+     *  ① **優先揀目的地同卡片一樣**嘅方向（精確 → 容忍「總站」用字），
+     *     例如「936 往 銅鑼灣(棉花路)」卡 -> 目錄「銅鑼灣(棉花路)」列，
+     *     詳情頁紅頂／站序同卡片同向，唔再變成「往 石圍角」；
+     *  ② 單方向／循環線只有一列，或兩列都用字完全對唔上，
+     *     就用該列／第一列（唔捏造第二個方向）；
      *  ③ 完全冇結果 -> null，呼叫方降級，唔 crash。
      */
     fun pick(
@@ -58,17 +87,25 @@ object NearbyCardOpen {
             return null
         }
         val wanted = normalizeDest(cardDest)
-        val opposite = candidates.firstOrNull {
-            normalizeDest(it.dest) != wanted
+        // ① 精確同方向；② 官方用字差異（總站後綴）仍同方向；
+        // ③ 單向／循環或完全對唔上先用第一列，保持既有降級。
+        val sameDirection = candidates.firstOrNull {
+            normalizeDest(it.dest) == wanted
+        } ?: candidates.firstOrNull {
+            destMatches(it.dest, cardDest)
         }
-        val row = opposite ?: candidates.first()
+        val row = sameDirection ?: candidates.first()
         return Target(
             row.route, row.company,
             normalizeDest(row.dest), row.bound
         )
     }
 
-    /** 目錄未載入／搵唔到：如實降級，仍然唔帶附近站號、唔揀附近站。 */
+    /**
+     * 目錄未載入／搵唔到：如實降級，仍然唔帶附近站號、唔揀附近站。
+     * dest 直接沿用卡片嘅官方 ETA dest，所以紅頂方向仍然同卡片一致；
+     * bound="" 時詳情頁如實載全部方向，唔捏造一個方向出嚟。
+     */
     fun fallback(route: String, company: String, cardDest: String): Target =
         Target(route, company, normalizeDest(cardDest), "")
 }
