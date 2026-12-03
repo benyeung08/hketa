@@ -1,6 +1,6 @@
 # HK ETA v1.0.4 · 香港實時到站 / Hong Kong real-time ETA
 
-> **收錄範圍：2026-11-27（v1.0.3 之後）至最新（2026-12-02）**｜**Scope: 2026-11-27 (after v1.0.3) through the latest (2026-12-02)**。
+> **收錄範圍：2026-11-27（v1.0.3 之後）至今日（2026-12-03）**｜**Scope: 2026-11-27 (after v1.0.3) through today (2026-12-03)**。
 
 > **版本分界／Version boundary**：`RELEASE_NOTES_v1.0.0.md` 截至 2026-11-19；`RELEASE_NOTES_v1.0.1.md` 由 2026-11-20 起；`RELEASE_NOTES_v1.0.2.md` 收錄 2026-11-24；`RELEASE_NOTES_v1.0.3.md` 收錄 2026-11-25 至 2026-11-27；**`RELEASE_NOTES_v1.0.4.md`（本檔）收錄 2026-11-27 之後至 2026-12-02 嘅全部後續改動**。
 > `RELEASE_NOTES_v1.0.0.md` covers through 2026-11-19; `RELEASE_NOTES_v1.0.1.md` starts 2026-11-20; `RELEASE_NOTES_v1.0.2.md` covers 2026-11-24; `RELEASE_NOTES_v1.0.3.md` covers 2026-11-25 through 2026-11-27; **`RELEASE_NOTES_v1.0.4.md` (this file) collects every follow-up change after 2026-11-27 through 2026-12-02**.
@@ -14,7 +14,7 @@
 
 ## 中文（繁體）
 
-### 🆕 本版更新重點（2026-11-27 → 最新 2026-12-02）
+### 🆕 本版更新重點（2026-11-27 → 今日 2026-12-03）
 
 #### 📅 2026-11-27（v1.0.3 之後）：取消兩個網絡限制
 
@@ -49,9 +49,6 @@
 - **🛠 六個修復**：`splitEnds()` 相容官方 `" > "`；`destFor(CTB)` 如實返回空字串靠站序降級；`kmbServiceTypes()` 列舉特別班次；有效 `/stop-eta/` 排先、422 唔再換 UA 重試；GMB／鐵路改「（未查方向）」／官方線名。
 
 - **⚡ 效能實測**：`destFor` 8.61 → **0.0019 ms/call**（~4500×）、`preload` 429.8 → **168.4 ms**、`search("1")` 重複查詢 2947 → **13 ms**；錯誤回應加上限 8KB；APK 加 size ＋可選 `sha256` 校驗、PR 寫入雙重 gate、Gradle 8.7 硬編 SHA-256。
-- **⚡ 效能 P0 實測落地（PERF）**：`etaRefreshJob` 令前景 ETA 更新鏈**同一時間只一條**（舊版 30s tick 會喺 2000m 半徑嗰輪數百個官方請求未完前再開一輪，重疊 HTTP／撞 429／舊結果覆蓋新結果），並正確 `throw CancellationException`；`predictions` 變化改用 `notifyItemRangeChanged(..., PAYLOAD_PREDICTION)` **只更新兩行數字**，唔再全列 rebind；`render()` 刪走重複 `renderFooter()` ＋ `tripsCacheKey` 記憶化 `cardsFrom()`；`fetchCards` 用 `distinctBy` 對同 `(company, stopId)` 只查一次並**保留原距離 rank**；CTB 目錄 timeout `8s → 18s`（實測冷 15.8–17.5s 先 200，8s 令新裝機冇城巴目錄）。零行為改變：官方端點、站序排序、ETA 數字、版本 `1.0.4/5` 全部不變。
-- **📍 開 App 初次自動定位亦改後台（AUTO_LOCATE_INITIAL_BACKGROUND）**：上一輪只把「持續位置更新」落 `HandlerThread`，但 `autoLocateIfAllowed()`／`onResume` 改半徑／權限 granted callback 仍喺 **main** 直接 `vm.loadNearbyRoutes()` → `LocationHelper.current()` 開第二條 IO 定位鏈。而家 `LocationTracker.start()` 註冊完即喺**同一條背景 HandlerThread** `post { deliverInitial(...) }`：新鮮 `lastKnown`（2 分鐘）／一次性 `requestSingleUpdate`／9s 逾時 fallback 全部落背景，經 `deliverFix()` 共用去重 → `onMoved` → `loadNearbyRoutesFromFix()` → ViewModel(IO) 查站／查所有路線 ETA／組卡／排序。**前台只經 LiveData 顯示新定位位置的車站**，另剩 `permissionHint`／`nearbyLoaded` 兩個顯示旗標；極端「零可用 provider」後備亦改由 `LocationTracker.onBackground { vm.loadNearbyRoutes(...) }` 保持喺背景。三種 fix 來源字串同 `LocationHelper.current()` 逐字對齊（「裝置定位」／「上次定位（較舊）」／「定位逾時 · 預設位置（中環）」），**零行為改變**、唔加 Service／WorkManager／`ACCESS_BACKGROUND_LOCATION`、唔改 `onResume` 註冊／`onPause` 移除生命週期。
-- **🧭 附近卡撳入去同卡片一樣方向（NEARBY_CARD_SAME_DIRECTION）**：你貼嘅圖一「936 往 銅鑼灣(棉花路) · 碧海藍天」撳入去，圖二紅頂變成「936 往 石圍角」、站序由「銅鑼灣(棉花路)總站」開出 —— 根因唔係 API／SDK，係 `NearbyCardOpen.pick()` 舊版**刻意揀目的地同卡片唔同**嘅官方目錄列（當年「12 往 尖沙咀東 → 12 往 海麗邨」例子）。而家改為：`normalizeDest` 去「往」前綴 → 精確同方向 → `destMatches()` 容忍官方「總站／巴士總站」用字差異同互相包含 → 只有單方向／循環或完全對唔上先用第一列；紅頂、站序、`EXTRA_BOUND`、⇅ 起點全部同卡片同向。**零行為改動之外**：仍唔帶附近站 id／站名、共用 `openDetail()`、零 IO、唔寫入搜尋紀錄、官方 ETA／版本 `1.0.4/5`／上一輪 PERF 同背景定位全部不變；`fallback` 仍帶卡片 dest（紅頂同向）、`bound=""` 如實載全部方向。
 
 - **🔁 P1/P2 全部落地**：E1 轉方向後 `indexOfFirst=-1` 唔再「第一站起」、E2 MTRB 18 次 POST → 10s TTL 快取、E4 predictions 關閉注定空嘅 partner、A1 `getFirstFast()` 8s、A2 GTFS 單檔 retry、E3 `CancellationException` rethrow、E5 LRT `ALL`、E6 即時時鐘；`minify`／backup rules 保持唔郁。
 
@@ -128,7 +125,7 @@
 - **📦 R8 準備好但未開**：`proguard-rules.pro` 補窄範圍 keep，但 `isMinifyEnabled` 仍 `false` —— 官方 R8 收益係其他 App 嘅實測，未經真 Gradle／裝機驗證唔盲開；定位背景執行緒、ETA 分批、`predictKey`、ViewModel 狀態全部冇郁。
 
 
-#### 📅 2026-12-02（最新）：附近路線版面與循環線
+#### 📅 2026-12-02：附近路線版面與循環線
 
 **⑩ 附近路線分車站顯示＋最頂總覽（NEARBY_BY_STATION）**
 
@@ -176,6 +173,14 @@
 - **🧪 純決策層**：`NearbyCardOpen.pick()` 零 Android／零 IO，22 組決策情境（**同方向**、官方「總站」用字差異、單向、循環、聯營、fallback、首尾分開）全過；`LoopTerminiHarness` 另 38 項斷言實跑。
 
 
+
+#### 📅 2026-12-03（今日）：效能 P0、初次背景定位、附近卡同方向
+
+- **⚡ 效能 P0 實測落地（PERF）**：`PERF_ETA_REFRESH_SERIAL`／`etaRefreshJob` 令前景 ETA 更新鏈**同一時間只一條**（舊版 30s tick 會喺 2000m 半徑嗰輪數百個官方請求未完前再開一輪，重疊 HTTP／撞 429／舊結果覆蓋新結果），並正確 `throw CancellationException`；`predictions` 變化改用 `notifyItemRangeChanged(..., PAYLOAD_PREDICTION)` **只更新兩行數字**，唔再全列 rebind；`render()` 刪走重複 `renderFooter()` ＋ `tripsCacheKey` 記憶化 `cardsFrom()`；`fetchCards` 用 `distinctBy` 對同 `(company, stopId)` 只查一次並**保留原距離 rank**；CTB 目錄 timeout `8s → 18s`（實測冷 15.8–17.5s 先 200，8s 令新裝機冇城巴目錄）。零行為改變：官方端點、站序排序、ETA 數字、版本 `1.0.4/5` 全部不變。
+- **📍 開 App 初次自動定位亦改後台（AUTO_LOCATE_INITIAL_BACKGROUND）**：上一輪只把「持續位置更新」落 `HandlerThread`，但 `autoLocateIfAllowed()`／`onResume` 改半徑／權限 granted callback 仍喺 **main** 直接 `vm.loadNearbyRoutes()` → `LocationHelper.current()` 開第二條 IO 定位鏈。而家 `LocationTracker.start()` 註冊完即喺**同一條背景 HandlerThread** `post { deliverInitial(...) }`：新鮮 `lastKnown`（2 分鐘）／一次性 `requestSingleUpdate`／9s 逾時 fallback 全部落背景，經 `deliverFix()` 共用去重 → `onMoved` → `loadNearbyRoutesFromFix()` → ViewModel(IO) 查站／查所有路線 ETA／組卡／排序。**前台只經 LiveData 顯示新定位位置的車站**，另剩 `permissionHint`／`nearbyLoaded` 兩個顯示旗標；極端「零可用 provider」後備亦改由 `LocationTracker.onBackground { vm.loadNearbyRoutes(...) }` 保持喺背景。三種 fix 來源字串同 `LocationHelper.current()` 逐字對齊（「裝置定位」／「上次定位（較舊）」／「定位逾時 · 預設位置（中環）」），**零行為改變**、唔加 Service／WorkManager／`ACCESS_BACKGROUND_LOCATION`、唔改 `onResume` 註冊／`onPause` 移除生命週期。
+- **🧭 附近卡撳入去同卡片一樣方向（NEARBY_CARD_SAME_DIRECTION）**：你貼嘅圖一「936 往 銅鑼灣(棉花路) · 碧海藍天」撳入去，圖二紅頂變成「936 往 石圍角」、站序由「銅鑼灣(棉花路)總站」開出 —— 根因唔係 API／SDK，係 `NearbyCardOpen.pick()` 舊版**刻意揀目的地同卡片唔同**嘅官方目錄列（當年「12 往 尖沙咀東 → 12 往 海麗邨」例子）。而家改為：`normalizeDest` 去「往」前綴 → 精確同方向 → `destMatches()` 容忍官方「總站／巴士總站」用字差異同互相包含 → 只有單方向／循環或完全對唔上先用第一列；紅頂、站序、`EXTRA_BOUND`、⇅ 起點全部同卡片同向。**零行為改動之外**：仍唔帶附近站 id／站名、共用 `openDetail()`、零 IO、唔寫入搜尋紀錄、官方 ETA／版本 `1.0.4/5`／上一輪 PERF 同背景定位全部不變；`fallback` 仍帶卡片 dest（紅頂同向）、`bound=""` 如實載全部方向。
+- **📌 今日應用版本狀態（TODAY_VERSION_STATUS，2026-12-03）**：`versionName = 1.0.4`／`versionCode = 5`、`applicationId = hk.eta.app`、**Android 7.0–17（minSdk 24 → compile / target SDK 37／API 37）**、AGP **9.5.3** ＋ Gradle **9.8.2** ＋ AGP 內置 KGP **2.2.10** ＋ JDK 17 ＋ Build Tools **36.0.0**、簽章指紋 `FE:7B:35:E1…20:02:57`；`RELEASE_VERSION_GATE` 仍指向 `v1.0.4`。**今日只把 Release 說明更新到 2026-12-03，冇改功能碼、冇再 bump 版本、冇重新編譯 APK、冇打 tag、冇代 push**；正式 `hketa-v1.0.4-release.apk` 要由 CI 由呢份 source 重新組裝並通過版本閘門，改說明唔等於改 APK。
+
 ### ✨ 功能總覽（沿用 v1.0.3，含本版增強）
 
 - **8 種交通模式**：九巴、龍運（按路線分開顯示）、城巴、嶼巴、綠色專線小巴、港鐵重鐵、輕鐵、港鐵接駁巴士；渡輪／電車／的士等如實留空。
@@ -204,7 +209,7 @@
 - `preflight` **144 個必要檔案**齊全；`static checks` **462 條 / 0 FAIL**、inline preflight、`yaml.safe_load`、XML well-formed、全部 Kotlin 括號平衡全綠。
 - ECJ 17 實編譯 **84 class**；**10 個 Java harness**（新增 `LoopTerminiHarness` **38 assertions**）＋ 38 項 published-release backfill 全過。
 - 22 組決策情境（**同方向配對**、圖一→圖二、單向／循環／聯營、fallback、首尾分開、站內排序）＋ 19 條符號對照全過。
-- 中英雙語對稱、**十三組**改動中英各 13 個組標題、5 段 `#### 📅` 日期分組；舊 repo 覆蓋 bytes 差異 0、完整包解壓三閘再跑一次全綠。
+- 中英雙語對稱、**十三組**改動中英各 13 個組標題、6 段 `#### 📅` 日期分組；舊 repo 覆蓋 bytes 差異 0、完整包解壓三閘再跑一次全綠。
 - 路線／站名／座標來自香港政府官方開放數據（DATA.GOV.HK、data.etabus.gov.hk、rt.data.gov.hk、data.etagmb.gov.hk、運輸署 GTFS）；實時到站時間向官方 API 即時查詢。
 
 ### ⚠️ 已知限制
@@ -221,7 +226,7 @@
 
 ## English
 
-### 🆕 Highlights (2026-11-27 → latest 2026-12-02)
+### 🆕 Highlights (2026-11-27 → today 2026-12-03)
 
 #### 📅 2026-11-27 (after v1.0.3): both network restrictions removed
 
@@ -256,9 +261,6 @@
 - **🛠 Six fixes**: `splitEnds()` accepts the official `" > "`; `destFor(CTB)` honestly returns an empty string and falls back to the stop sequence; `kmbServiceTypes()` enumerates special trips; the working `/stop-eta/` comes first and a 422 no longer retries with another UA; GMB / rail show "(direction not fetched)" or the official line name.
 
 - **⚡ Measured performance**: `destFor` 8.61 → **0.0019 ms/call** (~4500×), `preload` 429.8 → **168.4 ms**, repeated `search("1")` lookups 2947 → **13 ms**; error bodies capped at 8KB; APK size + optional `sha256` check, dual-gated PR writes and a pinned Gradle 8.7 SHA-256 were added.
-- **⚡ Perf P0 landed (PERF)**: `etaRefreshJob` keeps **exactly one** foreground ETA refresh chain alive (the old 30s tick started a new round while the 2000 m radius round with hundreds of official requests was still running — overlapping HTTP, 429s and stale results overwriting fresh ones), with proper `CancellationException` propagation; prediction changes now use `notifyItemRangeChanged(..., PAYLOAD_PREDICTION)` to **update only the two number lines** instead of rebinding every row; `render()` drops the duplicate `renderFooter()` and memoises `cardsFrom()` via `tripsCacheKey`; `fetchCards` uses `distinctBy` so each `(company, stopId)` is queried once while **preserving the original distance rank**; CTB catalogue timeout `8s → 18s` (measured cold 15.8–17.5s to 200, 8s left fresh installs with no Citybus catalogue). Zero behaviour change: official endpoints, stop ordering, ETA numbers and `1.0.4/5` are untouched.
-- **📍 Initial auto-locate on app launch is now background too (AUTO_LOCATE_INITIAL_BACKGROUND)**: the previous round moved only the *continuous* position updates onto the `HandlerThread`, while `autoLocateIfAllowed()`, the `onResume` radius-change path and the permission-granted callback still opened a **second** IO location chain from the **main** thread via `vm.loadNearbyRoutes()` → `LocationHelper.current()`. Now `LocationTracker.start()` posts `deliverInitial(...)` to the **same background HandlerThread** right after registering: fresh `lastKnown` (2 min) / one-shot `requestSingleUpdate` / 9s timeout fallback all run off-main, share `deliverFix()` de-bouncing, then `onMoved` → `loadNearbyRoutesFromFix()` → ViewModel(IO) for stop lookup, all-route ETA, card building and sorting. **The foreground only renders the newly located stops via LiveData**, plus the two display flags `permissionHint` / `nearbyLoaded`; even the extreme "no usable provider" fallback stays off-main through `LocationTracker.onBackground { vm.loadNearbyRoutes(...) }`. All three fix source strings match `LocationHelper.current()` verbatim, so there is **zero behaviour change** — no Service / WorkManager / `ACCESS_BACKGROUND_LOCATION`, and the `onResume` register / `onPause` remove lifecycle is untouched.
-- **🧭 Nearby card now opens the SAME direction as the card (NEARBY_CARD_SAME_DIRECTION)**: in your screenshots, image 1 ("936 往 銅鑼灣(棉花路) · 碧海藍天") opened image 2 with the header "936 往 石圍角" and a sequence starting at "銅鑼灣(棉花路)總站" — the root cause was neither the API nor the SDK: the old `NearbyCardOpen.pick()` **deliberately selected the catalogue row whose destination differed from the card** (the old "12 to Tsim Sha Tsui East → 12 to Lai Chi Kok Bay" example). Now: `normalizeDest` strips the "往" prefix → exact same-direction match → `destMatches()` tolerates official "總站 / 巴士總站" wording differences and mutual containment → only single-direction / circular lines or a total wording mismatch fall back to the first row; the red header, stop sequence, `EXTRA_BOUND` and ⇅ starting point all match the card. **No other behaviour changed**: still no nearby stop id / name, shared `openDetail()`, zero IO, no search-history write; official ETA, `1.0.4/5`, the previous PERF work and the background initial-locate work are all untouched; `fallback` still carries the card dest (same-direction header) with `bound=""` honestly loading all directions.
 
 - **🔁 Every P1/P2 landed**: E1 stops direction switches starting at stop 0 from `indexOfFirst=-1`, E2 turns 18 MTRB POSTs into a 10 s TTL cache, E4 disables doomed partner lookups, A1 adds `getFirstFast()` 8 s, A2 retries a GTFS file once, E3 rethrows `CancellationException`, E5 accepts LRT `ALL`, E6 uses a live clock; `minify` / backup rules stay untouched.
 
@@ -335,7 +337,7 @@
 - **📦 R8 prepared, not enabled**: `proguard-rules.pro` gains narrow keep rules but `isMinifyEnabled` stays `false` — the published R8 gains belong to other apps, and it is not switched on without a real Gradle / device run; background location, ETA batching, `predictKey` and ViewModel state are untouched.
 
 
-#### 📅 2026-12-02 (latest): nearby-route layout and circular lines
+#### 📅 2026-12-02: nearby-route layout and circular lines
 
 **⑩ Nearby routes grouped by station + top summary (NEARBY_BY_STATION)**
 
@@ -383,6 +385,14 @@
 - **🧪 Pure decision layer**: `NearbyCardOpen.pick()` has no Android / IO; 22 decision scenarios (**same direction**, official "總站" wording differences, single direction, circular, joint, fallback, split ends) all pass, plus 38 assertions in `LoopTerminiHarness`.
 
 
+
+#### 📅 2026-12-03 (today): perf P0, initial background locate, same-direction nearby card
+
+- **⚡ Perf P0 landed (PERF)**: `PERF_ETA_REFRESH_SERIAL` / `etaRefreshJob` keeps **exactly one** foreground ETA refresh chain alive (the old 30s tick started a new round while the 2000 m radius round with hundreds of official requests was still running — overlapping HTTP, 429s and stale results overwriting fresh ones), with proper `CancellationException` propagation; prediction changes now use `notifyItemRangeChanged(..., PAYLOAD_PREDICTION)` to **update only the two number lines** instead of rebinding every row; `render()` drops the duplicate `renderFooter()` and memoises `cardsFrom()` via `tripsCacheKey`; `fetchCards` uses `distinctBy` so each `(company, stopId)` is queried once while **preserving the original distance rank**; CTB catalogue timeout `8s → 18s` (measured cold 15.8–17.5s to 200, 8s left fresh installs with no Citybus catalogue). Zero behaviour change: official endpoints, stop ordering, ETA numbers and `1.0.4/5` are untouched.
+- **📍 Initial auto-locate on app launch is now background too (AUTO_LOCATE_INITIAL_BACKGROUND)**: the previous round moved only the *continuous* position updates onto the `HandlerThread`, while `autoLocateIfAllowed()`, the `onResume` radius-change path and the permission-granted callback still opened a **second** IO location chain from the **main** thread via `vm.loadNearbyRoutes()` → `LocationHelper.current()`. Now `LocationTracker.start()` posts `deliverInitial(...)` to the **same background HandlerThread** right after registering: fresh `lastKnown` (2 min) / one-shot `requestSingleUpdate` / 9s timeout fallback all run off-main, share `deliverFix()` de-bouncing, then `onMoved` → `loadNearbyRoutesFromFix()` → ViewModel(IO) for stop lookup, all-route ETA, card building and sorting. **The foreground only renders the newly located stops via LiveData**, plus the two display flags `permissionHint` / `nearbyLoaded`; even the extreme "no usable provider" fallback stays off-main through `LocationTracker.onBackground { vm.loadNearbyRoutes(...) }`. All three fix source strings match `LocationHelper.current()` verbatim, so there is **zero behaviour change** — no Service / WorkManager / `ACCESS_BACKGROUND_LOCATION`, and the `onResume` register / `onPause` remove lifecycle is untouched.
+- **🧭 Nearby card now opens the SAME direction as the card (NEARBY_CARD_SAME_DIRECTION)**: in your screenshots, image 1 ("936 往 銅鑼灣(棉花路) · 碧海藍天") opened image 2 with the header "936 往 石圍角" and a sequence starting at "銅鑼灣(棉花路)總站" — the root cause was neither the API nor the SDK: the old `NearbyCardOpen.pick()` **deliberately selected the catalogue row whose destination differed from the card** (the old "12 to Tsim Sha Tsui East → 12 to Lai Chi Kok Bay" example). Now: `normalizeDest` strips the "往" prefix → exact same-direction match → `destMatches()` tolerates official "總站 / 巴士總站" wording differences and mutual containment → only single-direction / circular lines or a total wording mismatch fall back to the first row; the red header, stop sequence, `EXTRA_BOUND` and ⇅ starting point all match the card. **No other behaviour changed**: still no nearby stop id / name, shared `openDetail()`, zero IO, no search-history write; official ETA, `1.0.4/5`, the previous PERF work and the background initial-locate work are all untouched; `fallback` still carries the card dest (same-direction header) with `bound=""` honestly loading all directions.
+- **📌 Today's app version status (TODAY_VERSION_STATUS, 2026-12-03)**: `versionName = 1.0.4` / `versionCode = 5`, `applicationId = hk.eta.app`, **Android 7.0–17 (minSdk 24 → compile / target SDK 37 / API 37)**, AGP **9.5.3** + Gradle **9.8.2** + AGP built-in KGP **2.2.10** + JDK 17 + Build Tools **36.0.0**, signing fingerprint `FE:7B:35:E1…20:02:57`; `RELEASE_VERSION_GATE` still points at `v1.0.4`. **Today only the release notes were brought up to 2026-12-03 — no feature-code change, no further version bump, no recompiled APK, no tag, no push on your behalf**; the production `hketa-v1.0.4-release.apk` must still be assembled by CI from this source and pass the version gate. Editing notes never touches the APK.
+
 ### ✨ Feature overview (from v1.0.3, with this release's enhancements)
 
 - **8 transport modes**: KMB, LWB (split per route), Citybus, NLB, green minibus, MTR heavy rail, Light Rail and MTR feeder bus; ferry / tram / taxi entries stay honestly empty.
@@ -411,7 +421,7 @@
 - `preflight`: all **144 required files** present; **462 static checks / 0 FAIL**, inline preflight, `yaml.safe_load`, well-formed XML and balanced Kotlin brackets all green.
 - ECJ 17 compiles **84 classes**; **10 Java harnesses** (new `LoopTerminiHarness` with **38 assertions**) + 38 published-release backfill checks pass.
 - 22 decision scenarios (**same-direction matching**, image 1 → image 2, single direction / circular / joint, fallback, split termini, station sorting) + 19 symbol checks pass.
-- Fully bilingual: **thirteen groups** with 13 group headings per language and 5 `#### 📅` date groups; overlaying the pack on an old repo gives 0 byte differences, and the full pack re-runs all three gates green.
+- Fully bilingual: **thirteen groups** with 13 group headings per language and 6 `#### 📅` date groups; overlaying the pack on an old repo gives 0 byte differences, and the full pack re-runs all three gates green.
 - Routes / stop names / coordinates come from Hong Kong government open data (DATA.GOV.HK, data.etabus.gov.hk, rt.data.gov.hk, data.etagmb.gov.hk, TD GTFS); live arrivals are always queried from the official APIs.
 
 ### ⚠️ Known limitations
