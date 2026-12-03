@@ -3308,12 +3308,20 @@ check("NEARBY_CARD_OPENS_SEARCH_DETAIL: pure Kotlin picker uses PRELOADED offici
           "fun normalizeDest(s: String): String",
           "fun companyMatches(cardCompany: String, rowCompany: String): Boolean",
           "fun pick(", "fun fallback(",
-          "val opposite = candidates.firstOrNull",
+          # NEARBY_CARD_SAME_DIRECTION: 唔准再揀相反方向
+          "NEARBY_CARD_SAME_DIRECTION",
+          "val sameDirection = candidates.firstOrNull",
+          "fun destMatches(", "private fun looseDest(",
+          "normalizeDest(it.dest) == wanted",
           "JointRoutes.isJointCompany(cardCompany)"))
       and "import android." not in open_kt
       and "HttpJson" not in open_kt
       and "RouteSearch.preload()" not in open_kt
-      and ".take(" not in open_kt)
+      and ".take(" not in open_kt
+      and "val opposite" not in open_kt
+      and "normalizeDest(it.dest) != wanted" not in open_kt
+      and "NEARBY_CARD_SAME_DIRECTION" in
+          read(UI / "MainActivity.kt"))
 check("NEARBY_CARD_OPENS_SEARCH_DETAIL: Home card reuses the SAME detail extras as search",
       all(s in main_kt for s in (
           "NearbyCardOpen.pick(", "NearbyCardOpen.fallback(",

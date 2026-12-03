@@ -799,6 +799,10 @@ def main() -> int:
          "EtaViewModel.kt 仍係舊版（附近路線仍係舊 6 個 StopOption 配額）",
          "由完整 zip 覆蓋 EtaViewModel.kt"),
         # LOCATION_AUTO_UPDATE
+        ("app/src/main/java/hk/eta/app/ui/NearbyCardOpen.kt",
+         "NEARBY_CARD_SAME_DIRECTION",
+         "NearbyCardOpen.kt 仍係舊版：附近卡撳入去會揀相反方向（936 往銅鑼灣變成往石圍角）",
+         "由完整 zip 覆蓋 NearbyCardOpen.kt：pick() 優先揀同卡片一樣方向嘅官方目錄列"),
         ("app/src/main/java/hk/eta/app/ui/LocationTracker.kt",
          "AUTO_LOCATE_INITIAL_BACKGROUND",
          "LocationTracker.kt 仍係舊版：只有「持續位置更新」落背景，開 App 初次自動定位仍喺 main 開第二條 IO 定位鏈",
