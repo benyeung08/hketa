@@ -125,13 +125,13 @@ class StopAdapter(private val onClick: (StopOption) -> Unit) :
 
     override fun onBindViewHolder(holder: VH, position: Int) {
         val stop = items[position]
-        holder.seq.text = if (stop.bound == EtaRepository.NEARBY) {
+        holder.seq.l10nText = if (stop.bound == EtaRepository.NEARBY) {
             "${stop.seq} m"
         } else {
             "#${stop.seq}"
         }
         // APP1933 puts the stop id in brackets after the Chinese stop name.
-        holder.name.text = App1933Format.stopLabel(stop.stopName, stop.stopId)
+        holder.name.l10nText = App1933Format.stopLabel(stop.stopName, stop.stopId)
         val bits = mutableListOf<String>()
         operatorLabel(stop.company, stop.route).takeIf { it.isNotEmpty() }
             ?.let { bits.add(it) }
@@ -141,7 +141,7 @@ class StopAdapter(private val onClick: (StopOption) -> Unit) :
         if (stop.note.isNotEmpty()) {
             bits.add(stop.note)
         }
-        holder.meta.text = bits.joinToString(" · ")
+        holder.meta.l10nText = bits.joinToString(" · ")
         holder.root.setOnClickListener { onClick(stop) }
     }
 
@@ -175,26 +175,26 @@ class EtaAdapter : RecyclerView.Adapter<EtaAdapter.VH>() {
 
     override fun onBindViewHolder(holder: VH, position: Int) {
         val eta = items[position]
-        holder.route.text = eta.route
-        holder.dest.text = eta.destTc.ifEmpty { "往總站" }
+        holder.route.l10nText = eta.route
+        holder.dest.l10nText = eta.destTc.ifEmpty { "往總站" }
 
         val minutes = ((eta.etaMillis - System.currentTimeMillis()) / 60_000L)
             .toInt().coerceAtLeast(0)
-        holder.minutes.text = when {
+        holder.minutes.l10nText = when {
             minutes <= 0 -> "即將到站"
             minutes <= 60 -> "$minutes 分鐘"
             else -> TimeUtils.hhmm(eta.etaMillis)
         }
 
-        holder.company.text = operatorLabel(eta.company, eta.route)
+        holder.company.l10nText = operatorLabel(eta.company, eta.route)
         holder.company.setTextColor(holder.company.context.getColor(operatorColor(eta.company)))
-        holder.time.text = TimeUtils.hhmm(eta.etaMillis) + " HKT"
+        holder.time.l10nText = TimeUtils.hhmm(eta.etaMillis) + " HKT"
 
         val stamp = TimeUtils.parseHkIso(eta.dataTimestampIso)
             .takeIf { it > 0L } ?: TimeUtils.parseHkCompact(eta.dataTimestampIso)
         val stampText = if (stamp > 0L) " · 資料 ${TimeUtils.hhmm(stamp)}" else ""
-        holder.meta.text = "第 ${eta.etaSeq} 班 · ${directionLabel(eta.dir)}$stampText"
-        holder.remark.text = eta.remarkTc.ifEmpty { "實時預計到站時間" }
+        holder.meta.l10nText = "第 ${eta.etaSeq} 班 · ${directionLabel(eta.dir)}$stampText"
+        holder.remark.l10nText = eta.remarkTc.ifEmpty { "實時預計到站時間" }
     }
 
     override fun getItemCount(): Int = items.size

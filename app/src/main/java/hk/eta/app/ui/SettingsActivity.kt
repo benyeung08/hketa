@@ -38,6 +38,9 @@ import java.util.TimeZone
 class SettingsActivity : AppCompatActivity() {
 
     // --- 懸浮液態玻璃導航欄 --------------------------------------------------
+    // TRAFFIC_NEWS_TICKER: 全部頁面共用嘅官方特別交通消息快訊條
+    private var trafficNewsBar: TrafficNewsBar? = null
+
     private lateinit var swNavGlass: SwitchCompat
     private lateinit var tvNavGlassStatus: TextView
     private lateinit var spNavMaterial: Spinner
@@ -77,6 +80,9 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var btnReleasePage: View
     private lateinit var progressApp: ProgressBar
     private lateinit var tvAppUpdateStatus: TextView
+    // APP_UPDATE_NOTIFY
+    private lateinit var swNotifyApp: SwitchCompat
+    private lateinit var tvNotifyPermission: TextView
     private lateinit var tvReleaseNotes: TextView
 
     // --- App 簽名一致性 -------------------------------------------------------
@@ -90,6 +96,19 @@ class SettingsActivity : AppCompatActivity() {
     private var checking = false
     private val mainHandler = Handler(Looper.getMainLooper())
 
+    /** 只喺用戶主動撳開關／狀態列先請求，開 App 唔會彈權限對話框。 */
+    private val notifyPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        renderNotifyStatus()
+        Toast.makeText(
+            this,
+            if (granted) R.string.app_update_notify_granted
+            else R.string.app_update_notify_denied,
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+
     private val unknownSourcesLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) {
@@ -100,23 +119,31 @@ class SettingsActivity : AppCompatActivity() {
             )
             renderSignatureCheck(check)
             if (check.ok && ApkInstaller.install(this, apk)) {
-                tvAppUpdateStatus.text = getString(R.string.app_update_download_done)
+                tvAppUpdateStatus.l10nText = getString(R.string.app_update_download_done)
             } else if (!check.ok) {
                 apk.delete()
                 pendingApk = null
-                tvAppUpdateStatus.text = getString(
+                tvAppUpdateStatus.l10nText = getString(
                     R.string.app_update_signature_failed, check.reason
                 )
             }
         }
     }
 
+    /** LANGUAGE_SWITCH: 每個 Activity 都用同一個 wrap，API 24–37 一致。 */
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
+        // TRAFFIC_NEWS_TICKER: 呢個 Activity 都顯示交通快訊（官方即時 XML）
+        trafficNewsBar = TrafficNewsBar(this, findViewById(R.id.trafficNewsBar))
         RouteDataStore.init(applicationContext)
 
         bindViews()
+        setupLanguageSection()
         setupNavGlassSection()
         setupEtaRefreshSection()
         setupRadiusSection()
@@ -125,6 +152,10 @@ class SettingsActivity : AppCompatActivity() {
         showInstalledFingerprint()
 
         render(RouteDataStore.meta())
+        // 由更新通知撳入嚟：直接展開「更新應用程式」進階區
+        if (intent.getBooleanExtra(AppUpdateNotifier.EXTRA_OPEN_APP_UPDATE, false)) {
+            expandAdvanced()
+        }
         if (AppUpdatePrefs.isDue(this) &&
             AppUpdatePrefs.repo(this).isNotBlank()
         ) {
@@ -133,10 +164,12 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     override fun onResume() {
+        trafficNewsBar?.onResume()
         super.onResume()
         // 由系統設定改外觀返嚟：狀態文字同步
         renderNavGlassStatus()
         renderEtaRefreshSection()
+        renderNotifyStatus()
         // An automatic background update may have finished while this screen was paused.
         if (!RouteDataStore.refreshBusy()) render(RouteDataStore.meta())
     }
@@ -172,6 +205,8 @@ class SettingsActivity : AppCompatActivity() {
         advancedAppUpdate = findViewById(R.id.advancedAppUpdate)
         etRepo = findViewById(R.id.etRepo)
         swAutoApp = findViewById(R.id.swAutoApp)
+        swNotifyApp = findViewById(R.id.swNotifyApp)
+        tvNotifyPermission = findViewById(R.id.tvNotifyPermission)
         btnCheckApp = findViewById(R.id.btnCheckApp)
         btnDownloadApk = findViewById(R.id.btnDownloadApk)
         btnReleasePage = findViewById(R.id.btnReleasePage)
@@ -185,6 +220,36 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     // -------------------------------------------------- 懸浮液態玻璃導航欄
+
+    /** LANGUAGE_SWITCH: 三態；初始 setSelection 唔觸發 recreate。 */
+    private fun setupLanguageSection() {
+        val sp = findViewById<Spinner>(R.id.spLanguage)
+        val labels = arrayOf(
+            getString(R.string.language_system),
+            getString(R.string.language_zh),
+            getString(R.string.language_zh_hans),
+            getString(R.string.language_en)
+        )
+        sp.adapter = android.widget.ArrayAdapter(
+            this, android.R.layout.simple_spinner_item, labels
+        ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+        val current = LocaleHelper.mode(this)
+        sp.setSelection(LocaleHelper.MODES.indexOf(current).coerceAtLeast(0), false)
+        var ready = false
+        sp.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(
+                parent: android.widget.AdapterView<*>?, view: android.view.View?,
+                position: Int, id: Long
+            ) {
+                if (!ready) { ready = true; return }
+                val m = LocaleHelper.MODES.getOrElse(position) { LocaleHelper.MODE_SYSTEM }
+                if (m == LocaleHelper.mode(this@SettingsActivity)) return
+                LocaleHelper.setMode(this@SettingsActivity, m)
+                recreate()
+            }
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+        }
+    }
 
     private fun setupNavGlassSection() {
         swNavGlass.isChecked = NavGlassPrefs.followSystem(this)
@@ -219,7 +284,7 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun renderNavGlassStatus() {
-        tvNavGlassStatus.text = getString(
+        tvNavGlassStatus.l10nText = getString(
             R.string.nav_glass_status, NavGlass.status(this)
         )
     }
@@ -267,11 +332,11 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun renderEtaRefreshSection() {
         val on = EtaRefreshPrefs.enabled(this)
-        etaRefreshPickerValue.text =
+        etaRefreshPickerValue.l10nText =
             (EtaRefreshPrefs.selectedIntervalMs(this) / 1000L).toString()
         etaRefreshPickerRoot.alpha = if (on) 1f else 0.45f
         etaRefreshPickerRoot.isEnabled = on
-        tvEtaRefreshStatus.text = EtaRefreshPrefs.settingsLabel(this)
+        tvEtaRefreshStatus.l10nText = EtaRefreshPrefs.settingsLabel(this)
     }
 
     // -------------------------------------------------- 定位附近路線嘅距離
@@ -302,7 +367,7 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun renderRadiusPicker() {
-        radiusPickerValue.text = NearbyRadiusPrefs.radiusMeters(this).toString()
+        radiusPickerValue.l10nText = NearbyRadiusPrefs.radiusMeters(this).toString()
     }
 
     // ------------------------------------------------------------- 線路資料更新
@@ -331,23 +396,26 @@ class SettingsActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnClear).setOnClickListener {
             RouteDataStore.clear()
             render(RouteDataStore.meta())
-            tvUpdateStatus.text = getString(R.string.clear_done)
+            tvUpdateStatus.l10nText = getString(R.string.clear_done)
             Toast.makeText(this, R.string.clear_done, Toast.LENGTH_SHORT).show()
         }
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
     }
 
     private fun doUpdate() {
+        // OFFICIAL_FARE_AUTO_UPDATE：手動更新唔等「同日已同步」去重，
+        // 強制即時重查官方車資；開 App 嘅自動更新仍然全自動、唔使撳。
+        RouteDataStore.requestFareForce()
         // NO_NETWORK_GATE：唔預先擋低；來源失敗由 Report 如實列出。
         btnUpdate.isEnabled = false
         progress.visibility = View.VISIBLE
-        tvUpdateStatus.text = getString(R.string.updating)
+        tvUpdateStatus.l10nText = getString(R.string.updating)
         lifecycleScope.launch {
             // Any network: the Wi-Fi-only restriction was removed.
             val report = withContext(Dispatchers.IO) { RouteDataStore.refresh() }
             btnUpdate.isEnabled = true
             progress.visibility = View.GONE
-            tvUpdateStatus.text = if (report.skipped || report.busy) {
+            tvUpdateStatus.l10nText = if (report.skipped || report.busy) {
                 report.message
             } else {
                 "${report.message} · ${getString(R.string.update_note_live_eta)}"
@@ -359,21 +427,27 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun render(report: RouteDataStore.Report) {
-        tvLastUpdate.text = if (report.updatedAt > 0L) {
+        tvLastUpdate.l10nText = if (report.updatedAt > 0L) {
             getString(R.string.last_update_at, hkt(report.updatedAt))
         } else {
             getString(R.string.last_update_never)
         }
-        tvSummary.text = getString(
+        tvSummary.l10nText = getString(
             R.string.summary_format, report.okCount, report.total, report.records
         )
-        tvSources.text = if (report.sources.isEmpty()) {
+        tvSources.l10nText = if (report.sources.isEmpty()) {
             getString(R.string.sources_placeholder)
         } else {
             report.sources.joinToString("\n") { s ->
                 // GOV_IN_ROUTE_UPDATE: 政府班次資料係正式來源，顯示「N 個 GTFS
                 // 檔案」而唔係當普通「N 筆」目錄紀錄；失敗／略過如實列出。
                 val detail = when {
+                    // OFFICIAL_FARE_AUTO_UPDATE：獨立一行，連「沿用上次
+                    // 快取／回落隨包快照」都如實顯示，唔扮即時成功。
+                    s.file == RouteDataStore.FARE_SOURCE && s.ok ->
+                        getString(R.string.sources_fare_ok, s.count, s.error)
+                    s.file == RouteDataStore.FARE_SOURCE && s.skipped ->
+                        getString(R.string.sources_gov_skipped, s.error)
                     s.file == RouteDataStore.GOV_SOURCE && s.ok ->
                         getString(R.string.sources_gov_files, s.count)
                     s.file == RouteDataStore.GOV_SOURCE && s.skipped ->
@@ -393,8 +467,8 @@ class SettingsActivity : AppCompatActivity() {
     private fun setupAppUpdateSection() {
         currentVersion = AppUpdatePrefs.installedVersion(this)
         // 對照截圖：v2.8.4 · 83。版本名統一加 "v"，右邊係 versionCode（build）。
-        tvAppVersion.text = versionLabel()
-        tvAppBuild.text = AppUpdatePrefs.installedVersionCode(this).toString()
+        tvAppVersion.l10nText = versionLabel()
+        tvAppBuild.l10nText = AppUpdatePrefs.installedVersionCode(this).toString()
 
         etRepo.setText(AppUpdatePrefs.repo(this))
         swAutoApp.isChecked = AppUpdatePrefs.autoCheck(this)
@@ -402,6 +476,26 @@ class SettingsActivity : AppCompatActivity() {
             AppUpdatePrefs.setAutoCheck(this, enabled)
             renderPillStatus()
         }
+
+        // APP_UPDATE_NOTIFY: 用戶可關；開啟時若 Android 13+ 未授權就即時請求
+        swNotifyApp.isChecked = AppUpdatePrefs.notifyEnabled(this)
+        swNotifyApp.setOnCheckedChangeListener { _, enabled ->
+            AppUpdatePrefs.setNotifyEnabled(this, enabled)
+            if (enabled && !AppUpdateNotifier.hasPermission(this)
+                && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                notifyPermissionLauncher.launch(AppUpdateNotifier.PERMISSION)
+            }
+            renderNotifyStatus()
+        }
+        tvNotifyPermission.setOnClickListener {
+            if (!AppUpdateNotifier.hasPermission(this)
+                && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                notifyPermissionLauncher.launch(AppUpdateNotifier.PERMISSION)
+            } else {
+                renderNotifyStatus()
+            }
+        }
+        renderNotifyStatus()
 
         // 三個捷徑：⟳ 重新檢查 / 🕐 更新記錄 / ⧉ 複製版本資訊
         pillRefresh.setOnClickListener { triggerCheck() }
@@ -414,12 +508,26 @@ class SettingsActivity : AppCompatActivity() {
         btnReleasePage.setOnClickListener { openReleasePage() }
 
         if (AppUpdatePrefs.hasUpdate(this) && AppUpdatePrefs.latestTag(this).isNotEmpty()) {
-            tvAppUpdateStatus.text = getString(
+            tvAppUpdateStatus.l10nText = getString(
                 R.string.app_update_cached_found,
                 AppUpdatePrefs.latestTag(this)
             )
         }
         renderPillStatus()
+    }
+
+    /** APP_UPDATE_NOTIFY: 如實顯示權限／開關狀態，唔扮「已發通知」。 */
+    private fun renderNotifyStatus() {
+        if (!::swNotifyApp.isInitialized || !::tvNotifyPermission.isInitialized) return
+        tvNotifyPermission.l10nText = when {
+            !AppUpdatePrefs.notifyEnabled(this) ->
+                getString(R.string.app_update_notify_off)
+            !AppUpdateNotifier.hasPermission(this) ->
+                getString(R.string.app_update_notify_need_permission)
+            android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU ->
+                getString(R.string.app_update_notify_old_system)
+            else -> getString(R.string.app_update_notify_on)
+        }
     }
 
     private fun versionLabel(): String = "v" + currentVersion.removePrefix("v")
@@ -433,7 +541,7 @@ class SettingsActivity : AppCompatActivity() {
     private fun toggleAdvanced() {
         if (advancedAppUpdate.visibility == View.VISIBLE) {
             advancedAppUpdate.visibility = View.GONE
-            btnAdvanced.text = getString(R.string.pill_advanced_open)
+            btnAdvanced.l10nText = getString(R.string.pill_advanced_open)
         } else {
             expandAdvanced()
         }
@@ -443,7 +551,7 @@ class SettingsActivity : AppCompatActivity() {
     private fun expandAdvanced() {
         if (advancedAppUpdate.visibility != View.VISIBLE) {
             advancedAppUpdate.visibility = View.VISIBLE
-            btnAdvanced.text = getString(R.string.pill_advanced_close)
+            btnAdvanced.l10nText = getString(R.string.pill_advanced_close)
         }
     }
 
@@ -457,7 +565,7 @@ class SettingsActivity : AppCompatActivity() {
             tag.isNotEmpty() -> getString(R.string.pill_status_latest)
             else -> getString(R.string.pill_status_never)
         }
-        tvPillStatus.text = if (last > 0L) {
+        tvPillStatus.l10nText = if (last > 0L) {
             getString(R.string.pill_status_checked, hkt(last), state)
         } else {
             state
@@ -508,7 +616,7 @@ class SettingsActivity : AppCompatActivity() {
         // NO_NETWORK_GATE：唔預先擋低；catch 會如實報 app_update_failed。
         val repo = etRepo.text.toString().trim()
         if (repo.isEmpty()) {
-            tvAppUpdateStatus.text = getString(R.string.app_update_no_repo)
+            tvAppUpdateStatus.l10nText = getString(R.string.app_update_no_repo)
             if (manual) Toast.makeText(this, R.string.app_update_no_repo, Toast.LENGTH_SHORT).show()
             return
         }
@@ -520,8 +628,8 @@ class SettingsActivity : AppCompatActivity() {
         btnReleasePage.isEnabled = false
         pillRefresh.isEnabled = false
         pillRefresh.alpha = 0.45f
-        tvAppUpdateStatus.text = getString(R.string.app_update_checking)
-        tvPillStatus.text = getString(R.string.pill_status_checking)
+        tvAppUpdateStatus.l10nText = getString(R.string.app_update_checking)
+        tvPillStatus.l10nText = getString(R.string.pill_status_checking)
 
         lifecycleScope.launch {
             try {
@@ -530,9 +638,13 @@ class SettingsActivity : AppCompatActivity() {
                 val newer = AppUpdate.compareVersions(currentVersion, release.tag) > 0
                 AppUpdatePrefs.cacheResult(this@SettingsActivity, release.tag, newer)
                 AppUpdatePrefs.markChecked(this@SettingsActivity)
+                // APP_UPDATE_NOTIFY: 手動／自動兩個檢查入口共用同一去重閘
+                AppUpdateNotifier.maybeNotify(
+                    this@SettingsActivity, release.tag, release.name, newer)
+                renderNotifyStatus()
                 renderPillStatus()
 
-                tvAppUpdateStatus.text = when {
+                tvAppUpdateStatus.l10nText = when {
                     newer && release.hasApk() ->
                         getString(R.string.app_update_found, release.tag,
                             AppUpdate.humanSize(release.apkSize))
@@ -540,7 +652,7 @@ class SettingsActivity : AppCompatActivity() {
                     else -> getString(R.string.app_update_up_to_date, release.tag)
                 }
                 val pre = if (release.prerelease) getString(R.string.app_update_prerelease) else ""
-                tvReleaseNotes.text = buildString {
+                tvReleaseNotes.l10nText = buildString {
                     append(release.name).append(' ').append(pre).append('\n')
                     if (release.publishedAt.isNotEmpty()) {
                         append(release.publishedAt.take(10)).append('\n')
@@ -558,10 +670,10 @@ class SettingsActivity : AppCompatActivity() {
                 }
             } catch (e: Exception) {
                 val reason = e.message ?: e.javaClass.simpleName
-                tvAppUpdateStatus.text = getString(R.string.app_update_failed, reason)
+                tvAppUpdateStatus.l10nText = getString(R.string.app_update_failed, reason)
                 renderPillStatus(failed = true)
                 if (reason.contains("rate limit", ignoreCase = true)) {
-                    tvReleaseNotes.text = getString(R.string.app_update_rate_limit)
+                    tvReleaseNotes.l10nText = getString(R.string.app_update_rate_limit)
                 }
                 if (manual) {
                     Toast.makeText(this@SettingsActivity,
@@ -584,7 +696,7 @@ class SettingsActivity : AppCompatActivity() {
         progressApp.isIndeterminate = false
         progressApp.progress = 0
         progressApp.visibility = View.VISIBLE
-        tvAppUpdateStatus.text = getString(
+        tvAppUpdateStatus.l10nText = getString(
             R.string.app_update_downloading, ""
         )
 
@@ -604,7 +716,7 @@ class SettingsActivity : AppCompatActivity() {
                             val size = if (total > 0L) {
                                 "${AppUpdate.humanSize(done)} / ${AppUpdate.humanSize(total)}"
                             } else AppUpdate.humanSize(done)
-                            tvAppUpdateStatus.text =
+                            tvAppUpdateStatus.l10nText =
                                 getString(R.string.app_update_downloading, size)
                         }
                     },
@@ -621,7 +733,7 @@ class SettingsActivity : AppCompatActivity() {
                 if (!check.ok) {
                     pendingApk = null
                     apk.delete()
-                    tvAppUpdateStatus.text = getString(
+                    tvAppUpdateStatus.l10nText = getString(
                         R.string.app_update_signature_failed, check.reason
                     )
                     return@launch
@@ -629,15 +741,15 @@ class SettingsActivity : AppCompatActivity() {
 
                 pendingApk = apk
                 if (ApkInstaller.install(this@SettingsActivity, apk)) {
-                    tvAppUpdateStatus.text = getString(R.string.app_update_download_done)
+                    tvAppUpdateStatus.l10nText = getString(R.string.app_update_download_done)
                 } else {
-                    tvAppUpdateStatus.text = getString(R.string.app_update_need_permission)
+                    tvAppUpdateStatus.l10nText = getString(R.string.app_update_need_permission)
                     unknownSourcesLauncher.launch(
                         ApkInstaller.unknownSourcesIntent(this@SettingsActivity)
                     )
                 }
             } catch (e: Exception) {
-                tvAppUpdateStatus.text = getString(
+                tvAppUpdateStatus.l10nText = getString(
                     R.string.app_update_download_failed, e.message ?: "未知錯誤"
                 )
             } finally {
@@ -659,7 +771,7 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun showInstalledFingerprint() {
         val certs = ApkSignature.installedFingerprints(this)
-        tvSigningFingerprint.text = if (certs.isEmpty()) {
+        tvSigningFingerprint.l10nText = if (certs.isEmpty()) {
             getString(R.string.signing_unavailable)
         } else {
             getString(R.string.signing_fingerprint, certs.joinToString("\n"))
@@ -667,12 +779,12 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun renderSignatureCheck(check: ApkSignature.Check) {
-        tvSigningStatus.text = if (check.ok) {
+        tvSigningStatus.l10nText = if (check.ok) {
             getString(R.string.signing_status_ok, check.reason)
         } else {
             getString(R.string.signing_status_fail, check.reason)
         }
-        tvSigningDetail.text = getString(
+        tvSigningDetail.l10nText = getString(
             R.string.signing_detail,
             check.installed.joinToString("\n").ifEmpty { "—" },
             check.downloaded.joinToString("\n").ifEmpty { "—" }
@@ -684,4 +796,15 @@ class SettingsActivity : AppCompatActivity() {
         format.timeZone = TimeZone.getTimeZone("Asia/Hong_Kong")
         return format.format(Date(millis)) + " HKT"
     }
+
+    override fun onPause() {
+        trafficNewsBar?.onPause()  // TRAFFIC_NEWS_PERF: 停本地跑馬燈，唔燒背景 tick
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        trafficNewsBar?.close()
+        super.onDestroy()
+    }
+
 }

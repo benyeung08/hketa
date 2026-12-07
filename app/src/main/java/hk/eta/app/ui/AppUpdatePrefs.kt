@@ -15,6 +15,9 @@ object AppUpdatePrefs {
     private const val KEY_LAST_CHECK = "last_check"
     private const val KEY_LATEST_TAG = "latest_tag"
     private const val KEY_HAS_UPDATE = "has_update"
+    // APP_UPDATE_NOTIFY: 通知開關 + 「已通知過嘅 tag」去重
+    private const val KEY_NOTIFY = "notify_enabled"
+    private const val KEY_NOTIFIED_TAG = "notified_tag"
 
     const val CHECK_INTERVAL_MS = 24L * 60L * 60L * 1000L
 
@@ -60,6 +63,32 @@ object AppUpdatePrefs {
 
     fun hasUpdate(context: Context): Boolean =
         prefs(context).getBoolean(KEY_HAS_UPDATE, false)
+
+    /** 用戶可關；默認跟「自動檢查」一樣開，但兩個設定彼此獨立。 */
+    fun notifyEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_NOTIFY, true)
+
+    fun setNotifyEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_NOTIFY, enabled).apply()
+    }
+
+    fun notifiedTag(context: Context): String =
+        prefs(context).getString(KEY_NOTIFIED_TAG, "") ?: ""
+
+    /**
+     * 只在「真係有新版本 + 用戶開咗通知 + 呢個 tag 未通知過」時放行。
+     * 同一個 Release 唔會每次開 App／每次撳檢查更新都再彈一次。
+     */
+    fun shouldNotify(context: Context, latestTag: String, newer: Boolean): Boolean =
+        notifyEnabled(context)
+                && newer
+                && latestTag.isNotEmpty()
+                && latestTag != notifiedTag(context)
+
+    /** 只有通知真係成功发出先 mark；未授權／失敗唔 mark，下次 due 再試。 */
+    fun markNotified(context: Context, tag: String) {
+        prefs(context).edit().putString(KEY_NOTIFIED_TAG, tag).apply()
+    }
 
     private fun packageInfo(context: Context) =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

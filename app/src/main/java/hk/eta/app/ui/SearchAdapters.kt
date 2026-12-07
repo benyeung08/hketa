@@ -49,12 +49,12 @@ class SearchHistoryAdapter(
         holder.clock.visibility =
             if (position == 0 && !item.preloaded) View.VISIBLE else View.GONE
         val badge = operatorBadge(item.company, item.route)
-        holder.badge.text = badge
+        holder.badge.l10nText = badge
         holder.badge.visibility = if (badge.isEmpty()) View.GONE else View.VISIBLE
         val label = App1933Format.companyLabel(item.company, item.route)
-        holder.route.text = if (label.isEmpty()) item.route else "$label ${item.route}"
+        holder.route.l10nText = if (label.isEmpty()) item.route else "$label ${item.route}"
         // 官方目錄得目的地，冇起點：如實顯示「往 XXX」，唔捏造「A 至 B」。
-        holder.dest.text = item.dest
+        holder.dest.l10nText = item.dest
 
         val bits = mutableListOf<String>()
         if (item.joint) bits.add(GovServiceHours.Brand.jointLabel(item.route))
@@ -64,7 +64,7 @@ class SearchHistoryAdapter(
         }
         if (item.note.isNotEmpty()) bits.add(item.note)
         val note = bits.distinct().joinToString(" · ")
-        holder.note.text = note
+        holder.note.l10nText = note
         holder.note.visibility = if (note.isEmpty()) View.GONE else View.VISIBLE
 
         holder.remove.visibility = if (item.removable) View.VISIBLE else View.GONE

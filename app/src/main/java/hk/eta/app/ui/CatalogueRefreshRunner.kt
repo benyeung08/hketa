@@ -6,11 +6,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * LAUNCH_CATALOGUE_REFRESH — Application 同 ViewModel 共用嘅單一入口。
+ * LAUNCH_CATALOGUE_REFRESH / AUTO_ONLY_ON_LAUNCH — **唯一自動入口**。
  *
- * 兩邊都呼叫 [runOnce]，但 [LaunchCatalogueRefresh.claimOnce] 保證成個 process
- * 只會有一次真正下載。真實啟動順序永遠係 `HkEtaApp.onCreate` → Activity →
- * ViewModel，所以正常情況由 Application 攞到；ViewModel 只係安全後備。
+ * 只有 `HkEtaApp.onCreate` 呼叫 [runOnce]；[LaunchCatalogueRefresh.claimOnce]
+ * 保證成個 process 只會有一次真正下載。舊版 `EtaViewModel` 嘅安全後備入口已
+ * 移除：自動下載**只喺每次開 App 發生**，按 Home 返前景、轉螢幕、切分頁、
+ * 改半徑、入設定頁 onResume 都唔會再觸發。設定頁手動撳掣唔受呢個 gate 限制。
+ * 一次 refresh() 同時下載官方路線／車站目錄 ＋ 官方車資，唔分兩個時機。
  *
  * `RouteDataStore.refresh()` 而家無參數、無網絡限制；原子寫入、`BUSY` 防重入、
  * `invalidateDownstream()` 全部沿用。成功後寫 `markChecked`（設定頁「上次更新」

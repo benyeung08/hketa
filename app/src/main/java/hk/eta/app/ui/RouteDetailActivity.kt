@@ -20,6 +20,7 @@ import hk.eta.app.api.GovServiceHours
 import hk.eta.app.api.RouteDataStore
 import hk.eta.app.api.JointRoutes
 import hk.eta.app.api.LoopTermini
+import hk.eta.app.api.RouteFares
 import hk.eta.app.api.LocalServiceHours
 import hk.eta.app.api.TimeUtils
 
@@ -31,8 +32,13 @@ import hk.eta.app.api.TimeUtils
  * All displayed data comes from the same public open-data layer:
  *   - stop sequence  -> EtaViewModel.loadStops()
  *   - three arrivals -> EtaViewModel.selectStop() + App1933Format.cardsFrom()
- * Fare and predicted alighting time are NOT in those APIs, so the layout shows
- * an explicit "—" plus a footer note instead of inventing "$5.6" / "15:31".
+ * ROUTE_FARES: the real-time ETA APIs carry no fare, but the Transport
+ * Department DOES publish FULL_FARE in "Routes and Fares of Public Transport"
+ * (DATA.GOV.HK). The bundled official snapshot (2026-11-18) is looked up by
+ * (company, route, bound) and shown as 車資 $X.X / an honest price range;
+ * a route missing from the snapshot still falls back to 車資 —. Predicted
+ * alighting time is genuinely absent from every public source here, so it
+ * stays "—" — never an invented "15:31".
  *
  * DETAIL_THREE_ICONS — all non-circular (one-way) routes show EXACTLY these
  * three red-vector circles in the header, matching the first reference image:
@@ -54,10 +60,68 @@ import hk.eta.app.api.TimeUtils
  * bus times, exact departure times or a headway. The calendar dialog therefore
  * lists ONLY the route rows actually present in the local snapshot (direction
  * x service type) and explicitly says the timetable is unavailable — no
- * invented numbers, same rule as the fare / alighting-time "—" placeholders.
+ * invented numbers, same rule as the alighting-time "—" placeholder.
  * Live ETA is still used for the three arrival chips and the notice dialog;
  * it is never cached into the local catalogue.
  */
+/**
+ * ROUTE_FARES / OFFICIAL_FARE_AUTO_UPDATE:
+ * 優先讀「更新線路資料」全自動寫入嘅官方車資快取，冇就回落隨包
+ * 2026-11-18 官方快照。兩者都係官方 FULL_FARE，零捏造、零網絡（network
+ * 只喺 RouteDataStore.refresh() 發生）。
+ *
+ * live 檔每次 refresh 成功都會原子覆寫；呢度用 lastModified + length 做
+ * 極 cheap 嘅 stamp 比對，變咗先重新 parse，所以唔使重建 Activity 都食到
+ * 新價。全部 runCatching，失敗保留上一份 catalog，唔會變空白。
+ */
+private object FareBook {
+    @Volatile private var catalog: Map<String, String> = emptyMap()
+    @Volatile private var stamp: Long = Long.MIN_VALUE
+    @Volatile private var app: android.content.Context? = null
+
+    private fun liveFile(ctx: android.content.Context): java.io.File =
+        java.io.File(ctx.filesDir, "route_data/" + RouteFares.LIVE_FILE)
+
+    private fun stampOf(ctx: android.content.Context): Long {
+        val f = liveFile(ctx)
+        return if (f.exists()) f.lastModified() + f.length() else 0L
+    }
+
+    fun init(ctx: android.content.Context) {
+        app = ctx.applicationContext
+        reload()
+    }
+
+    /** 設定頁手動更新完即刻生效，唔使等下一次 stamp 比對。 */
+    fun invalidate() {
+        stamp = Long.MIN_VALUE
+    }
+
+    private fun reload() {
+        val ctx = app ?: return
+        val next = try {
+            val live = liveFile(ctx)
+            val text = if (live.exists()) {
+                live.readText(Charsets.UTF_8)
+            } else {
+                ctx.assets.open("fare_catalog.txt").bufferedReader()
+                    .use { it.readText() }
+            }
+            RouteFares.parseCatalog(text)
+        } catch (e: Exception) {
+            catalog          // 保留上一份官方資料，唔清空
+        }
+        catalog = next
+        stamp = stampOf(ctx)
+    }
+
+    fun amount(company: String, route: String, bound: String): String? {
+        val ctx = app
+        if (ctx != null && stampOf(ctx) != stamp) reload()
+        return RouteFares.fareFor(catalog, company, route, bound)
+    }
+}
+
 class RouteDetailActivity : AppCompatActivity() {
 
     companion object {
@@ -68,6 +132,9 @@ class RouteDetailActivity : AppCompatActivity() {
         const val EXTRA_DEST = "detail_dest"
         const val EXTRA_BOUND = "detail_bound"
     }
+
+    // TRAFFIC_NEWS_TICKER: 全部頁面共用嘅官方特別交通消息快訊條
+    private var trafficNewsBar: TrafficNewsBar? = null
 
     private lateinit var vm: EtaViewModel
     private lateinit var adapter: DetailStopAdapter
@@ -86,6 +153,9 @@ class RouteDetailActivity : AppCompatActivity() {
     private var autoSelected = false
     /** SECOND_STOP_PREDICTIONS：同一組站序／上車站／方向只查一次官方 ETA。 */
     private var predictKey = ""
+    // DEVICE_PERF / LOOP_TERMINI_FIX: 循環線首尾同一 stopId，
+    // indexOfFirst 永遠返 0 → 撳尾站會還原做首站。記低用户實際撳嘅列。
+    private var tappedPos = -1
 
     // PERF_RENDER_MEMO: render() 會被 LiveData 多次觸發（ETA patch、
     // stopPredictions、loading、audit…）。同一份官方 etas + 同一個選站
@@ -102,10 +172,17 @@ class RouteDetailActivity : AppCompatActivity() {
     /** DETAIL_THREE_ICONS: real ETA rows backing the calendar / notice dialogs. */
     private var latestEtas: List<EtaItem> = emptyList()
 
+    /** LANGUAGE_SWITCH: 每個 Activity 都用同一個 wrap，API 24–37 一致。 */
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_route_detail)
 
+        // TRAFFIC_NEWS_TICKER: 呢個 Activity 都顯示交通快訊（官方即時 XML）
+        trafficNewsBar = TrafficNewsBar(this, findViewById(R.id.trafficNewsBar))
         route = intent.getStringExtra(EXTRA_ROUTE) ?: ""
         company = intent.getStringExtra(EXTRA_COMPANY) ?: ""
         stopId = intent.getStringExtra(EXTRA_STOP_ID) ?: ""
@@ -123,13 +200,17 @@ class RouteDetailActivity : AppCompatActivity() {
         // 補判定並重算紅頂動作，唔用路線號白名單、唔估。
         circular = LoopTermini.isBusOrMinibus(company) &&
                 CircularRoutes.isCircularDest(dest)
-        tvTitle.text = buildTitle()
-        tvBubble.text = App1933Format.stopLabel(stopName, stopId).ifEmpty { route }
+        tvTitle.l10nText = buildTitle()
+        tvBubble.l10nText = App1933Format.stopLabel(stopName, stopId).ifEmpty { route }
         // CIRCULAR_DISPLAY / JOINT_KMB_CTB: the caption names the exact way.
-        tvNoMapLabel.text = buildCaption()
+        tvNoMapLabel.l10nText = buildCaption()
 
+        FareBook.init(this)
         vm = ViewModelProvider(this)[EtaViewModel::class.java]
-        adapter = DetailStopAdapter(route) { stop -> boardAt(stop) }
+        // ROUTE_FARES: 官方車資目錄查表，唔存在就交返 adapter 顯示「車資 —」。
+        adapter = DetailStopAdapter(route, { c, r, b -> FareBook.amount(c, r, b) }) {
+            stop, pos -> boardAt(stop, pos)
+        }
         findViewById<RecyclerView>(R.id.detailStopsRecycler).apply {
             layoutManager = LinearLayoutManager(this@RouteDetailActivity)
             adapter = this@RouteDetailActivity.adapter
@@ -150,6 +231,7 @@ class RouteDetailActivity : AppCompatActivity() {
     }
 
     override fun onResume() {
+        trafficNewsBar?.onResume()
         super.onResume()
         // 同一個 ETA 自動刷新設定：返到詳情頁重啟輪詢 + 過咗間隔就補一次
         vm.onForeground()
@@ -157,12 +239,13 @@ class RouteDetailActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
+        trafficNewsBar?.onPause()  // TRAFFIC_NEWS_PERF: 停本地跑馬燈，唔燒背景 tick
         vm.onBackground()
         super.onPause()
     }
 
     private fun renderFooter() {
-        tvFooter.text = getString(R.string.detail_footer_honest) + "\n" +
+        tvFooter.l10nText = getString(R.string.detail_footer_honest) + "\n" +
                 EtaRefreshPrefs.statusLabel(this) +
                 if (auditText.isEmpty()) "" else "\n" + auditText
     }
@@ -199,8 +282,8 @@ class RouteDetailActivity : AppCompatActivity() {
         val next = state.activeDest
         if (next.isEmpty() || next == dest) return
         dest = next
-        tvTitle.text = buildTitle()
-        tvNoMapLabel.text = buildCaption()
+        tvTitle.l10nText = buildTitle()
+        tvNoMapLabel.l10nText = buildCaption()
     }
 
     private fun buildTitle(): String {
@@ -400,10 +483,11 @@ class RouteDetailActivity : AppCompatActivity() {
         }
     }
 
-    private fun boardAt(stop: StopOption) {
+    private fun boardAt(stop: StopOption, pos: Int = -1) {
+        tappedPos = pos
         selectedId = stop.stopId
         stopName = stop.stopName.ifEmpty { stop.stopId }
-        tvBubble.text = App1933Format.stopLabel(stopName, selectedId)
+        tvBubble.l10nText = App1933Format.stopLabel(stopName, selectedId)
         vm.selectStop(stop)
     }
 
@@ -433,8 +517,8 @@ class RouteDetailActivity : AppCompatActivity() {
         if (loop != circular) {
             circular = loop
             applyHeaderActions()
-            tvTitle.text = buildTitle()
-            tvNoMapLabel.text = buildCaption()
+            tvTitle.l10nText = buildTitle()
+            tvNoMapLabel.l10nText = buildCaption()
         }
         // CIRCULAR_NAME_CHECK: show the honest stop-name audit on this line.
         if (circular && state.stopAudit.isNotEmpty()) {
@@ -459,14 +543,20 @@ class RouteDetailActivity : AppCompatActivity() {
         // SECOND_STOP_PREDICTIONS：第二站起逐站查官方即時 ETA（唔係推算），
         // 用 key 去重，避免 state patch 觸發嘅 render 又再打一次 API。
         val key = visible.joinToString("|") { it.stopId } +
-                "#" + selectedId + "#" + route + "#" + state.activeBound
+                "#" + selectedId + "#" + route + "#" + state.activeBound +
+                "#" + selectedPos
         if (key != predictKey) {
             predictKey = key
-            vm.loadStopPredictions(visible, selectedId, route)
+            vm.loadStopPredictions(visible, selectedId, route, selectedPos)
         }
         // LOOP_TERMINI_SPLIT: 用 position 做身份，循環線首尾同一 stopId
         // 都係兩列；selectedPos 令兩列唔會同時被 highlight。
+        // LOOP_TERMINI_FIX: 優先沿用用户實際撳嘅列（首尾同 stopId 都啱），
+        // 只喺位置失效／站序變咗先 fallback 至按 id 搵。
+        val tappedValid = tappedPos in visible.indices &&
+            visible[tappedPos].stopId == selectedId
         val selectedPos = if (selectedId.isEmpty()) -1
+            else if (tappedValid) tappedPos
             else visible.indexOfFirst { it.stopId == selectedId }
         adapter.submit(visible, selectedId, trips, state.stopPredictions, circular, selectedPos)
         // PERF_RENDER_MEMO: footer 已喺上面 render 過，呢度唔再重畫一次。
@@ -476,7 +566,7 @@ class RouteDetailActivity : AppCompatActivity() {
             val target = visible.firstOrNull { it.stopId == selectedId } ?: visible.first()
             selectedId = target.stopId
             stopName = target.stopName.ifEmpty { stopName }
-            tvBubble.text = App1933Format.stopLabel(stopName, selectedId)
+            tvBubble.l10nText = App1933Format.stopLabel(stopName, selectedId)
             vm.selectStop(target)
         }
         if (visible.isEmpty() && !state.loading && !emptyNotified) {
@@ -493,7 +583,9 @@ class DetailStopAdapter(
     // `route` -> kotlinc: Unresolved reference: route (line 551 col 76)。
     // 改由建構參數顯式傳入；551 行字串保持不變（checker needle 仍命中）。
     private val route: String,
-    private val onClick: (StopOption) -> Unit
+    /** ROUTE_FARES: -> 官方 HKD 金額／範圍；null = 如實顯示「車資 —」。 */
+    private val fareAmount: (String, String, String) -> String?,
+    private val onClick: (StopOption, Int) -> Unit
 ) : RecyclerView.Adapter<DetailStopAdapter.VH>() {
 
     private var stops: List<StopOption> = emptyList()
@@ -639,7 +731,7 @@ class DetailStopAdapter(
         // LOOP_TERMINI: 第一個站「未開出班次」／最尾一個站「未到站班次」。
         // 只係狀態標籤，官方三班次／預計到站數字完全唔改、唔捏造。
         val phase = LoopTermini.phaseTag(position, stops.size, loop)
-        holder.phase.text = when (phase) {
+        holder.phase.l10nText = when (phase) {
             LoopTermini.NOT_DEPARTED ->
                 holder.itemView.context.getString(R.string.detail_loop_not_departed)
             LoopTermini.NOT_ARRIVED ->
@@ -651,9 +743,12 @@ class DetailStopAdapter(
         // API_AUDIT_A4: 同一方向可以有多套 service_type 站序；
         // 逐列標明班次，唔好將唔同班次嘅同名站混成一列。
         val serviceTag = if (stop.serviceType > 1) " · 特別班次 ${stop.serviceType}" else ""
-        holder.title.text = "${position + 1}. " +
+        holder.title.l10nText = "${position + 1}. " +
                 App1933Format.stopLabel(stop.stopName, stop.stopId) + serviceTag
-        holder.fare.text = holder.itemView.context.getString(R.string.detail_fare_na)
+        // ROUTE_FARES: 由運輸署官方 FULL_FARE 顯示真車資；冇紀錄先至「車資 —」。
+        holder.fare.l10nText = fareAmount(stop.company, stop.route, stop.bound)
+            ?.let { holder.itemView.context.getString(R.string.detail_fare_value, it) }
+            ?: holder.itemView.context.getString(R.string.detail_fare_na)
         holder.dot.setBackgroundResource(
             if (selected) R.drawable.bg_detail_dot_on else R.drawable.bg_detail_dot_off
         )
@@ -674,12 +769,12 @@ class DetailStopAdapter(
                     if (i < trips.size) {
                         val trip = trips[i]
                         holder.rows[i].visibility = View.VISIBLE
-                        holder.mins[i].text = trip.label
-                        holder.clocks[i].text = trip.clock.removeSuffix(" HKT")
+                        holder.mins[i].l10nText = trip.label
+                        holder.clocks[i].l10nText = trip.clock.removeSuffix(" HKT")
                         // JOINT_EVERY_TRIP_OPERATOR: 「6 分鐘 11:27」後面
                         // 每一班次都加「該班次：九巴／城巴／龍運」，用 ·
                         // 分隔同主頁 chip 一致；聯營路線永遠唔留空。
-                        holder.tags[i].text = listOf(
+                        holder.tags[i].l10nText = listOf(
                             trip.tag, App1933Format.tripOperatorText(trip, route)
                         ).filter { it.isNotEmpty() }.joinToString(" · ")
                     } else {
@@ -691,34 +786,49 @@ class DetailStopAdapter(
             holder.container.visibility = View.GONE
             bindPrediction(holder, position, stop)
         }
-        holder.root.setOnClickListener { onClick(stop) }
+        holder.root.setOnClickListener { onClick(stop, position) }
     }
 
     /**
-     * PERF_PREDICT_PAYLOAD / NO_PREV_STOP_PREDICTION：
+     * PERF_PREDICT_PAYLOAD / NO_PREV_STOP_PREDICTION /
+     * NO_PREDICT_NA_REPEAT：
      * 上車站之前嘅站（上一站／已過站）完全唔顯示預計到站功能 ——
-     * 連「暫無預計到站」placeholder 都唔好出現。舊邏輯只擋咗 selected
-     * 本身，position < selectedPos 仍會 VISIBLE + 「—」，呢個係真 bug。
-     * 抽出嚟畀 2-arg bind 同 3-arg payload 共用，兩條路徑行為完全一致。
+     * 連 placeholder 都唔好出現。舊邏輯只擋咗 selected 本身，
+     * position < selectedPos 仍會 VISIBLE + 「—」，呢個係真 bug。
+     *
+     * NO_PREDICT_NA_REPEAT（本輪）：官方對沿途站冇回報 ETA 時，舊版
+     * 每個站都 VISIBLE 一句「暫無預計到站（官方未回報）」，長句喺
+     * 100dp 左欄換兩行、系統字體放大後更會變成一大塊，向下 6 個站
+     * 就重複 6 次（用戶圖 60）。而家**如實留空**：成個 predictContainer
+     * GONE，時間軸紅線／圓點／右欄站名／車資照舊，唔捏造任何數字、
+     * 亦唔用重複長句佔版面。有官方 ETA 先至顯示兩行藍色分鐘＋時鐘。
+     * 抽出嚟畀 2-arg bind 同 3-arg payload 共用，兩條路徑完全一致。
      */
     private fun bindPrediction(holder: VH, position: Int, stop: StopOption) {
         if (selectedPos >= 0 && position < selectedPos) {
             holder.predictRoot.visibility = View.GONE
             return
         }
-        // SECOND_STOP_PREDICTIONS / APP1933_STACKED_ROWS：
-        // 上下兩行「6 分鐘」／「11:27」，數字係官方即時 ETA；
-        // 官方冇回報就如實顯示 detail_predict_na。
-        holder.predictRoot.visibility = View.VISIBLE
         val pred = predictions[stop.stopId]
-        if (pred != null) {
-            holder.predictRow.visibility = View.VISIBLE
-            holder.predictNa.visibility = View.GONE
-            holder.predictMin.text = pred.first
-            holder.predictClock.text = pred.second
-        } else {
+        if (pred == null) {
+            // NO_PREDICT_NA_REPEAT: 官方未回報 -> 如實留空，唔重複長句。
+            holder.predictRoot.visibility = View.GONE
             holder.predictRow.visibility = View.GONE
-            holder.predictNa.visibility = View.VISIBLE
+            holder.predictNa.visibility = View.GONE
+            return
         }
+        // SECOND_STOP_PREDICTIONS / APP1933_STACKED_ROWS：
+        // 上下兩行「6 分鐘」／「11:27」，數字係官方即時 ETA，唔係推算。
+        holder.predictRoot.visibility = View.VISIBLE
+        holder.predictRow.visibility = View.VISIBLE
+        holder.predictNa.visibility = View.GONE
+        holder.predictMin.l10nText = pred.first
+        holder.predictClock.l10nText = pred.second
     }
+
+    override fun onDestroy() {
+        trafficNewsBar?.close()
+        super.onDestroy()
+    }
+
 }

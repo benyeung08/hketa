@@ -77,11 +77,19 @@ class EtaViewModel(app: Application) : AndroidViewModel(app) {
     @Volatile private var etaRefreshJob: kotlinx.coroutines.Job? = null
 
     init {
-        maybeAutoUpdateCatalogue()
+        // AUTO_ONLY_ON_LAUNCH：官方路線／車站 ＋ 車資嘅自動下載**只喺
+        // HkEtaApp.onCreate** 發生。呢度唔再有後備自動入口，避免「每次
+        // 建立 ViewModel／切頁／返前景」都變成一個新嘅自動下載時機。
+        // App 版本檢查（GitHub Release）唔係官方路線資料下載，照舊保留。
         maybeAutoCheckAppUpdate()
     }
 
-    /** Silent GitHub Release check; only caches a badge, never installs anything. */
+    /**
+     * APP_UPDATE_NOTIFY: GitHub Release check — caches a badge AND emits one
+     * system notification when a genuinely newer tag first appears.
+     * 仍然唔下載／唔安裝 APK；未授予通知權限就如實靜默，只留設定頁 badge。
+     * 沿用 24h isDue 節流，唔係背景 Service／FCM 推送。
+     */
     private fun maybeAutoCheckAppUpdate() {
         val app = getApplication<Application>()
         viewModelScope.launch {
@@ -95,25 +103,14 @@ class EtaViewModel(app: Application) : AndroidViewModel(app) {
                 ) > 0
                 AppUpdatePrefs.cacheResult(app, release.tag, newer)
                 AppUpdatePrefs.markChecked(app)
+                // 只有真係新版本 + 用戶開咗通知 + 呢個 tag 未通知過 + 已授權先發。
+                // maybeNotify 自己 markNotified；未授權／失敗唔 mark，下次 due 再試。
+                AppUpdateNotifier.maybeNotify(app, release.tag, release.name, newer)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                // 被取消嘅舊鏈唔好當「檢查失敗」靜默吞掉。
+                throw e
             } catch (e: Exception) {
                 // Silent: a failed version check must never disturb ETA queries.
-            }
-        }
-    }
-
-    /**
-     * LAUNCH_CATALOGUE_REFRESH: 開 App 更新一次由 `HkEtaApp.onCreate` 負責。
-     * 呢度共用同一個 process gate 做安全後備，**唔再**用 `RouteDataPrefs.isDue`
-     * 嘅每日／每 3 日／每星期節流 —— 用戶要求每次開 App 都更新一次。
-     * 兩個入口都經 `CatalogueRefreshRunner.runOnce`，`claimOnce()` 保證唔會
-     * 同時下載兩次；`RouteDataStore` 本身亦有 `BUSY` 原子閘雙重保險。
-     */
-    private fun maybeAutoUpdateCatalogue() {
-        viewModelScope.launch {
-            try {
-                CatalogueRefreshRunner.runOnce(getApplication<Application>())
-            } catch (e: Exception) {
-                // Silent: a failed background update must never disturb ETA queries.
             }
         }
     }
@@ -313,6 +310,8 @@ class EtaViewModel(app: Application) : AndroidViewModel(app) {
                         stopAudit = audit
                     )
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 patch { copy(loading = false, message = "載入失敗：${e.message}") }
             }
@@ -353,6 +352,8 @@ class EtaViewModel(app: Application) : AndroidViewModel(app) {
                         }
                     )
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 patch { copy(loading = false, message = "附近車站載入失敗：${e.message}") }
             }
@@ -471,6 +472,8 @@ class EtaViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 refresh()
                 startAutoRefresh()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 patch { copy(message = "查站失敗：${e.message}") }
             }
@@ -531,12 +534,17 @@ class EtaViewModel(app: Application) : AndroidViewModel(app) {
     fun loadStopPredictions(
         visible: List<StopOption>,
         selectedId: String,
-        route: String
+        route: String,
+        tappedPos: Int = -1
     ) {
         // AUDIT_FIX_E1: 轉方向後舊 selectedId 可能唔喺新 visible，
         // indexOfFirst 會變 -1；-1 會令 targets() 由第 0 站開始，
         // 「第二站起」錯成「第一站起」連上車站都重複查。
-        val found = visible.indexOfFirst { it.stopId == selectedId }
+        // LOOP_TERMINI_FIX: 循環線首尾同一 stopId，由詳情頁傳入用户
+        // 實際撳嘅 position；只喺失效先 fallback 按 id 搵（會還原做首站）。
+        val found = if (tappedPos in visible.indices &&
+                        visible[tappedPos].stopId == selectedId) tappedPos
+                    else visible.indexOfFirst { it.stopId == selectedId }
         if (AuditFixes.SelectedIndex.shouldSkip(found)) {
             patch { copy(stopPredictions = emptyMap()) }
             return

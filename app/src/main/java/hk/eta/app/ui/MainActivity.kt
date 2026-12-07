@@ -23,6 +23,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import hk.eta.app.R
+import hk.eta.app.api.L10n
 import hk.eta.app.api.EtaRepository
 import hk.eta.app.api.GovServiceHours
 import hk.eta.app.api.RouteDataStore
@@ -37,6 +38,9 @@ import hk.eta.app.api.TimeUtils
  * 全部保留；其餘版面（主頁／收藏頁／設置）維持原本跟隨系統外觀。
  */
 class MainActivity : AppCompatActivity() {
+
+    // TRAFFIC_NEWS_TICKER: 全部頁面共用嘅官方特別交通消息快訊條
+    private var trafficNewsBar: TrafficNewsBar? = null
 
     private lateinit var vm: EtaViewModel
     private lateinit var routeEdit: EditText
@@ -53,10 +57,18 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tabHome: TextView
     private lateinit var tabSearch: TextView
     private lateinit var tabMore: TextView
+    private lateinit var tabCrossing: TextView
+    private lateinit var tabSnapshot: TextView
+    private lateinit var tabFlight: TextView
     private lateinit var pageHome: View
     private lateinit var pageFav: View
     private lateinit var pageSearch: View
     private lateinit var pageMore: View
+    private lateinit var pageCrossing: View
+    private lateinit var pageSnapshot: View
+    private lateinit var crossingPage: CrossingTrafficPage
+    private lateinit var snapshotPage: TrafficSnapshotPage
+    private lateinit var aboutPage: AboutAppPage
     private lateinit var mainHeader: View
     private lateinit var bottomTabs: View
     private lateinit var routeInput: EditText
@@ -110,7 +122,7 @@ class MainActivity : AppCompatActivity() {
         if (granted) {
             // 先獲得權限 → 先自動定位（唔使撳任何掣）
             permissionHint.visibility = View.GONE
-            statusText.text = getString(R.string.location_auto)
+            statusText.l10nText = getString(R.string.location_auto)
             nearbyLoaded = true
             // AUTO_LOCATE_INITIAL_BACKGROUND: 唔再喺 main 直接開第二條定位鏈；
             // startLocationUpdates() 會由 Tracker 背景線程補第一個 fix。
@@ -121,13 +133,20 @@ class MainActivity : AppCompatActivity() {
             stopLocationUpdates()
             vm.awaitLocationPermission()
             showPermissionHint()
-            statusText.text = getString(R.string.location_permission_denied)
+            statusText.l10nText = getString(R.string.location_permission_denied)
         }
+    }
+
+    /** LANGUAGE_SWITCH: 每個 Activity 都用同一個 wrap，API 24–37 一致。 */
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        // TRAFFIC_NEWS_TICKER: 呢個 Activity 都顯示交通快訊（官方即時 XML）
+        trafficNewsBar = TrafficNewsBar(this, findViewById(R.id.trafficNewsBar))
         lastRadius = NearbyRadiusPrefs.radiusMeters(this)
 
         routeEdit = findViewById(R.id.routeEdit)
@@ -144,10 +163,15 @@ class MainActivity : AppCompatActivity() {
         tabHome = findViewById(R.id.tabHome)
         tabSearch = findViewById(R.id.tabSearch)
         tabMore = findViewById(R.id.tabMore)
+        tabCrossing = findViewById(R.id.tabCrossing)
+        tabSnapshot = findViewById(R.id.tabSnapshot)
+        tabFlight = findViewById(R.id.tabFlight)
         pageHome = findViewById(R.id.pageHome)
         pageFav = findViewById(R.id.pageFav)
         pageSearch = findViewById(R.id.pageSearch)
         pageMore = findViewById(R.id.pageMore)
+        pageCrossing = findViewById(R.id.pageCrossing)
+        pageSnapshot = findViewById(R.id.pageSnapshot)
         mainHeader = findViewById(R.id.mainHeader)
         bottomTabs = findViewById(R.id.bottomTabs)
         routeInput = findViewById(R.id.routeInput)
@@ -174,6 +198,10 @@ class MainActivity : AppCompatActivity() {
             R.id.chipAll, R.id.chipCtb, R.id.chipKmb,
             R.id.chipLwb, R.id.chipNlb, R.id.chipDb
         ).map { findViewById<TextView>(it) }
+
+        crossingPage = CrossingTrafficPage(this, pageCrossing)
+        snapshotPage = TrafficSnapshotPage(this, pageSnapshot)
+        aboutPage = AboutAppPage(this, pageMore)
 
         companySpinner.adapter = ArrayAdapter(
             this,
@@ -208,7 +236,7 @@ class MainActivity : AppCompatActivity() {
             onRemove = { key ->
                 vm.removeFavorite(key)
                 favoriteAdapter.submit(vm.favorites())
-                Toast.makeText(this, "已移除收藏", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, L10n.t("已移除收藏"), Toast.LENGTH_SHORT).show()
             }
         )
         // 即時結果／搜尋紀錄重用截圖式紀錄列；顏色由 item_route_result.xml
@@ -308,6 +336,10 @@ class MainActivity : AppCompatActivity() {
         tabHome.setOnClickListener { selectTab(0) }
         tabSearch.setOnClickListener { selectTab(2) }
         tabMore.setOnClickListener { selectTab(3) }
+        tabCrossing.setOnClickListener { selectTab(4) }
+        tabSnapshot.setOnClickListener { selectTab(5) }
+        // NAV_FLIGHT_TAB: 入口由「關於應用程式」搬到玻璃欄；仍係獨立 Activity。
+        tabFlight.setOnClickListener { openFlightPage() }
 
         selectTab(0)
         // SEARCH_LOCAL_DATA: 先建立本機資料指紋同狀態列，再預載；
@@ -337,6 +369,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onResume() {
+        trafficNewsBar?.onResume()
         super.onResume()
         // 由系統設定改深／高對比／動畫，或由設定頁改「跟隨系統」返嚟：即時重算
         NavGlass.apply(this, bottomTabs)
@@ -373,6 +406,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
+        trafficNewsBar?.onPause()  // TRAFFIC_NEWS_PERF: 停本地跑馬燈，唔燒背景 tick
         // 唔做背景靜默定位／輪詢：離開 App 即刻移除 LocationListener，
         // 返嚟 onResume 先重新註冊（LOCATION_AUTO_UPDATE 前景生命週期 only）。
         // 「背景執行緒」只係 HandlerThread／IO 協程，唔係背景定位 Service。
@@ -384,7 +418,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        trafficNewsBar?.close()
         stopLocationUpdates()
+        crossingPage.close()
+        snapshotPage.close()
+        aboutPage.close()
         super.onDestroy()
     }
 
@@ -488,7 +526,7 @@ class MainActivity : AppCompatActivity() {
             1 -> ""
             else -> getString(R.string.search_no_api)
         }
-        tvCategoryNotice.text = note
+        tvCategoryNotice.l10nText = note
         tvCategoryNotice.visibility =
             if (bus || note.isEmpty()) View.GONE else View.VISIBLE
         renderSearch()
@@ -519,7 +557,7 @@ class MainActivity : AppCompatActivity() {
             5 -> getString(R.string.search_no_api)
             else -> ""
         }
-        tvCategoryNotice.text = note
+        tvCategoryNotice.l10nText = note
         tvCategoryNotice.visibility = if (note.isEmpty()) View.GONE else View.VISIBLE
         renderSearch()
     }
@@ -552,7 +590,7 @@ class MainActivity : AppCompatActivity() {
             searchHomeView.visibility = View.GONE
             searchResultsView.visibility = View.VISIBLE
             searchAdapter.submit(rows)
-            searchEmpty.text = state.searchMessage.ifEmpty { getString(R.string.search_empty) }
+            searchEmpty.l10nText = state.searchMessage.ifEmpty { getString(R.string.search_empty) }
             searchEmpty.visibility = if (rows.isEmpty()) View.VISIBLE else View.GONE
         } else {
             searchResultsView.visibility = View.GONE
@@ -614,7 +652,7 @@ class MainActivity : AppCompatActivity() {
         val sig = SearchLocalData.signature(info)
         val changed = SearchLocalData.shouldReload(lastLocalSignature, sig)
         lastLocalSignature = sig
-        tvLocalDataStatus.text = if (SearchLocalData.hasSnapshot(info)) {
+        tvLocalDataStatus.l10nText = if (SearchLocalData.hasSnapshot(info)) {
             getString(
                 R.string.search_local_ok,
                 info.okSources, info.totalSources, info.records
@@ -628,7 +666,7 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.search_local_source_local),
             getString(R.string.search_local_source_live)
         )
-        findViewById<TextView>(R.id.tvPreloadHint).text =
+        findViewById<TextView>(R.id.tvPreloadHint).l10nText =
             getString(R.string.search_preload_hint) + " · " +
                 getString(R.string.search_local_source_prefix) + tag
         return changed
@@ -674,13 +712,23 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // NAV_NO_FAV_TAB: 導航欄三分頁；pageFav 仍喺 index 1，
+    // NAV_NO_FAV_TAB: 導航欄冇「★ 收藏」tab；pageFav 仍喺 index 1，
     // 由設定頁「★ 我的收藏」掣 selectTab(1) 開，唔再喺導航欄佔一粒。
+    // NAV_FLIGHT_TAB: 玻璃欄六粒；航班粒對應獨立 Activity，用 -1 標記
+    // 「唔係 MainActivity page」，所以 currentTab 永遠唔會變成 -1，
+    // 亦唔會令下面六個 page 全部 GONE。
+    private fun openFlightPage() {
+        runCatching {
+            startActivity(Intent(this, FlightActivity::class.java))
+        }
+    }
+
     private fun selectTab(index: Int) {
         currentTab = index
-        val tabs = listOf(tabHome, tabSearch, tabMore)
-        val tabPages = intArrayOf(0, 2, 3)
-        val pages = listOf(pageHome, pageFav, pageSearch, pageMore)
+        val tabs = listOf(tabHome, tabSearch, tabCrossing, tabSnapshot,
+                          tabFlight, tabMore)
+        val tabPages = intArrayOf(0, 2, 4, 5, -1, 3)
+        val pages = listOf(pageHome, pageFav, pageSearch, pageMore, pageCrossing, pageSnapshot)
         for (i in pages.indices) {
             pages[i].visibility = if (i == index) View.VISIBLE else View.GONE
         }
@@ -694,6 +742,9 @@ class MainActivity : AppCompatActivity() {
         } else {
             restoreChrome()
         }
+        if (index == 3) aboutPage.onShow()
+        if (index == 4) crossingPage.onShow()
+        if (index == 5) snapshotPage.onShow()
     }
 
     /**
@@ -805,7 +856,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showPermissionHint() {
         permissionHint.visibility = View.VISIBLE
-        permissionHint.text = if (locationPromptShown &&
+        permissionHint.l10nText = if (locationPromptShown &&
             !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION) &&
             !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_COARSE_LOCATION)
         ) {
@@ -822,7 +873,7 @@ class MainActivity : AppCompatActivity() {
     private fun selectedRadius(): Int = NearbyRadiusPrefs.radiusMeters(this)
 
     private fun render(state: UiState) {
-        titleText.text = state.selection?.let {
+        titleText.l10nText = state.selection?.let {
             "HK ETA · ${state.route} → ${App1933Format.stopLabel(it.stopName, it.stopId)}"
         } ?: getString(R.string.app_title)
 
@@ -834,7 +885,7 @@ class MainActivity : AppCompatActivity() {
                 AppUpdatePrefs.latestTag(this)
             ) + " · "
         } else ""
-        statusText.text = badge + if (state.updatedAt > 0L) {
+        statusText.l10nText = badge + if (state.updatedAt > 0L) {
             "${state.message} · ${TimeUtils.hhmm(state.updatedAt)} 更新"
         } else {
             state.message
@@ -864,7 +915,7 @@ class MainActivity : AppCompatActivity() {
         }
         stopAdapter.submit(visibleStops)
         val dirLabel = if (state.activeBound.isEmpty()) "全部方向" else state.activeBound
-        stopsHeader.text = "車站／月台（${visibleStops.size}） · $dirLabel"
+        stopsHeader.l10nText = "車站／月台（${visibleStops.size}） · $dirLabel"
 
         // 截圖式搜尋：同一份官方目錄結果，按類別／營運商 chip 過濾後渲染
         renderSearch()
@@ -882,6 +933,6 @@ class MainActivity : AppCompatActivity() {
         val suffix = if (locationUpdatesRunning) {
             getString(R.string.location_tracking_on)
         } else ""
-        tvAutoRefreshStatus.text = EtaRefreshPrefs.statusLabel(this) + suffix
+        tvAutoRefreshStatus.l10nText = EtaRefreshPrefs.statusLabel(this) + suffix
     }
 }

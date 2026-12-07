@@ -114,12 +114,12 @@ class RouteCardAdapter(
         when (val row = items[position]) {
             is NearbyMoreRoutes.NearbyRow.Summary -> {
                 val h = holder as SummaryVH
-                h.meta.text = h.meta.context.getString(
+                h.meta.l10nText = h.meta.context.getString(
                     R.string.nearby_group_summary_meta,
                     row.data.stationCount, row.data.routeCount
                 )
                 // 每站全部路線號，一行一站，唔 truncate、唔捏造。
-                h.lines.text = row.data.lines.joinToString("\n")
+                h.lines.l10nText = row.data.lines.joinToString("\n")
             }
             is NearbyMoreRoutes.NearbyRow.Station -> {
                 val h = holder as StationVH
@@ -129,7 +129,7 @@ class RouteCardAdapter(
                 } else {
                     " · " + g.distanceNote
                 }
-                h.label.text = h.label.context.getString(
+                h.label.l10nText = h.label.context.getString(
                     R.string.nearby_group_station, g.name, g.cardCount, dist
                 )
             }
@@ -140,9 +140,9 @@ class RouteCardAdapter(
     override fun getItemCount(): Int = items.size
 
     private fun bindCard(holder: VH, card: RouteCard) {
-        holder.route.text = card.route
-        holder.dest.text = if (card.dest.isEmpty()) "往總站" else "往 " + card.dest
-        holder.stop.text = App1933Format.stopLabel(card.stopName, card.stopId)
+        holder.route.l10nText = card.route
+        holder.dest.l10nText = if (card.dest.isEmpty()) "往總站" else "往 " + card.dest
+        holder.stop.l10nText = App1933Format.stopLabel(card.stopName, card.stopId)
         // CIRCULAR_DISPLAY: 九巴循環線 / 城巴循環線 badge, so the two
         // operator ways are visible on the home card as well.
         val style = if (card.circular && card.style.isNotEmpty()) {
@@ -152,7 +152,7 @@ class RouteCardAdapter(
         }
         val meta = cardOperatorLabel(card.company, card.route) + style +
             if (card.distanceNote.isEmpty()) "" else " · " + card.distanceNote
-        holder.meta.text = meta.removePrefix(" · ")
+        holder.meta.l10nText = meta.removePrefix(" · ")
 
         val chips = arrayOf(holder.trip1, holder.trip2, holder.trip3)
         for (i in chips.indices) {
@@ -166,7 +166,7 @@ class RouteCardAdapter(
                 if (tripOp.isNotEmpty()) {
                     text = text + " · " + tripOp
                 }
-                chips[i].text = text
+                chips[i].l10nText = text
                 chips[i].visibility = View.VISIBLE
             } else {
                 chips[i].visibility = View.GONE
@@ -174,15 +174,15 @@ class RouteCardAdapter(
         }
 
         val first = card.trips.firstOrNull()
-        holder.minutes.text = first?.label ?: "—"
+        holder.minutes.l10nText = first?.label ?: "—"
         val numericFirst = first != null && first.label.isNotEmpty() &&
             first.label.all { it.isDigit() }
-        holder.unit.text = if (numericFirst) {
+        holder.unit.l10nText = if (numericFirst) {
             holder.unit.context.getString(R.string.unit_minutes)
         } else {
             ""
         }
-        holder.clock.text = first?.clock ?: ""
+        holder.clock.l10nText = first?.clock ?: ""
         holder.root.setOnClickListener { onClick(card) }
     }
 
@@ -250,12 +250,12 @@ class FavoriteAdapter(
     override fun onBindViewHolder(holder: VH, position: Int) {
         val key = items[position]
         val parts = key.split("|")
-        holder.title.text = if (parts.size >= 3) {
+        holder.title.l10nText = if (parts.size >= 3) {
             parts[1] + " · " + parts[2]
         } else {
             key
         }
-        holder.meta.text = key.replace("|", " · ")
+        holder.meta.l10nText = key.replace("|", " · ")
         holder.root.setOnClickListener { onClick(key) }
         holder.root.setOnLongClickListener {
             onRemove(key)
@@ -312,8 +312,8 @@ class RouteResultAdapter(
 
     override fun onBindViewHolder(holder: VH, position: Int) {
         val item = items[position]
-        holder.route.text = item.route
-        holder.dest.text = item.dest
+        holder.route.l10nText = item.route
+        holder.dest.l10nText = item.dest
         // JOINT_KMB_CTB: the joint label must never disappear even if the
         // catalogue row has no attribution note of its own.
         val note = if (item.joint && item.note.isEmpty()) {
@@ -321,7 +321,7 @@ class RouteResultAdapter(
         } else {
             item.note
         }
-        holder.note.text = note
+        holder.note.l10nText = note
         holder.note.visibility = if (note.isEmpty()) View.GONE else View.VISIBLE
         holder.root.setOnClickListener { onClick(item) }
     }
