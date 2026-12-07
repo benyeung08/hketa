@@ -16,7 +16,7 @@ target_include_directories(hkflights PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 find_library(android-log log)
 target_link_libraries(hkflights ${android-log})
 
-# HKETA_NATIVE: unified registry / dispatch facade for ALL 23 api/ classes.
+# HKETA_NATIVE: unified registry / dispatch layer for ALL 23 api/ classes.
 # It links batch0 (flights), batch1 (crossing/snapshots) and batch2 (all
 # remaining classes) + batch3 (platform layer). ZERO PENDING: 23 COMPLETE.
 # BATCH 4: the DEFAULT backend is hketa_transport_framework.cpp — C++ calls

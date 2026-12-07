@@ -1,4 +1,4 @@
-// HKETA_NATIVE — JNI bridge for the unified registry / dispatch facade.
+// HKETA_NATIVE — JNI bridge for the unified registry / dispatch layer.
 // Zero API logic here; every decision lives in hketa_native.cpp (+ hk_flights.cpp).
 #include <jni.h>
 

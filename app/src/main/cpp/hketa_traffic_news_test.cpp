@@ -1,8 +1,7 @@
 #include "hketa_traffic_news.h"
+#include "hketa_traffic_news_samples.h"
 #include <cstdio>
 #include <cstdlib>
-#include <fstream>
-#include <sstream>
 #include <string>
 
 using namespace hketa::trafficnews;
@@ -11,12 +10,9 @@ static void ok(bool c, const char* m) {
     if (!c) { std::printf("FAIL: %s\n", m); std::exit(1); }
     ++passed;
 }
-static std::string load(const char* p) {
-    std::ifstream f(p, std::ios::binary);
-    std::stringstream s; s << f.rdbuf(); return s.str();
-}
-int main(int argc, char** argv) {
-    std::string dir = argc > 1 ? argv[1] : "tools/traffic_news_samples";
+int main() {
+    // HKETA_CPP_VERIFY: 6 份官方 XML 已內嵌喺 hketa_traffic_news_samples.h，
+    // 唔再讀外部 tools/ 資料夾。
     // --- endpoint whitelist / language routing (real 2026-12-06 URLs) ---
     ok(endpointForTag("zh_Hant", 2) == "https://www.td.gov.hk/tc/special_news/trafficnews.xml", "v2 tc");
     ok(endpointForTag("zh_Hans", 2) == "https://www.td.gov.hk/sc/special_news/trafficnews.xml", "v2 sc");
@@ -30,9 +26,9 @@ int main(int argc, char** argv) {
     ok(!isSafeUrl("https://www.td.gov.hk/tc/special_news/other.xml"), "wrong path rejected");
 
     // --- V2 (2nd edition): 1 real message, announced date + status ---
-    std::string v2tc = load((dir + "/v2_tc.xml").c_str());
-    std::string v2sc = load((dir + "/v2_sc.xml").c_str());
-    std::string v2en = load((dir + "/v2_en.xml").c_str());
+    std::string v2tc = kSample_v2_tc;
+    std::string v2sc = kSample_v2_sc;
+    std::string v2en = kSample_v2_en;
     ok(!v2tc.empty() && v2tc.find("<list") != std::string::npos, "v2 sample loaded");
     auto r2tc = parse(v2tc, 2, "zh_Hant");
     auto r2sc = parse(v2sc, 2, "zh_Hans");
@@ -51,9 +47,9 @@ int main(int argc, char** argv) {
     ok(r2tc[0].source == "TD_V2", "v2 source tag");
 
     // --- V1 fallback: 8 real messages, CurrentStatus MUST NOT become a status ---
-    std::string v1tc = load((dir + "/v1_tc.xml").c_str());
-    std::string v1sc = load((dir + "/v1_sc.xml").c_str());
-    std::string v1en = load((dir + "/v1_en.xml").c_str());
+    std::string v1tc = kSample_v1_tc;
+    std::string v1sc = kSample_v1_sc;
+    std::string v1en = kSample_v1_en;
     auto r1tc = parse(v1tc, 1, "zh_Hant");
     auto r1sc = parse(v1sc, 1, "zh_Hans");
     auto r1en = parse(v1en, 1, "en");
