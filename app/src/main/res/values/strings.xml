@@ -22,20 +22,22 @@
     <string name="summary_never">本機資料：尚未建立快照</string>
     <string name="summary_format">本機資料：%1$d 個來源成功 · 共 %2$d 項 · %3$d 筆</string>
     <string name="update_now">立即更新線路資料</string>
-    <string name="updating">正在下載官方路線／站點資料同政府班次資料…</string>
-    <string name="update_hint">更新會下載官方路線清單、全量站點、港鐵 CSV，同埋**運輸署政府公開班次資料**（服務時間及班次 GTFS：服務日／頭班／尾班／班次間隔），全部存到本機。首次可能需要數十秒。城巴官方沒有全量站點端點，改為查路線時用單站 API 自動建立站名快取；九巴全量站點若被 403 擋亦會自動改用單站 API，唔影響車站名顯示。政府班次資料亦係「資料來源狀態」入面嘅正式一項，失敗會如實列出、唔捏造。</string>
+    <string name="updating">正在下載官方路線／站點資料、政府班次資料同運輸署官方車資…</string>
+    <string name="update_hint">更新會下載官方路線清單、全量站點、港鐵 CSV，同埋**運輸署政府公開班次資料**（服務時間及班次 GTFS：服務日／頭班／尾班／班次間隔），全部存到本機。首次可能需要數十秒。城巴官方沒有全量站點端點，改為查路線時用單站 API 自動建立站名快取；九巴全量站點若被 403 擋亦會自動改用單站 API，唔影響車站名顯示。政府班次資料亦係「資料來源狀態」入面嘅正式一項，失敗會如實列出、唔捏造。**運輸署官方車資係另一個獨立、全自動來源**：同一個更新流程自動下載官方 ROUTE XML（約 2.5 MB）重建車資目錄，官方每月兩次更新、同日已成功就唔重複下載；失敗如實沿用上次官方快取或隨包快照，唔捏造價錢，亦唔影響路線／站名。**自動下載只喺每次開 App 發生**，手動「立即更新線路資料」唔受限制、隨時可撳；設定頁「檢查頻率」只供記錄，唔會節流開 App 嘅自動更新。</string>
     <string name="update_note_live_eta">實時 ETA 仍每次向官方 API 即時查詢</string>
     <string name="auto_update">自動更新</string>
-    <string name="interval_label">檢查頻率</string>
-    <string name="auto_hint">每次開 App 自動更新一次線路資料（任何網絡，已取消僅 Wi-Fi 限制同「必須啟用手機網絡」預檢）；手動更新隨時可用；實時 ETA 仍每次即時查詢；冇可用連線時由請求本身如實失敗，唔預先擋低、唔捏造班次。</string>
+    <string name="interval_label">檢查頻率（只供記錄，唔節流開 App 自動更新）</string>
+    <string name="auto_hint">**自動下載唯一時機係每次開 App**（一次冷啟動一次）：官方路線／車站目錄同官方車資一齊更新；按 Home 返前景、轉螢幕、切分頁、改半徑、入設定頁都唔會再自動下載。任何網絡都更新（已取消僅 Wi-Fi 限制同「必須啟用手機網絡」預檢）；手動更新隨時可用；實時 ETA 仍每次即時查詢；冇可用連線時由請求本身如實失敗，唔預先擋低、唔捏造班次；官方車資來源會自動跟住同一個更新執行，唔使另撳掣。（任何網絡，已取消僅 Wi-Fi 限制同「必須啟用手機網絡」預檢）；手動更新隨時可用；實時 ETA 仍每次即時查詢；冇可用連線時由請求本身如實失敗，唔預先擋低、唔捏造班次；官方車資來源會自動跟住同一個更新執行，唔使另撳掣。</string>
     <string name="sources_title">資料來源狀態</string>
-    <string name="sources_placeholder">尚未更新。按「立即更新線路資料」後會顯示每個來源的結果。</string>
+    <string name="sources_placeholder">尚未更新。按「立即更新線路資料」後會顯示每個來源的結果（包括獨立嘅官方車資來源）。</string>
     <!-- GOV_IN_ROUTE_UPDATE: 政府班次資料喺「資料來源狀態」嘅顯示格式 -->
     <string name="sources_gov_files">%1$d 個 GTFS 檔案 · 每兩星期更新</string>
     <string name="sources_gov_skipped">選用／按需略過：%1$s</string>
+    <!-- OFFICIAL_FARE_AUTO_UPDATE：獨立、全自動嘅官方車資來源狀態 -->
+    <string name="sources_fare_ok">%1$d 條官方成人全程車資 · %2$s</string>
     <string name="clear_local">清除本機線路資料（改回即時 API）</string>
     <string name="clear_done">已清除本機資料，之後會直接向官方 API 查詢。</string>
-    <string name="settings_footer">資料來源：運輸署 DATA.GOV.HK（路線／站點目錄同「公共交通服務班次資料」GTFS）、九巴／龍運、城巴、嶼巴、港鐵公司。城巴站名由 /stop/{stop_id} 單站 API 按需快取；九巴全量站點失敗時亦用單站 API 後備。線路／站點目錄每日或每月更新；政府班次資料每兩星期更新、有數據修正截止日期；實時到站時間每分鐘更新，不受此設定影響。本機快照只存於 App 私人目錄，不會上傳。</string>
+    <string name="settings_footer">資料來源：運輸署 DATA.GOV.HK（路線／站點目錄同「公共交通服務班次資料」GTFS）、九巴／龍運、城巴、嶼巴、港鐵公司。城巴站名由 /stop/{stop_id} 單站 API 按需快取；九巴全量站點失敗時亦用單站 API 後備。線路／站點目錄每日或每月更新；政府班次資料每兩星期更新、有數據修正截止日期；實時到站時間每分鐘更新，不受此設定影響。運輸署「公共交通路線及收費資料」嘅官方成人全程車資每月兩次更新，由本機獨立自動同步（分段收費未逐站接入）。官方路線／車站目錄同官方車資嘅自動下載只喺每次開 App 執行一次（手動更新除外），唔會喺切頁／返前景／改半徑時重複觸發。本機快照只存於 App 私人目錄，不會上傳。</string>
 
     <!-- 內建更新來源：已指向 benyeung08/hketa；要換 repo 就改呢個值一次打包。 -->
     <string name="default_github_repo">benyeung08/hketa</string>
@@ -47,7 +49,7 @@
     <string name="auto_check_app_update">自動檢查應用程式更新</string>
     <string name="download_install">下載並安裝 APK</string>
     <string name="open_release_page">在瀏覽器開啟 Release 頁</string>
-    <string name="app_update_hint">從 GitHub 最新 Release 讀取版本與 APK。需要用戶在系統安裝介面確認，不會靜默安裝。</string>
+    <string name="app_update_hint">從 GitHub 最新 Release 讀取版本與 APK。需要用戶在系統安裝介面確認，不會靜默安裝。**有新版本會發一則系統通知**（同一版本只一次、可關閉）；Android 13+ 需授予通知權限，未授予時仍會喺設定頁同主頁顯示提示，唔會彈權限對話框、唔會靜默安裝。</string>
     <string name="app_update_status_never">尚未檢查。填寫 GitHub 倉庫後按「檢查更新」。</string>
     <string name="app_update_checking">正在向 GitHub 查詢最新版本…</string>
     <string name="app_update_up_to_date">已是最新版本 %1$s</string>
@@ -61,6 +63,19 @@
     <string name="app_update_need_permission">請先開啟「安裝未知應用程式」權限，然後再按一次安装。</string>
     <string name="app_update_rate_limit">GitHub 未登入 API 每小時限 60 次；稍後再試或登入後使用。</string>
     <string name="app_update_prerelease">（預先發布版本）</string>
+    <!-- APP_UPDATE_NOTIFY：應用程式更新通知 -->
+    <string name="app_update_notify_switch">🔔 有新版本時發出通知</string>
+    <string name="app_update_notify_channel">應用程式更新</string>
+    <string name="app_update_notify_channel_desc">GitHub 最新 Release 發現新版本時通知一次</string>
+    <string name="app_update_notify_title">HK ETA 有更新</string>
+    <string name="app_update_notify_text">發現新版本 %1$s · 按此查看與下載</string>
+    <string name="app_update_notify_big">發現新版本 %1$s（%2$s）。按此開啟「關於應用程式 → 更新應用程式」查看 Release 內容與 APK。</string>
+    <string name="app_update_notify_on">通知已開啟 · 同一版本只通知一次</string>
+    <string name="app_update_notify_need_permission">通知權限未開啟 · 按此允許（Android 13+）</string>
+    <string name="app_update_notify_old_system">通知已開啟 · 此系統版本毋須額外權限</string>
+    <string name="app_update_notify_off">通知已關閉 · 有新版本仍會喺設定頁顯示</string>
+    <string name="app_update_notify_granted">通知權限已開啟</string>
+    <string name="app_update_notify_denied">通知權限未授予 · 有新版本仍會喺設定頁顯示</string>
     <string name="app_update_new_badge">🔔 有新版本 %1$s · 到 ⚙ 設定更新</string>
     <string name="app_update_cached_found">上次檢查發現新版本 %1$s · 按「檢查更新」查看詳情</string>
 
@@ -110,7 +125,7 @@
     <!-- APP1933-style shell: 3 bottom tabs, route cards, three-arrival trips -->
     <string name="tab_home">⌂&#10;主頁</string>
     <string name="tab_search">🔍&#10;搜尋</string>
-    <string name="tab_more">⚙&#10;應用程式設置</string>
+    <string name="tab_more">⚙&#10;關於應用程式</string>
     <string name="home_title">附近路線</string>
     <string name="home_empty">授予定位權限後會自動載入附近路線；亦可到「搜尋」輸入路線號載入沿途車站。</string>
     <string name="home_swipe_hint">↓ 下拉刷新</string>
@@ -132,7 +147,7 @@
     <string name="search_local_source_local">本機資料</string>
     <string name="search_local_source_live">即時 API</string>
     <string name="search_local_source_prefix">來源：</string>
-    <string name="search_preload_empty">正在載入全部官方路線目錄；若一直空白，請到「應用程式設置 → 線路資料更新」按立即更新。</string>
+    <string name="search_preload_empty">正在載入全部官方路線目錄；若一直空白，請到「關於應用程式 → 線路資料更新」按立即更新。</string>
     <string name="search_no_result">找不到路線「%1$s」。可試其他號碼，或到設定更新線路資料。</string>
     <string name="back_to_search">← 返回路線搜尋</string>
     <string name="direction_switch">⇄ 轉換路線方向</string>
@@ -140,9 +155,9 @@
     <string name="fav_title">收藏車站</string>
     <string name="fav_empty">尚未收藏任何車站。到路線詳情頁撳「收藏」加入；長按可移除。</string>
     <string name="fav_hint">點選查看 · 長按移除</string>
-    <string name="more_title">應用程式設置</string>
+    <string name="more_title">關於應用程式</string>
     <string name="more_settings_hint">附近路線距離 · 線路資料更新 · 更新應用程式 · App 簽名一致性 · 關於本 App</string>
-    <string name="more_disclaimer_moved">⚙ 按上面「開啟應用程式設置」查看完整設定；非官方聲明與「不包含功能」清單已搬到設定頁底部嘅深色卡片。</string>
+    <string name="more_disclaimer_moved">⚙ 按上面「開啟關於應用程式」查看完整設定；非官方聲明與「不包含功能」清單已搬到設定頁底部嘅深色卡片。</string>
 
     <!-- 對照截圖：設定頁深色圓角白描邊免責聲明卡，分兩段 -->
     <string name="disclaimer_lead">本 App 只使用公開開放數據，還原 APP1933 嘅版面與到站格式，屬非官方作品。</string>
@@ -150,7 +165,49 @@
     <string name="disclaimer_section">關於本 App</string>
 
     <!-- 懸浮液態玻璃導航欄：跟隨系統外觀 -->
-    <string name="nav_glass_section">◌ 導航欄外觀（懸浮液態玻璃）</string>
+        <!-- ABOUT_APP_PAGE / GITHUB_INSTALL_STATS：關於應用程式頁兩塊新內容 -->
+    <string name="about_notes_title">🆕 v1.0.5 更新功能內容</string>
+    <string name="about_notes_loading">正在讀取隨包更新內容…</string>
+    <string name="about_notes_expand">展開全部 ▾</string>
+    <string name="about_notes_collapse">收起 ▴</string>
+    <string name="about_notes_hint">隨包離線摘要 · 完整中英雙語見 RELEASE_NOTES_v1.0.5.md</string>
+    <!-- GITHUB_DOWNLOAD_STATS：用 GitHub 做後端顯示「實時累計下載數量」。
+         字串名稱統一改用下載語義；R.id（tvInstall*）沿用歷史命名唔改，
+         避免動到版面 id。 -->
+    <string name="about_download_title">📊 實時累計下載數量（GitHub 後端）</string>
+    <string name="about_download_loading">—</string>
+    <string name="about_download_loading_meta">正在向 GitHub 讀取實時下載統計…</string>
+    <string name="about_download_refresh">重新整理</string>
+    <string name="about_download_live">累計下載 %1$s 次 · %2$s · 讀取於 %3$s</string>
+    <string name="about_download_note">ℹ️ 官方 Release APK download_count 累加；計「次」唔計「部機」、唔去重、唔等於已安裝裝置數／活躍裝置。GitHub 未登入 API 每小時限 60 次。</string>
+    <string name="about_download_cached">上次成功讀取 %1$s 次（%2$s）· 本次 GitHub 暫時未能回報，唔補假數字。</string>
+    <string name="about_download_failed">暫未能讀取（GitHub 限流／連線失敗）· 如實留空，唔補假數字。</string>
+    <string name="about_download_rate_limit">GitHub API 限流（403），已如實回落上次成功快取。</string>
+    <string name="about_download_throttled">短時間內已向 GitHub 查過 · 稍等 10 秒再按重新整理（避免撞每小時 60 次限額）。</string>
+    <!-- CROSSING_SNAPSHOT_TABS：口岸交通 + 路況快拍兩個官方開放數據分頁 -->
+    <string name="tab_crossing">🛂&#10;口岸交通</string>
+    <string name="tab_snapshot">📷&#10;路況快拍</string>
+    <string name="crossing_title">口岸交通 · 陸路邊境管制站輪候時間</string>
+    <string name="crossing_source">資料來源：入境事務處（DATA.GOV.HK）· 每 15 分鐘更新 · 官方概括評估，唔係精確分鐘</string>
+    <string name="crossing_visitor">訪港旅客</string>
+    <string name="crossing_resident">香港居民</string>
+    <string name="crossing_refresh">重新整理</string>
+    <string name="crossing_loading">正在讀取入境處官方輪候時間…</string>
+    <string name="crossing_failed">官方暫未回報／連線失敗：如實顯示「官方未回報」，唔補假數字</string>
+    <string name="crossing_updated">更新於 %1$s · %2$d 個站繁忙／非常繁忙 · 共 %3$d 個管制站</string>
+    <string name="crossing_arr">入境　</string>
+    <string name="crossing_dep">出境　</string>
+    <string name="snapshot_title">路況快拍 · 運輸署交通情況快拍圖像</string>
+    <string name="snapshot_source">資料來源：運輸署（DATA.GOV.HK）· 官方 JPEG 320×240 · 鏡頭位置每兩分鐘更新 · 官方或回 301/302 重定向</string>
+    <string name="snapshot_all">全部</string>
+    <string name="snapshot_port">口岸通道</string>
+    <string name="snapshot_road">主要道路</string>
+    <string name="snapshot_refresh">重新載入</string>
+    <string name="snapshot_loading">載入官方鏡頭清單中…</string>
+    <string name="snapshot_failed">暫未能提供服務（官方會回「暫時未能提供服務」圖或連線失敗），如實留空</string>
+    <string name="snapshot_count">%1$d 個官方鏡頭 · 捲到邊張就載入邊張嘅最新快拍</string>
+    <string name="snapshot_tap_hint">點一下重新載入呢張快拍</string>
+<string name="nav_glass_section">◌ 導航欄外觀（懸浮液態玻璃）</string>
     <string name="nav_glass_follow">跟隨系統外觀</string>
     <string name="nav_glass_hint" formatted="false">導航欄係真正浮喺內容上面嘅深灰黑藥丸：高 56dp、全圓角、水平置中；位置由貼底 8dp 嘅佔位列改為離底約 12%（48–160dp）嘅懸浮 overlay，內容會同時出現喺膠囊後面同下面。左右留白按螢幕寬度自動調整 —— 手機每邊約 6%，平板／横屏（≥600dp）每邊約 18%，夾喺 16–256dp 之間；選中分頁係內嵌深色 pill 加藍色字。預設跟隨系統：深色模式轉更深玻璃、開啟高對比文字轉實色＋白邊、關閉動畫收起陰影同模糊。中國版 Android 17／國內 ROM 停用視窗模糊時，會自動改用提高不透明度嘅實色玻璃（同一 56dp 藥丸），唔會留透明欄透落底層；只用公共 API 同能力探測，唔靠 GMS 或廠商私有設定。各捲動頁加咗底部預留，最後一筆資料仍捲得到。液態層（NAV_LIQUID）：折射亮邊加一條來回流動嘅高光，選中分頁有短暫回彈，高光喺 API 31+ 再作輕微散射；全部按「跟隨系統外觀」控制 —— 開高對比文字、關閉動畫或關閉跟隨即時靜止並透明，觸控照舊穿透。CN_ADVANCED_MATERIAL：中國版 Android OS 17「進階／高級材質」由相容層只讀探測 AOSP 公開能力（cross-window blur、Android 17 backdrop effect）、省電模式、動畫比例、高對比，再用容錯候選鍵 best-effort 讀系統設定；讀到就尊重、讀唔到就用 AOSP 能力，唔編造廠商私有 key、唔寫入任何系統設定。用戶可喺上面三態覆蓋（跟隨系統／完整液態／簡化靜態）；省電、高對比、關閉動畫一律優先簡化，狀態列如實顯示探測來源。</string>
     <string name="nav_glass_status">目前：%1$s</string>
@@ -184,8 +241,10 @@
     <string name="joint_trip_prefix">該班次：</string>
     <string name="joint_operator_ctb">城巴</string>
     <string name="joint_operator_kmb">九巴</string>
-    <string name="detail_footer_honest">沿途各站嘅「預計到站時間」係官方即時 ETA，按站逐個查、**還原 App1933 版式**，喺**畫面最左邊緣 x=0** 用**同「6 分鐘 11:27」對照圖一樣嘅字級**改**上下兩行**顯示（上行藍色 25sp 分鐘數＋黑色 14sp「分鐘」，下行黑色 14sp 時鐘），唔再有灰色 chip／「預計到站」標籤、亦唔係「落車」功能；**上車站之前嘅上一站完全唔顯示預計到站功能**（連「暫無預計到站」都唔顯示）；官方冇回報就如實「—」；車資同「預計落車時間」公開 ETA 仍然唔包含，繼續顯示「—」，唔捏造 $5.6／15:31 呢類數字；上車站三班次同站名全部嚟自官方即時 API。</string>
+    <string name="detail_footer_honest">沿途各站嘅「預計到站時間」係官方即時 ETA，按站逐個查、**還原 App1933 版式**，喺**畫面最左邊緣 x=0** 用**同「6 分鐘 11:27」對照圖一樣嘅字級**改**上下兩行**顯示（上行藍色 25sp 分鐘數＋黑色 14sp「分鐘」，下行黑色 14sp 時鐘），唔再有灰色 chip／「預計到站」標籤、亦唔係「落車」功能；**上車站之前嘅上一站完全唔顯示預計到站功能**（連「暫無預計到站」都唔顯示）；官方冇回報就如實留空（NO_PREDICT_NA_REPEAT，唔再逐站重複長句）；**車資改用運輸署「公共交通路線及收費資料」嘅官方 FULL_FARE**（隨包 2026-11-18 快照 ＋「更新線路資料」全自動同步嘅官方快取，按公司／路線／方向查，同一路線唔同方向／班次就顯示真實範圍；官方更新後自動跟上，失敗如實沿用上次官方快取），例如 $5.6 都係官方數字唔係編出嚟；公開 ETA API 本身仍然冇車資，中途站分段收費同「預計落車時間」未逐站接入／官方仍然冇，預計落車繼續顯示「—」，唔捏造 15:31 呢類時間；上車站三班次同站名全部嚟自官方即時 API。</string>
     <string name="detail_fare_na">車資 —</string>
+    <!-- ROUTE_FARES: 官方 FULL_FARE（成人全程車資／真實範圍），唔係估算。 -->
+    <string name="detail_fare_value">車資 %1$s（全程）</string>
     <string name="detail_alight">落車</string>
     <string name="detail_na">—</string>
     <string name="detail_no_eta">暫無到站班次（可能非服務時間、臨時改道或 API 暫停）</string>
@@ -195,7 +254,9 @@
     <string name="detail_loop_not_arrived">未到站班次</string>
     <string name="detail_loop_split_hint">循環線首站與尾站分開顯示</string>
 <string name="detail_predict_label">預計到站</string>
-    <string name="detail_predict_na">暫無預計到站（官方未回報）</string>
+    <!-- NO_PREDICT_NA_REPEAT: 後備只用一個細「—」，唔再係兩行長句。
+         官方未回報時 bindPrediction 直接 GONE，如實留空。 -->
+    <string name="detail_predict_na">—</string>
     <string name="detail_predict_unit">分鐘</string>
     <string name="detail_chip_board">上車</string>
     <string name="detail_chip_nearby">鄰近</string>
@@ -334,4 +395,59 @@
     <string name="search_brand_unknown">政府班次資料（GTFS）未載入，未能分辨九巴／龍運；請到設定頁更新線路資料</string>
     <string name="search_dest_prefix">往 </string>
     <string name="search_preloaded_tag">官方目錄</string>
+
+
+
+
+
+
+
+    <!-- FLIGHT_PAGE: independent official HKIA flight-info page. -->
+    <string name="flight_title">✈ 航班資料查閱</string>
+    <string name="flight_back">← 返回</string>
+    <string name="flight_source">資料來源：香港機場管理局（DATA.GOV.HK「航班資料」）· 每日更新至前一日</string>
+    <string name="flight_historical_note">⚠ 官方開放數據係歷史航班紀錄（更新至前一日），唔係即時航班動態；即時資料請用下面「開啟官方即時航班網頁」</string>
+    <string name="flight_date_label">日期</string>
+    <string name="flight_prev">◀ 較早</string>
+    <string name="flight_next">較近 ▶</string>
+    <string name="flight_arrival">抵港</string>
+    <string name="flight_departure">離港</string>
+    <string name="flight_passenger">客運</string>
+    <string name="flight_cargo">貨運</string>
+    <string name="flight_query_hint">輸入航班號／城市／航空公司查閱</string>
+    <string name="flight_query">查閱</string>
+    <string name="flight_refresh">重新載入</string>
+    <string name="flight_loading">正在向香港機場管理局官方 API 查閱…</string>
+    <string name="flight_failed">官方暫未回報／連線失敗：如實留空，唔補假航班</string>
+    <string name="flight_empty">呢個日期／類別冇官方航班紀錄</string>
+    <string name="flight_count">%1$s · %2$s · 官方回報 %3$d 班</string>
+    <string name="flight_live_web">🌐 開啟官方即時航班網頁</string>
+    <string name="flight_open_failed">搵唔到瀏覽器開啟官方網頁</string>
+    <string name="flight_no_filter">冇符合「%1$s」嘅官方航班</string>
+    <string name="tab_flight">✈&#10;航班</string>
+
+
+    <!-- LANGUAGE_SWITCH: in-app language (system / zh-Hant / zh-Hans / en), API 24-37. -->
+    <string name="language_section">🌐 語言 / Language</string>
+    <string name="language_title">應用程式語言</string>
+    <string name="language_system">跟隨系統（英文系統用英文、簡體中文系統用簡體，其他用繁體中文）</string>
+    <string name="language_zh">繁體中文</string>
+    <string name="language_zh_hans">簡體中文</string>
+    <string name="language_en">English</string>
+    <string name="language_hint">切換後即時重建畫面；英文模式保留官方站名原文，簡體模式只做字形轉簡，不捏造站名、不改寫官方內容。</string>
+
+    <!-- TRAFFIC_NEWS_TICKER — TD Special Traffic News, shown on EVERY page -->
+    <string name="traffic_news_title">🚦 交通快訊 · 運輸署特別交通消息</string>
+    <string name="traffic_news_refresh">↻</string>
+    <string name="traffic_news_loading">載入運輸署官方特別交通消息中…</string>
+    <string name="traffic_news_empty">官方暫無特別交通消息</string>
+    <string name="traffic_news_failed">官方暫未能提供服務，如實留空</string>
+    <string name="traffic_news_unavailable">連線失敗 · 無上次快取 · 不捏造消息</string>
+    <string name="traffic_news_cached">上次成功讀取</string>
+    <string name="traffic_news_meta">%1$d 則 · 官方實時 · %2$s · %3$s</string>
+    <string name="traffic_news_v2">第二代</string>
+    <string name="traffic_news_v1">第一代後備</string>
+    <string name="traffic_news_expand">點一下展開全部消息</string>
+    <string name="traffic_news_collapse">點一下收起</string>
+    <string name="traffic_news_note">資料來源：運輸署「特別交通消息」官方實時 XML；第二代含宣布日期／事故情況，第一代為後備。官方 CurrentStatus 無公開語義且實測會漂移，本版唔當佢係事件狀態、唔顯示、唔解讀。消息原文照登，唔翻譯、唔改寫、唔補估計。</string>
 </resources>
