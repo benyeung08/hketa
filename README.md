@@ -17,13 +17,13 @@
 
 介面由 `v1.0.0` 起採用 **APP1933 風格**：九巴紅色標頭、主頁附近路線卡片、底部三分頁、每條路線顯示未來三班次。**資料層完全冇改**——八種營運商、線路資料更新、App 內更新同簽名一致性全部保留。
 
-目前版本 **`v1.0.4`**（`versionCode = 5`）｜**版本已 bump（Version bump complete）**｜**Android 7.0–17（minSdk 24 → targetSdk 37）**｜**compile / target SDK 37（API 37）／AGP 9.5.3**。（9.6.0 仍係 preview alpha，唔係已發佈穩定版。）
-中英雙語 Release 說明：[RELEASE_NOTES_v1.0.4.md](RELEASE_NOTES_v1.0.4.md)（現行，2026-11-27 之後至今日 12-03）、[RELEASE_NOTES_v1.0.3.md](RELEASE_NOTES_v1.0.3.md)（歷史 `1.0.3`／`4`）、[RELEASE_NOTES_v1.0.2.md](RELEASE_NOTES_v1.0.2.md)（歷史）、[RELEASE_NOTES_v1.0.1.md](RELEASE_NOTES_v1.0.1.md)（歷史）、[RELEASE_NOTES_v1.0.0.md](RELEASE_NOTES_v1.0.0.md)（首版）。
+目前版本 **`v1.0.5`**（`versionCode = 6`）｜**版本已 bump（Version bump complete）**｜**Android 7.0–17（minSdk 24 → targetSdk 37）**｜**compile / target SDK 37（API 37）／AGP 9.5.3**。（9.6.0 仍係 preview alpha，唔係已發佈穩定版。）
+中英雙語 Release 說明：[RELEASE_NOTES_v1.0.5.md](RELEASE_NOTES_v1.0.5.md)（現行，今日 2026-12-06）、[RELEASE_NOTES_v1.0.4.md](RELEASE_NOTES_v1.0.4.md)（歷史，11-27 之後至 12-03）、[RELEASE_NOTES_v1.0.3.md](RELEASE_NOTES_v1.0.3.md)（歷史 `1.0.3`／`4`）、[RELEASE_NOTES_v1.0.2.md](RELEASE_NOTES_v1.0.2.md)（歷史）、[RELEASE_NOTES_v1.0.1.md](RELEASE_NOTES_v1.0.1.md)（歷史）、[RELEASE_NOTES_v1.0.0.md](RELEASE_NOTES_v1.0.0.md)（首版）。
 
 ### ✨ 功能
 
-- **🚌 APP1933 版面**：大字路線號＋「往 目的地」＋站名連編號＋右側大數字分鐘；底部 **主頁／搜尋／應用程式設置** 三分頁（收藏改由設定頁／詳情頁進入），**居中深灰黑藥丸導航欄**（56dp 高、按屏寬收窄、藍字選中）跟隨系統外觀
-- **🗺 點卡片開路線詳情**：紅色頂欄＋站序時間軸＋未來三班次，**完全冇地圖**；車資／預計落車時間如實顯示「—」
+- **🚌 APP1933 版面**：大字路線號＋「往 目的地」＋站名連編號＋右側大數字分鐘；底部 **主頁／搜尋／口岸交通／路況快拍／關於應用程式** 五分頁（收藏改由設定頁／詳情頁進入），**居中深灰黑藥丸導航欄**（56dp 高、按屏寬收窄、藍字選中）跟隨系統外觀
+- **🗺 點卡片開路線詳情**：紅色頂欄＋站序時間軸＋未來三班次，**完全冇地圖**；車資顯示運輸署官方 `FULL_FARE`（ROUTE_FARES ＋ OFFICIAL_FARE_AUTO_UPDATE 全自動同步）／預計落車時間如實顯示「—」
 - **🔍 搜尋主頁顯示全部路線**：未輸入已列出**全部**官方目錄列；點 `12 往 海麗邨 ›` 直接開同一個路線詳情頁（帶方向）
 - **⟳ ETA 自動刷新**：主頁附近路線卡片、已選車站、收藏、路線詳情全部前景定時更新；間隔 15／30／45／60 秒可揀、可關掉，唔重新定位、唔背景輪詢
 - **📦 已發佈版本都可補正式版**：`workflow_dispatch` 揀一個**已發佈** Release，用該 tag 自己嘅 source 重建已簽名正式版 APK，清走衝突 `.apk` 後只留一個 `-release.apk`；唔新建 Release、唔改 tag／內文（PUBLISHED_RELEASE_BACKFILL）
@@ -39,7 +39,7 @@
 - **🧩 真實 CI 回報修正**：`compileReleaseKotlin` 報 `EtaViewModel.kt:385 Unresolved reference: app` —— `app` 只係主建構函數參數（無 `val`）、唔係類別成員，`loadNearbyRoutes()` 直接用咗 `app.getString(...)`；已喺區塊內補 `val app = getApplication<Application>()`（同 `refreshNearbyCards()` 一致），checker 新增通用 `app.` 作用域掃描＋2 條硬閘＋preflight/workflow drift，修復前版本 0 秒擋低
 - **🚀 開 App 就更新線路資料一次（v1.0.3）**：`HkEtaApp.onCreate()` 每個 process 觸發一次 `RouteDataStore.refresh(false)`；`LaunchCatalogueRefresh.claimOnce()` 純 Kotlin process 閘保證一次冷啟動只下載一次（ViewModel 共用 gate 做後備），唔再受「每日／每 3 日／每星期」同「0 = 手動」節流；**「僅 Wi-Fi」限制同「必須啟用手機網絡」預檢都已取消**，`BUSY` 讓路；成功後寫 `markChecked`，`CatalogueRefreshNotifier` 通知搜尋頁即刻用新快照重新預載。設定頁手動更新唔受影響，連線失敗如實回報、唔自動重試
 - **🚇 還原香港出行易式分類（v1.0.3）**：新增純 Kotlin `SearchCategoryRules.belongs()`，每個類別／巴士公司按鈕只顯示所屬官方目錄列 —— 「所有巴士類別」唔再 `return true` 把小巴／港鐵／輕鐵撈埋入巴士頁；聯營 `城巴/九巴` 同時喺城巴／九巴兩個按鈕出現；**九巴／龍運按政府 GTFS `agency_id` 分開**；城巴／嶼巴等單一公司路線只顯示自己，真聯營線保留混合標籤（v1.0.3 ⑩）；**港鐵類別顯示返重鐵＋輕鐵＋港鐵接駁巴士**（`MtrCatalog.LRT_ROUTES` 補回輕鐵官方路線號）；**小巴路線歸小巴類別**。`RouteSearch.preload()` 由「頭 24 列／每公司 3 列」改為**全部官方目錄列**（`ALL_ROUTES_LIMIT = Integer.MAX_VALUE`），預載列唔再硬 `take(6)`，八個 tab／六個 chips 都顯示所屬公司嘅全部路線；版面、色值、資料來源一個都冇改 **SINGLE_OPERATOR_DISPLAY**：除咗真正聯營（同一路線＋目的地實際同時有 KMB 同 CTB）先顯示「城巴/九巴」兩間，其餘單一列／單公司 ETA 一律維持自己一個服務商 label（`JointRoutes.bothOperatorsPresent`／`displayCompany` 純決策層、`RouteSearch.markJoint()` 先收集實際公司、`augment()` 尾加 guard）；`九巴 / 龍運` 係 KMB/LWB 共用目錄既有單一標籤，唔當兩間聯營。
-- **💾 本輪最新：恢復本地資料喺搜尋功能上**：`RouteSearch` 本來就係本機快照優先、即時 API 後備，但取消「進階」後搜尋頁**睇唔到本機資料**，而且由「應用程式設置 → 線路資料更新」更新／清除快照返嚟，`onResume()` 唔會重新預載 → 畫面仍係舊一次結果，本地資料望落「冇咗」。新增純 Kotlin `SearchLocalData.kt`（指紋／來源標記／離線判定）＋搜尋頁 `tvLocalDataStatus` 狀態列：`本機資料：N/M 個來源成功 · 共 K 筆 · 點按更新`，撳一下去設定頁；預載提示如實加 `來源：本機資料`／`來源：即時 API`，唔會把 live fallback 扮成本機資料。`onResume()` 比對 `updatedAt｜來源數｜筆數｜快照檔數` 指紋，變咗即刻 `searchRoutes()` 重新預載並重整歷史。**唔加返進階掣、唔新增色值、唔改 `RouteDataStore`／`RouteSearch`／8 營運商資料層**，實時 ETA 仍永遠即時查、唔快取
+- **💾 本輪最新：恢復本地資料喺搜尋功能上**：`RouteSearch` 本來就係本機快照優先、即時 API 後備，但取消「進階」後搜尋頁**睇唔到本機資料**，而且由「關於應用程式 → 線路資料更新」更新／清除快照返嚟，`onResume()` 唔會重新預載 → 畫面仍係舊一次結果，本地資料望落「冇咗」。新增純 Kotlin `SearchLocalData.kt`（指紋／來源標記／離線判定）＋搜尋頁 `tvLocalDataStatus` 狀態列：`本機資料：N/M 個來源成功 · 共 K 筆 · 點按更新`，撳一下去設定頁；預載提示如實加 `來源：本機資料`／`來源：即時 API`，唔會把 live fallback 扮成本機資料。`onResume()` 比對 `updatedAt｜來源數｜筆數｜快照檔數` 指紋，變咗即刻 `searchRoutes()` 重新預載並重整歷史。**唔加返進階掣、唔新增色值、唔改 `RouteDataStore`／`RouteSearch`／8 營運商資料層**，實時 ETA 仍永遠即時查、唔快取
 - **🔎 本輪最新：取消搜尋功能嘅「進階」並將導航欄移到主搜尋頁**：移除搜尋頁 `進階：站序／方向／篩選 ›` 掣、`btnBackToSearch` 返回掣、進階模式狀態旗標同切換函式；8 模式／站序區塊永久隱藏（保留 View 只為既有資料層綁定相容，用戶冇任何入口）。之前底部懸浮液態玻璃導航欄只喺進階模式先 `restoreChrome()` 出現，主搜尋頁反而被 `hideChrome()` 設成 `GONE`；而家 `hideChrome()` 只收起頂部紅色 header／狀態列，**導航欄喺主搜尋頁常駐 VISIBLE**，`selectTab(2)` 永遠直接顯示截圖式分類搜尋主頁。設定頁「更新應用程式」嘅同名進階抽屜掣保留；搜尋頁 10 個 `search_*` 色值、`values-night`、液態玻璃幾何／4 分頁、8 營運商資料層、位置更新、同站更多路線、同號分卡全部一個都冇郁
 - **🚌 本輪最新：同路線號碼不同巴士營運商分開顯示**：之前 `cardsFrom()` 嘅分組 key 唔帶公司，九巴 12 同 嶼巴 12、城巴 1 同 綠小巴 1 呢類**同號但各自營運**會被塞入同一張卡（三班次混埋兩間公司）。新增純 Kotlin `SameRouteOperators.partition()`：**只有剛好 KMB+CTB 兩家且兩邊都非循環**先維持既有 `城巴/九巴` 聯營卡，其餘（KMB+CTB+第三家／KMB+NLB／CTB+GMB／任一邊循環）一律**按公司拆卡**，各自三班次、各自公司 meta（`九巴 / 龍運`／`城巴`／`嶼巴`／`綠色小巴`），同號兩張卡排埋一齊。循環標記改用**該公司自己嘅班次**判定，唔再由整個 bucket 誤標；拆卡 fallback 用自己 `first.stopId`，唔會繼承 KMB 站號。搜尋頁本來只合併 KMB/CTB 聯營、其餘每公司一列，唔使改；8 營運商資料層／`JointRoutes.augment()`／權限閘／位置更新／同站更多路線／色值一個都冇郁
 - **🚌 本輪最新：自動定位顯示半徑內所有路線**：之前 `nearbyStops(..., 6)` 嘅 6 個配額會被 KMB／CTB 同一實體站嘅兩個 `StopOption` 食晒。而家 `CANDIDATE_LIMIT`／`ENTITY_LIMIT`／`MAX_QUERIES` 全部設 `Int.MAX_VALUE`，**半徑內所有站點、所有實體站、所有公司別名**都保留；ETA 查詢切成每批 12 個逐批 `awaitAll()`（批次間讓 120ms 防 429），`cardsFrom()` 本來唔 truncate 路線，全部如實出卡並按 `(距離, 路線號, 目的地)` 排；狀態列顯示 `N 個站 · M 條路線 · 半徑內所有路線全部顯示`。自動定位同前景位置更新共用 `loadNearbyRoutes()`；ETA 自動刷新重用同一批站點，8 營運商資料層／權限閘／色值一個都冇郁
@@ -50,8 +50,8 @@
 - **📝 v1.0.0 雙語說明（截至 2026-11-19）**：`RELEASE_NOTES_v1.0.0.md` 中英各 5 章 33 條對稱，收錄 APP1933 搜尋／無地圖詳情／定位授權／懸浮導航欄／ETA 自動刷新，明確唔收 11-20 改動；純文字，唔使 push code
 - **📝 v1.0.2 雙語說明（2026-11-24，歷史）**：`RELEASE_NOTES_v1.0.2.md` 中英各 **5 章 43 條**完全對稱、2 段 `#### 📅` 分組（上午／收尾），收錄截圖式搜尋頁、`permissionHint` 編譯修正、只出正式版 APK、前景位置更新、同站更多路線、同號分卡、取消進階＋導航欄移位、恢復本地資料；`app/build.gradle.kts` 同步 bump 到 `versionCode = 3`／`versionName = 1.0.2`，`RELEASE_NOTES_${TAG}.md` 自動對應 `v1.0.2` tag，舊兩份說明加歷史註記、唔郁已簽名 APK
 - **📝 v1.0.1 雙語說明（本輪：2026-11-20 至最新）**：`RELEASE_NOTES_v1.0.1.md` 重寫為**只列 20 號至最新**，中英各 5 章 33 條對稱；移除「昨天／今天」舊分組同重複條目，完整收錄聯營／站名規則／正式版對應／backfill／CI 修正／GMB 循環線班次／說明分界／離線驗證
-- **🧩 五份說明互補、舊檔保留歷史**：`v1.0.0` 截至 11-19、`v1.0.1` 由 11-20 起（當時「至最新」係歷史表述）、`v1.0.2` 收錄 11-24、`v1.0.3` 收錄 11-25 至 11-27（歷史 `1.0.3`／`4`）、**`v1.0.4` 收錄 11-27 之後至今日 12-03（現行 `1.0.4`／`5`）**；`RELEASE_NOTES_${TAG}.md` 按 tag 各自選用，改說明唔郁 APK／tag、唔使重跑 CI
-- **📌 今日版本狀態（2026-12-03）**：`v1.0.4`／`5` 已係現行版本（`versionName = 1.0.4`／`versionCode = 5`）；[RELEASE_NOTES_v1.0.4.md](RELEASE_NOTES_v1.0.4.md) 已更新到今日，新增第 6 段 `#### 📅 2026-12-03（今日）` 收錄效能 P0、開 App 初次背景定位、附近卡同方向，並列明完整 toolchain 同簽章指紋。**版本冇再 bump、APK 冇重新編譯**；要出正式 Release 仍由 CI 由呢份 source 組裝並過 `RELEASE_VERSION_GATE`。
+- **🧩 六份說明互補、舊檔保留歷史**：`v1.0.0` 截至 11-19、`v1.0.1` 由 11-20 起（當時「至最新」係歷史表述）、`v1.0.2` 收錄 11-24、`v1.0.3` 收錄 11-25 至 11-27（歷史 `1.0.3`／`4`）、`v1.0.4` 收錄 11-27 之後至 12-03（歷史 `1.0.4`／`5`，後期同步至 12-03 屬歷史快照）、**`v1.0.5` 收錄今日 12-06（現行 `1.0.5`／`6`）**；`RELEASE_NOTES_${TAG}.md` 按 tag 各自選用，改說明唔郁 APK／tag、唔使重跑 CI
+- **📌 今日版本狀態（2026-12-06）**：`v1.0.5`／`6` 已係現行版本（`versionName = 1.0.5`／`versionCode = 6`）；[RELEASE_NOTES_v1.0.5.md](RELEASE_NOTES_v1.0.5.md) 以 `#### 📅 2026-12-06（今日）` 收錄效能 P0、開 App 初次背景定位、附近卡同方向、沿途站官方未回報時如實留空、車資改用官方公開收費、官方車資獨立全自動同步、自動下載收窄到只喺每次開 App、口岸交通＋路況快拍兩個官方開放數據分頁、應用程式更新通知、關於應用程式頁顯示更新功能內容同 GitHub 實時累計下載數量、加入英文與簡體語言、航班查閱搬到玻璃懸浮導航欄並把官方航班 API 改由 C++ 負責，以及 HKETA_NATIVE 統一 C++ 框架（BATCH 5 再做到 `app/src/main` 0 個 `.java` 檔（25 個 Kotlin object、真 kotlinc 0 error）；TRAFFIC_NEWS_TICKER：全部頁面顯示交通快訊，即時接入運輸署「特別交通消息」官方實時 XML（第二代為主、第一代後備，C++17 決策層，6 份真實官方樣本＋58 項 C++ harness；TRAFFIC_NEWS_MARQUEE：單行原生跑馬燈輪播最新 3 則（少過 3 則如實唔補）、REAL_TIME：前景 60s 檢查 V2、內容不變唔 emit、進程級單一 Job＋cache-first 0ms 首屏）；BATCH 6 再把 `api/` 內 25 個 `.kt` 換成 25 個 `.cpp`（該資料夾 0 `.kt`），符號殼搬到 `facade/`、呼叫點零改動；BATCH 5 先由 25 個 `.java` → 25 個 `.kt` object（未經 kotlinc）；BATCH 4 連最後一個 Java transport shim 都刪走：C++ 用 JNI reflection 直接行 Android framework TLS，數據／transport 路徑 0 個 app Java 檔；23 COMPLETE、0 PENDING、差異對照 992/0。Android UI／Activity 框架層仍必然有 Java，見 `ZERO_JAVA_REALITY.md`）十二組，並列明完整 toolchain 同簽章指紋；[RELEASE_NOTES_v1.0.4.md](RELEASE_NOTES_v1.0.4.md) 轉為歷史快照、只加交接句。**APK 冇重新編譯、未打 tag**；正式 Release 仍由 CI 由呢份 source 組裝並過 `RELEASE_VERSION_GATE`。
 - **📝 v1.0.1 中英雙語 Release 說明**：`RELEASE_NOTES_v1.0.1.md` 兩版各 5 章、33 條要點完全對稱，`RELEASE_NOTES_${TAG}.md` 自動對應 tag，唔會誤用 v1.0.0 內文
 - **🆕 本輪交付**：`HK_ETA_v1.0.1_Release_說明_中英雙語_2026-11-20至最新.md` 可直接貼；另附最小包、合併包與完整專案 zip
 - **🔁 綠小巴循環線班次修正**：第一站顯示三個**唔同**班次而唔係三個同一班次；最後一站顯示**自己**嘅三個唔同班次、唔再同第一站重複（資料驅動、唔捏造班次）
@@ -100,14 +100,14 @@ gradle assembleRelease --no-daemon
 
 推送到 `main` **或**打 `v*` tag，`.github/workflows/build-apk.yml` 都會組裝**正式版（signed release）APK**，Actions「Artifacts」區從此只有一個 `hketa-release-apk`；**唔再組裝／上傳 debug APK**。打 tag 時額外跑版本三重校驗並發布到該版本嘅 Release：
 
-> ✅ **版本已 bump 到 `v1.0.4`／`5`（Version bump complete）**：`app/build.gradle.kts`、`update_pill.xml` 設計預覽、兩個 drift gate 同版本 checker 斷言已同步；下面示例可直接用。**本輪只改版本欄位／說明／CI needle，冇重新編譯 APK、冇打 tag、冇代為 push**。
+> ✅ **版本已 bump 到 `v1.0.5`／`6`（Version bump complete）**：`app/build.gradle.kts`、`update_pill.xml` 設計預覽、兩個 drift gate 同版本 checker 斷言已同步；下面示例可直接用。**本輪只改版本欄位／說明／CI needle，冇重新編譯 APK、冇打 tag、冇代為 push**。
 
 ```bash
 # 1) 先 bump 兩個版本欄位
-#    app/build.gradle.kts: versionCode = 5 / versionName = "1.0.4"
-git add app/build.gradle.kts && git commit -m "Bump to 1.0.4" && git push origin main
+#    app/build.gradle.kts: versionCode = 6 / versionName = "1.0.5"
+git add app/build.gradle.kts && git commit -m "Bump to 1.0.5" && git push origin main
 # 2) tag 必須同 versionName 對應
-git tag v1.0.4 && git push origin v1.0.4
+git tag v1.0.5 && git push origin v1.0.5
 ```
 
 ### 🏷 正式版 APK 與 Releases 版本對應
@@ -148,7 +148,7 @@ git tag v1.0.4 && git push origin v1.0.4
 
 ### ⚙️ 設定頁
 
-底部第四個分頁已由「更多」改名 **「應用程式設置」**，入面係六個獨立區塊：**定位附近路線嘅距離**（50–2000 m）、**ETA 自動刷新**、**線路資料更新**（只快取目錄，ETA 永遠即時查）、**更新應用程式**（內建 repo `benyeung08/hketa`）、**App 簽名一致性**、**導航欄外觀**；頁底係對照截圖嘅深色免責聲明卡。
+導航欄尾粒分頁已由「更多」→「應用程式設置」→ **「關於應用程式」**，入面係六個獨立區塊：**定位附近路線嘅距離**（50–2000 m）、**ETA 自動刷新**、**線路資料更新**（只快取目錄，ETA 永遠即時查）、**更新應用程式**（內建 repo `benyeung08/hketa`）、**App 簽名一致性**、**導航欄外觀**；頁底係對照截圖嘅深色免責聲明卡。
 
 ### 🔄 更新應用程式（版本膠囊）
 
@@ -186,9 +186,9 @@ git tag v1.0.4 && git push origin v1.0.4
 
 - **紅色頂欄**：`←` 返回＋`12 往 尖沙咀東（麼地道）(YT927)`（路線／目的地／站號）＋**三個圖標**（DETAIL_THREE_ICONS）：① 日曆＝服務時間及班次（LOCAL_SERVICE_HOURS：只讀本機路線資料，唔行即時 ETA；如實講本地目錄冇時間表）、② 通知＝服務通告（只列官方 `remark_tc`）、③ ⇅ 切換方向；**CIRCULAR_TWO_ACTIONS**：**所有循環線只有日曆＋通知兩顆**，而且日曆**同單向路線完全一樣係服務時間及班次**；由 `CircularRoutes.visibleHeaderActions(boolean)` 單一來源顯式設頭兩顆 `VISIBLE`、第三顆 ⇅ `GONE`（第二張參考圖）；收藏仍由側 `chipFav` 提供
 - **唔載入地圖**：原本 Google 地圖嗰格換成一條淺色紙面＋紅色路線＋站名氣泡，純 XML drawable，**無地圖 SDK、無圖磚、無網絡地圖請求、無 Google 署名**
-- **左側四個 chip 全部有實際功能**：上車（選第一站）／鄰近（返主頁）／收藏／更多（開應用程式設置）；唔做假掣
+- **左側四個 chip 全部有實際功能**：上車（選第一站）／鄰近（返主頁）／收藏／更多（開關於應用程式）；唔做假掣
 - **站序時間軸**：`1. 站名 (站號)`、紅點／灰圈、紅色直線；只有「上車」站展開**未來三班次**（大藍色分鐘＋時間＋`預定班次`／`剛到站`／`改道`／`沒有服務`標記），資料由 `App1933Format.cardsFrom()` 嚟
-- **誠實佔位**：`車資 —` 同 `落車 —` —— 公開 ETA API **唔包含車資同預計落車時間**，所以唔會捏造 `$5.6`／`15:31`，頁底有明確說明
+- **ROUTE_FARES 官方車資**：即時 ETA API 本身冇車資，但運輸署「公共交通路線及收費資料」有 `FULL_FARE`；本版按公司／路線／方向查官方目錄顯示 `車資 $X.X（全程）`，同一路線多價顯示真實範圍，冇紀錄先 `車資 —`。**OFFICIAL_FARE_AUTO_UPDATE**：官方車資係「更新線路資料」入面一個**獨立、全自動**來源，每次開 App 自動跟住檢查、官方每月兩次更新會自動同步（同日已成功唔重複下載 2.5 MB），撳「立即更新線路資料」可強制即時重查；失敗如實沿用上次官方快取或隨包快照，唔捏造價錢、唔影響路線／站名。`落車 —` 維持 —— 預計落車時間官方仍然冇，**唔捏造 `15:31`**，頁底有明確說明
 - **資料層冇改**：站序用 `EtaViewModel.loadStops()`、ETA 用 `selectStop()`＋`repo.etaFor()`，30 秒自動更新照舊；呢頁**唔需要定位權限**
 - 搜尋分頁嘅結果列仍然用原本嘅站內站序，唔受影響
 
@@ -210,7 +210,7 @@ git tag v1.0.4 && git push origin v1.0.4
 | **主頁** | 附近路線卡片：`路線號`／`往 目的地`／`站名 (KT123)`／右側大數字分鐘；每張卡三個班次 chip；**冇定位掣、冇刷新掣，授權後自動載入、下拉刷新** | `EtaRepository.nearbyStops()` ＋ `stopEta()` 分批查半徑內所有站 |
 | **收藏** | 收藏車站列表，由設定頁「★ 我的收藏」掣或詳情頁左側「收藏」側掣進入；點選查看、長按移除（導航欄已無此分頁） | `Favorites` |
 | **搜尋** | 截圖分類式：8 交通類別 tab＋6 營運商 chips＋綠框「路線號碼」＋搜尋紀錄（我的書籤已取消）；**固定深色＋綠，顏色唔隨主題改變**；點列開**路線詳情（無地圖）**；進階保留 8 模式、`⇄`、篩選、站號直接查 | `SearchAdapters.kt` / `SearchHistory.kt` ＋ `RouteSearch.preload()` / `search()` |
-| **應用程式設置** | ⚙ 設定入口＋六個區塊＋深色免責聲明卡 | `SettingsActivity` |
+| **關於應用程式** | ⚙ 設定入口＋六個區塊＋深色免責聲明卡 | `SettingsActivity` |
 
 **只換介面，唔換資料**：`App1933Format.kt` 係純格式化層，把同一份 `EtaItem` 依 `(company, route, stop, dest)` 分組、取最早三班；`CardAdapters.kt` 只負責畫卡片。全部 8 個營運商、10 份官方目錄、`RouteDataStore`、`ApkSignature` 一行都冇改。
 
@@ -327,7 +327,7 @@ CI 第一步係**自包含預檢**（唔依賴 repo 入面任何 `.py`），會�
 - App 內更新用 `REQUEST_INSTALL_PACKAGES`，定位係 **GitHub sideload**，唔係 Play 上架版本
 - 驗簽比對嘅係**簽章憑證**而唔係 APK 檔案雜湊；Release 嘅 `VERSION_INFO.txt` 會提供 APK SHA-256 供人手核對，但 **App 下載 APK 後仍未自動校驗檔案雜湊**
 - adaptive icon 以整張圖做背景，冇視差層，亦未提供 Android 13 單色 themed icon
-- **只還原 APP1933 嘅版面與到站格式**：AI 智能問路、實時載客量、預計落車時間、月票／會員／遊戲室／bot1933、街景步行導航、**Google 地圖路線圖**等專有功能全部唔做；路線詳情頁用純 XML 路線示意取代地圖，車資同預計落車時間顯示「—」而唔係假數字
+- **只還原 APP1933 嘅版面與到站格式**：AI 智能問路、實時載客量、預計落車時間、月票／會員／遊戲室／bot1933、街景步行導航、**Google 地圖路線圖**等專有功能全部唔做；路線詳情頁用純 XML 路線示意取代地圖，車資顯示官方 `FULL_FARE`（並自動跟官方更新）而唔係假數字，預計落車時間仍如實「—」
 - 主頁附近站 ETA 係由公開站級 API 即時查，唔係官方嘅大數據預測
 - 若九巴全量站點持續被 403 擋，「附近車站」嘅九巴／城巴覆蓋會局限於已查過路線嘅站（有座標嘅 `partial` 快取）；**站序嘅中文站名唔受影響**
 - 到站時間以官方開放數據為準，僅供參考
@@ -335,7 +335,7 @@ CI 第一步係**自包含預檢**（唔依賴 repo 入面任何 `.py`），會�
 ### 🔗 相關
 
 - Repo：https://github.com/benyeung08/hketa
-- Release 說明：[RELEASE_NOTES_v1.0.4.md](RELEASE_NOTES_v1.0.4.md)（現行）／[RELEASE_NOTES_v1.0.3.md](RELEASE_NOTES_v1.0.3.md)（歷史）／[RELEASE_NOTES_v1.0.2.md](RELEASE_NOTES_v1.0.2.md)／[RELEASE_NOTES_v1.0.0.md](RELEASE_NOTES_v1.0.0.md)
+- Release 說明：[RELEASE_NOTES_v1.0.5.md](RELEASE_NOTES_v1.0.5.md)（現行）／[RELEASE_NOTES_v1.0.4.md](RELEASE_NOTES_v1.0.4.md)（歷史）／[RELEASE_NOTES_v1.0.3.md](RELEASE_NOTES_v1.0.3.md)（歷史）／[RELEASE_NOTES_v1.0.2.md](RELEASE_NOTES_v1.0.2.md)／[RELEASE_NOTES_v1.0.0.md](RELEASE_NOTES_v1.0.0.md)
 - 資料來源：[DATA.GOV.HK](https://data.gov.hk) 及各營運商開放數據、[MTR Open Data](https://opendata.mtr.com.hk)
 
 ### 📄 授權與聲明
@@ -356,13 +356,13 @@ CI 第一步係**自包含預檢**（唔依賴 repo 入面任何 `.py`），會�
 
 Since `v1.0.0` the shell follows the **APP1933** layout: KMB-red header, nearby-route cards, four bottom tabs, and the next three arrivals per route. **The data layer is untouched** — all eight operators, the catalogue updater, the in-app updater and signature consistency remain.
 
-Current version **`v1.0.4`** (`versionCode = 5`) | **Version bump complete** | **Android 7.0–17 (minSdk 24 → targetSdk 37)** | **compile / target SDK 37 (API 37) / AGP 9.5.3**. (9.6.0 is preview-only alpha, not a published stable release.)
-Bilingual release notes: [RELEASE_NOTES_v1.0.4.md](RELEASE_NOTES_v1.0.4.md) (current, after 2026-11-27 through today 12-03), [RELEASE_NOTES_v1.0.3.md](RELEASE_NOTES_v1.0.3.md) (history `1.0.3` / `4`), [RELEASE_NOTES_v1.0.2.md](RELEASE_NOTES_v1.0.2.md) (history), [RELEASE_NOTES_v1.0.1.md](RELEASE_NOTES_v1.0.1.md) (history), [RELEASE_NOTES_v1.0.0.md](RELEASE_NOTES_v1.0.0.md) (first release).
+Current version **`v1.0.5`** (`versionCode = 6`) | **Version bump complete** | **Android 7.0–17 (minSdk 24 → targetSdk 37)** | **compile / target SDK 37 (API 37) / AGP 9.5.3**. (9.6.0 is preview-only alpha, not a published stable release.)
+Bilingual release notes: [RELEASE_NOTES_v1.0.5.md](RELEASE_NOTES_v1.0.5.md) (current, today 2026-12-06), [RELEASE_NOTES_v1.0.4.md](RELEASE_NOTES_v1.0.4.md) (history, after 2026-11-27 through 12-03), [RELEASE_NOTES_v1.0.3.md](RELEASE_NOTES_v1.0.3.md) (history `1.0.3` / `4`), [RELEASE_NOTES_v1.0.2.md](RELEASE_NOTES_v1.0.2.md) (history), [RELEASE_NOTES_v1.0.1.md](RELEASE_NOTES_v1.0.1.md) (history), [RELEASE_NOTES_v1.0.0.md](RELEASE_NOTES_v1.0.0.md) (first release).
 
 ### ✨ Features
 
 - **🚌 APP1933 layout**: large route number + "往 destination" + stop name with id + big minutes on the right; **Home / Favourites / Search / App settings** bottom tabs in a **centred dark charcoal pill** (56dp high, screen-width-aware inset, blue selected label) that follows system appearance
-- **🗺 Tap a card for route detail**: red header + stop timeline + next three arrivals, **with no map at all**; fare / predicted alighting time honestly shown as "—"
+- **🗺 Tap a card for route detail**: red header + stop timeline + next three arrivals, **with no map at all**; the fare shows the official TD `FULL_FARE` (ROUTE_FARES + OFFICIAL_FARE_AUTO_UPDATE auto sync) / predicted alighting time honestly shown as "—"
 - **🔍 Search home shows ALL routes**: ALL official catalogue rows appear before typing; tapping `12 往 海麗邨 ›` opens the same route detail (with direction)
 - **⟳ ETA auto-refresh**: Home nearby cards, the selected stop, favourites and route detail all poll in the foreground; 15 / 30 / 45 / 60 s selectable, switchable off, no re-location, no background polling
 - **📦 Backfill an already-published Release**: a `workflow_dispatch` run rebuilds the signed production APK from THAT tag's own source, prunes conflicting `.apk` assets and leaves exactly one `-release.apk` — no new Release, no tag move, no body rewrite (PUBLISHED_RELEASE_BACKFILL)
@@ -389,8 +389,8 @@ Bilingual release notes: [RELEASE_NOTES_v1.0.4.md](RELEASE_NOTES_v1.0.4.md) (cur
 - **📝 Bilingual v1.0.0 notes (through 2026-11-19)**: `RELEASE_NOTES_v1.0.0.md` is fully symmetric at 5 sections / 33 bullets per language, covering the APP1933 search, map-free detail, location consent, floating nav bar and ETA auto-refresh, and explicitly excludes the 11-20 work; text-only, no code push needed
 - **📝 Bilingual v1.0.2 notes (2026-11-24, history)**: `RELEASE_NOTES_v1.0.2.md` is fully symmetric at **5 sections / 43 bullets per language** with 2 `#### 📅` groups (morning / wrap-up), covering the screenshot-style search page, the `permissionHint` compile fix, production-APK-only Artifacts, foreground position updates, more routes per stop, same-number operator split, Advanced removal + nav relocation and restored local data; `app/build.gradle.kts` is bumped to `versionCode = 3` / `versionName = 1.0.2`, `RELEASE_NOTES_${TAG}.md` matches the `v1.0.2` tag automatically, and the two older note files get a historical note without touching any signed APK
 - **📝 Bilingual v1.0.1 notes (this round: 2026-11-20 through the latest)**: `RELEASE_NOTES_v1.0.1.md` is rewritten to list **only 20th-through-latest**, fully symmetric at 5 sections / 33 bullets per language; the old "Yesterday / Today" split and duplicated bullets are removed, and joint routes / stop-name rules / version matching / backfill / CI fixes / the GMB circular-trip fix / the notes boundary / offline verification are all recorded
-- **🧩 Five notes, old ones kept as history**: `v1.0.0` stops at 11-19, `v1.0.1` starts at 11-20 (its "through the latest" wording is a historical snapshot), `v1.0.2` covers 11-24, `v1.0.3` covers 11-25 through 11-27 (history `1.0.3` / `4`), **`v1.0.4` covers after 11-27 through today 12-03 (current `1.0.4` / `5`)**; `RELEASE_NOTES_${TAG}.md` is chosen per tag, and editing notes never touches the APK / tag or needs a CI rerun
-- **📌 Today's version status (2026-12-03)**: `v1.0.4` / `5` is already the current version (`versionName = 1.0.4` / `versionCode = 5`); [RELEASE_NOTES_v1.0.4.md](RELEASE_NOTES_v1.0.4.md) is brought up to today with a 6th `#### 📅 2026-12-03 (today)` group covering perf P0, initial background locate and the same-direction nearby card, plus the full toolchain and signing fingerprint. **No further version bump, no recompiled APK**; the production Release must still be assembled by CI from this source and pass `RELEASE_VERSION_GATE`.
+- **🧩 Six notes, old ones kept as history**: `v1.0.0` stops at 11-19, `v1.0.1` starts at 11-20 (its "through the latest" wording is a historical snapshot), `v1.0.2` covers 11-24, `v1.0.3` covers 11-25 through 11-27 (history `1.0.3` / `4`), `v1.0.4` covers after 11-27 through 12-03 (history `1.0.4` / `5`, its later sync through 12-03 is a historical snapshot), **`v1.0.5` covers today 12-06 (current `1.0.5` / `6`)**; `RELEASE_NOTES_${TAG}.md` is chosen per tag, and editing notes never touches the APK / tag or needs a CI rerun
+- **📌 Today's version status (2026-12-06)**: `v1.0.5` / `6` is the current version (`versionName = 1.0.5` / `versionCode = 6`); [RELEASE_NOTES_v1.0.5.md](RELEASE_NOTES_v1.0.5.md) uses a `#### 📅 2026-12-06 (today)` group for the twelve sets — perf P0, initial background locate, the same-direction nearby card, honest-empty downstream predictions, official fares, an independent fully-automatic official fare sync, auto-download restricted to app launch, the crossing-traffic / traffic-snapshot official open-data tabs, app-update notifications, the About-page release notes + live GitHub cumulative download count the English + Simplified Chinese language option, and the flight-lookup tab on the glass nav bar with its official API moved to C++, and the HKETA_NATIVE unified C++ framework (BATCH 5 reaches ZERO `.java` files in `app/src/main` (25 Kotlin objects, real kotlinc 0 error); TRAFFIC_NEWS_TICKER puts a live TD Special Traffic News bar on every page (2nd-edition official real-time XML primary, 1st edition fallback, C++17 decision layer, 6 verbatim official samples + 50-assertion harness); BATCH 6 then replaces those 25 `.kt` files inside `api/` with 25 `.cpp` files (ZERO `.kt` in that folder), moving the symbol shells to `facade/` with zero call-site changes; BATCH 5 first converted 25 `.java` → 25 `.kt` objects (NOT yet verified by kotlinc); BATCH 4 deletes the last Java transport shim: C++ calls the Android framework TLS stack directly via JNI reflection, leaving 0 app-authored Java files in the data/transport path; 23 COMPLETE, 0 PENDING, 992/0 differential equivalence. Android UI / Activity framework classes necessarily remain Java — see `ZERO_JAVA_REALITY.md`) — plus the full toolchain and signing fingerprint; [RELEASE_NOTES_v1.0.4.md](RELEASE_NOTES_v1.0.4.md) becomes a historical snapshot with only a hand-off note added. **No recompiled APK, no tag yet**; the production Release must still be assembled by CI from this source and pass `RELEASE_VERSION_GATE`.
 - **📝 Bilingual v1.0.1 release notes**: `RELEASE_NOTES_v1.0.1.md` is fully symmetric in both languages (5 sections, 33 bullets each); `RELEASE_NOTES_${TAG}.md` matches the tag automatically and never reuses the v1.0.0 body
 - **🆕 Delivered this round**: `HK_ETA_v1.0.1_Release_說明_中英雙語_2026-11-20至最新.md` is paste-ready, plus a minimal pack, a merged pack and the full-project zip
 - **🔁 GMB circular trips fixed**: the first stop shows three DISTINCT trips instead of three copies of one, and the last stop shows its OWN three distinct trips instead of repeating the first (data-driven, never fabricated)
@@ -439,14 +439,14 @@ gradle assembleRelease --no-daemon
 
 Pushing to `main` **or** a `v*` tag triggers `.github/workflows/build-apk.yml`, which assembles the **signed production (release) APK**; the Actions "Artifacts" section now contains exactly one `hketa-release-apk` and **no debug APK is built or uploaded at all**. Tag builds additionally run the three-way version gate and publish to that version's Release:
 
-> ✅ **Version bumped to `v1.0.4` / `5` (Version bump complete)**: `app/build.gradle.kts`, the `update_pill.xml` design-time preview, both drift gates and the version checker assertions are in sync; the example below can be used as-is. **This round changes version fields / notes / CI needles only — no recompiled APK, no tag, no push on your behalf**.
+> ✅ **Version bumped to `v1.0.5` / `6` (Version bump complete)**: `app/build.gradle.kts`, the `update_pill.xml` design-time preview, both drift gates and the version checker assertions are in sync; the example below can be used as-is. **This round changes version fields / notes / CI needles only — no recompiled APK, no tag, no push on your behalf**.
 
 ```bash
 # 1) bump BOTH version fields first
-#    app/build.gradle.kts: versionCode = 5 / versionName = "1.0.4"
-git add app/build.gradle.kts && git commit -m "Bump to 1.0.4" && git push origin main
+#    app/build.gradle.kts: versionCode = 6 / versionName = "1.0.5"
+git add app/build.gradle.kts && git commit -m "Bump to 1.0.5" && git push origin main
 # 2) the tag must match versionName
-git tag v1.0.4 && git push origin v1.0.4
+git tag v1.0.5 && git push origin v1.0.5
 ```
 
 ### 🏷 Production APK ↔ matching Release version
@@ -527,7 +527,7 @@ Tapping any nearby-route card on the Home page opens a **full-screen route detai
 - **No map loaded**: the Google Maps area becomes a pale paper strip with a red route line and a stop-name bubble — a plain XML drawable, **no map SDK, no tiles, no network map request, no Google attribution**
 - **All four side chips do real work**: board (select first stop) / nearby (back to Home) / favourite / more (open App settings); no dead buttons
 - **Stop timeline**: `1. stop (stop id)`, red dot / grey circles, red vertical line; only the boarding stop expands the **next three arrivals** (big blue minutes + clock + `預定班次` / `剛到站` / `改道` / `沒有服務` marks), formatted by `App1933Format.cardsFrom()`
-- **Honest placeholders**: `車資 —` and `落車 —` — the public ETA APIs contain **neither fare nor predicted alighting time**, so no invented `$5.6` / `15:31`; an explicit footer explains it
+- **ROUTE_FARES official fare**: real-time ETA APIs carry no price, but the TD "Routes and Fares of Public Transport" dataset publishes `FULL_FARE`. This release looks up an official catalog by company / route / bound and shows `車資 $X.X` (or a real price range); a missing route keeps `車資 —`. **OFFICIAL_FARE_AUTO_UPDATE**: fares are an **independent, fully automatic** source inside "更新線路資料" — checked on every app launch, synced whenever the TD refreshes (twice monthly, with same-day de-duplication), and force-rechecked by the manual update button; on failure it honestly keeps the last official cache or the bundled snapshot, never inventing a price and never affecting routes / stop names. `落車 —` stays — predicted alighting time is still absent, so no invented `15:31`; an explicit footer explains it
 - **Data layer unchanged**: stop sequence from `EtaViewModel.loadStops()`, ETA from `selectStop()` + `repo.etaFor()`, 30-second auto-refresh intact; this screen **does not need location permission**
 - Search-tab result rows still use the original in-tab stop sequence, unaffected
 
@@ -663,7 +663,7 @@ On failure, an extra `Show real Gradle error` step prints the real cause as `::e
 - In-app updates use `REQUEST_INSTALL_PACKAGES`; this project targets **GitHub sideload**, not the Play Store.
 - Signature verification compares the **signing certificate**, not an APK file hash; the Release's `VERSION_INFO.txt` provides an APK SHA-256 for manual checking, but **the app still does not verify the downloaded file's hash automatically**.
 - The adaptive icon uses the full artwork as its background: no parallax layer, and no Android 13 monochrome themed icon.
-- **Only the APP1933 layout and arrival format are reproduced**: AI route planning, real-time occupancy, predicted alighting time, monthly pass / membership / game room / bot1933, Street View walking navigation and the **Google Maps route view** are not implemented. The route-detail screen replaces the map with a plain XML route strip, and fare / predicted alighting time show "—" instead of fake numbers
+- **Only the APP1933 layout and arrival format are reproduced**: AI route planning, real-time occupancy, predicted alighting time, monthly pass / membership / game room / bot1933, Street View walking navigation and the **Google Maps route view** are not implemented. The route-detail screen replaces the map with a plain XML route strip, and the fare shows the auto-synced official `FULL_FARE` instead of a fake number, while predicted alighting time still honestly shows "—"
 - Home-page nearby ETAs come from public stop-level APIs, not KMB's proprietary prediction engine
 - If the KMB bulk stop list keeps returning 403, nearby-stop coverage for KMB / CTB is limited to stops already visited (the `partial` cache with coordinates); **Chinese names in route stop sequences are unaffected**.
 - Arrival times come from official open data and are indicative only.
@@ -671,7 +671,7 @@ On failure, an extra `Show real Gradle error` step prints the real cause as `::e
 ### 🔗 Related
 
 - Repo: https://github.com/benyeung08/hketa
-- Release notes: [RELEASE_NOTES_v1.0.4.md](RELEASE_NOTES_v1.0.4.md) (current) / [RELEASE_NOTES_v1.0.3.md](RELEASE_NOTES_v1.0.3.md) (history) / [RELEASE_NOTES_v1.0.2.md](RELEASE_NOTES_v1.0.2.md) / [RELEASE_NOTES_v1.0.0.md](RELEASE_NOTES_v1.0.0.md)
+- Release notes: [RELEASE_NOTES_v1.0.5.md](RELEASE_NOTES_v1.0.5.md) (current) / [RELEASE_NOTES_v1.0.4.md](RELEASE_NOTES_v1.0.4.md) (history) / [RELEASE_NOTES_v1.0.3.md](RELEASE_NOTES_v1.0.3.md) (history) / [RELEASE_NOTES_v1.0.2.md](RELEASE_NOTES_v1.0.2.md) / [RELEASE_NOTES_v1.0.0.md](RELEASE_NOTES_v1.0.0.md)
 - Data sources: [DATA.GOV.HK](https://data.gov.hk), operator open-data feeds, [MTR Open Data](https://opendata.mtr.com.hk)
 
 ### 📄 License & disclaimer

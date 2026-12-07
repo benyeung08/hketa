@@ -14,6 +14,8 @@
 
 ## 中文（繁體）
 
+> 📌 **交接（2026-12-03）／Hand-off**：本檔保留 `v1.0.4`（`1.0.4`／`5`）當時「2026-11-27 之後至今日 12-03」嘅表述，屬**歷史快照**；現行版本已係 **`v1.0.5`／`6`**，今日嘅現行描述見 [RELEASE_NOTES_v1.0.5.md](RELEASE_NOTES_v1.0.5.md)。舊 bullets 一個都冇郁。
+
 ### 🆕 本版更新重點（2026-11-27 → 今日 2026-12-03）
 
 #### 📅 2026-11-27（v1.0.3 之後）：取消兩個網絡限制
@@ -225,6 +227,8 @@
 ---
 
 ## English
+
+> 📌 **Hand-off (2026-12-03)**: this file keeps `v1.0.4` (`1.0.4` / `5`) then-current "after 2026-11-27 through today 12-03" wording as a **historical snapshot**; the current release is **`v1.0.5` / `6`** and today's description lives in [RELEASE_NOTES_v1.0.5.md](RELEASE_NOTES_v1.0.5.md). Not one original bullet was edited.
 
 ### 🆕 Highlights (2026-11-27 → today 2026-12-03)
 

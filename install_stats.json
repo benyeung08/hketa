@@ -1,0 +1,10 @@
+{
+  "kind": "download_total",
+  "count": 16,
+  "releases": 5,
+  "apk_assets": 5,
+  "latest_tag": "v1.0.4",
+  "updated_at": "2026-12-06 04:10 UTC",
+  "source": "github_release_download_count",
+  "note": "GitHub Releases API 每個 .apk asset 嘅官方 download_count 累加 = 實時累計下載次數；計「次」唔計「部機」、唔去重、唔等於已安裝裝置數／活躍裝置。App 直接讀實時 Releases API，呢份只係 repo 端可讀快照／CI 產物，唔會被當成裝置數。"
+}
