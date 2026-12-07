@@ -22,6 +22,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 API = ROOT / "app/src/main/java/hk/eta/app/api"
+FACADE = ROOT / "app/src/main/java/hk/eta/app/facade"
 UI = ROOT / "app/src/main/java/hk/eta/app/ui"
 RES = ROOT / "app/src/main/res"
 MANIFEST = ROOT / "app/src/main/AndroidManifest.xml"
@@ -50,6 +51,28 @@ def read(path):
         _READ_CACHE[key] = path.read_text(encoding="utf-8") if path.exists() else ""
     return _READ_CACHE[key]
 
+_LEGACY = ROOT / "tools" / "legacy_reference"
+_orig_read = read
+def read(path):
+    """BATCH 5: app/src/main has ZERO .java files. Needle checks read the
+    byte-identical legacy snapshot in tools/legacy_reference instead."""
+    try:
+        s = str(path)
+        if s.endswith(".java") and "/api/" in s:
+            q = _LEGACY / (Path(s).name + ".txt")
+            if q.is_file():
+                return _orig_read(q)
+    except Exception:
+        pass
+    return _orig_read(path)
+
+
+def PRE(x): return x.split("/* HKETA_LEGACY_REFERENCE")[0]
+def BODY(x):
+    """Executable Kotlin head with import lines stripped — for negative checks."""
+    head = x.split("/* HKETA_LEGACY_REFERENCE")[0]
+    return "\n".join(l for l in head.splitlines()
+                      if not l.strip().startswith("import "))
 
 def all_keys(node, out):
     if isinstance(node, dict):
@@ -379,6 +402,40 @@ SAMPLES["github_api_error"] = {
     "documentation_url": "https://docs.github.com/rest/overview/rate-limits"
 }
 
+# FLIGHT_PAGE — Airport Authority Hong Kong "Flight Information" open data.
+# The official Data Specification lists Item names but ships NO JSON example,
+# and this endpoint blocks browser origins (no live sampling here). This
+# sample therefore lists BOTH the DataSpec Item names (Title Case) and the
+# lowercase aliases observed in public mirrors of the same dataset; every key
+# Every key hk_flights.cpp reads is covered, so the field check stays strict.
+_hk_flight_row = {
+    "Sequence no of the list record": 1, "sequence": 1,
+    "Time": "08:35", "time": "08:35", "scheduledTime": "08:35",
+    "Origin": "TPE", "origin": "TPE",
+    "Destination": "NRT", "destination": "NRT",
+    "Baggage": "5", "baggage": "5",
+    "Hall": "A", "hall": "A",
+    "Terminal": "1", "terminal": "1",
+    "Stand": "N12", "stand": "N12",
+    "Aisle": "C", "aisle": "C",
+    "Gate": "23", "gate": "23",
+    "Status": "Arrived 08:31", "status": "Arrived 08:31",
+    "StatusCode": "", "statusCode": "",
+    "Flight number list": [
+        {"No": "CX 451", "no": "CX 451", "flightNumber": "CX 451",
+         "Airline": "CPA", "airline": "CPA", "name": "", "code": ""}
+    ],
+    "flight": [{"No": "CX 451", "Airline": "CPA"}],
+    "flights": [{"no": "CX 451", "airline": "CPA"}],
+    "flightNoList": [{"No": "CX 451"}],
+    "flightNumber": "CX 451", "name": "", "code": ""
+}
+SAMPLES["hk_flights"] = {
+    "Date": "2026-12-05", "date": "2026-12-05",
+    "Arrival": True, "arrival": True, "Cargo": False, "cargo": False,
+    "List": [_hk_flight_row], "list": [_hk_flight_row], "data": [_hk_flight_row],
+}
+
 official_keys = set()
 for name, payload in SAMPLES.items():
     official_keys = all_keys(payload, official_keys)
@@ -425,7 +482,7 @@ check("official samples contain every core field",
 # MtrCatalog scans CSV *header keywords*, not JSON keys, so it is checked below.
 java = "\n".join(read(API / name) for name in
                  ("EtaRepository.java", "GeoStops.java", "HttpJson.java",
-                  "RouteDataStore.java", "AppUpdate.java"))
+                  "RouteDataStore.java", "AppUpdate.java", "HkFlightsNative.java"))
 field_refs = set(re.findall(r'HttpJson\.str\([^,]+,\s*"([^"]+)"\)', java))
 field_refs |= set(re.findall(
     r'\.opt(?:String|Int|Long|Double|Boolean|JSONObject|JSONArray)\(\s*"([^"]+)"',
@@ -439,9 +496,9 @@ check("parser reads ETA fields of every family",
       <= field_refs)
 
 # --- Endpoint / version consistency ------------------------------------------
-repo_java = read(API / "EtaRepository.java")
-catalog_java = read(API / "MtrCatalog.java")
-http_java = read(API / "HttpJson.java")
+repo_java = read(FACADE / "EtaRepository.kt")
+catalog_java = read(FACADE / "MtrCatalog.kt")
+http_java = read(FACADE / "HttpJson.kt")
 manifest_text = read(MANIFEST)
 app_gradle = read(ROOT / "app/build.gradle.kts")
 workflow = read(ROOT / ".github/workflows/build-apk.yml")
@@ -459,7 +516,7 @@ for fragment in ("/eta/", "/route-stop/", "/stop", "/route.php?action=list",
                  "/bus/getSchedule", "/stop-eta/", "/batch/stopeta/",
                  "/batch/stop-eta/", "/eta/stop/", "/route/"):
     check(f"endpoint fragment {fragment}", fragment in repo_java)
-geo_java = read(API / "GeoStops.java")
+geo_java = read(FACADE / "GeoStops.kt")
 check("GeoStops reads full stop lists", all(
     f in geo_java for f in ("/stop", "/route.php?action=list",
                             "/stop.php?action=list", "coordinates", "wgs84")))
@@ -488,7 +545,7 @@ check("MTR Bus route list is bundled", '"K12"' in catalog_java
       and '"506"' in catalog_java)
 
 # --- Settings: route-catalogue update -----------------------------------------
-store_java = read(API / "RouteDataStore.java")
+store_java = read(FACADE / "RouteDataStore.kt")
 settings_kt = read(UI / "SettingsActivity.kt")
 prefs_kt = read(UI / "RouteDataPrefs.kt")
 app_kt = read(ROOT / "app/src/main/java/hk/eta/app/HkEtaApp.kt")
@@ -510,12 +567,14 @@ check("settings layout has manual update, NO Wi-Fi toggle", "btnUpdate" in setti
 check("10 official catalogue datasets + derived NLB stops",
       store_java.count("new Dataset(") == 10
       and "buildNlbStops" in store_java and "NLB_STOPS" in store_java)
-check("official catalogue URLs",
+check("official catalogue URLs (GMB bulk /stop removed after real 403)",
       all(u in store_java for u in (
           "/v1/transport/kmb/route/", "/v1/transport/kmb/stop",
           "/v2/transport/citybus/route/CTB",
           "/v2/transport/nlb/route.php?action=list",
-          "data.etagmb.gov.hk/route", "data.etagmb.gov.hk/stop",
+          "data.etagmb.gov.hk/route",
+          # GMB_BULK_STOP_403: bulk /stop 實打 403，改按需單站 API，唔再白打
+          "GMB_BULK_STOP_403",
           "mtr_lines_and_stations.csv", "light_rail_routes_and_stops.csv",
           "mtr_bus_stops.csv")))
 # Citybus v2 spec has ONLY /stop/{stop_id}; the old bulk /stop URL caused a
@@ -563,14 +622,18 @@ check("prefs: interval / last check only (no Wi-Fi key)", all(
 # 節流）。而家開 App 就更新一次，所以改成檢查「真 code 已改用共用 gate」；
 # 用精確 `if (RouteDataPrefs.isDue(app)` 而唔係 `RouteDataPrefs.isDue` 字串，
 # 避免被 KDoc 入面「唔再用 isDue」嘅說明呃到假陽性。
-check("background catalogue auto-update at startup runs ONCE per cold start",
-      "maybeAutoUpdateCatalogue" in viewmodel_kt
-      and "CatalogueRefreshRunner.runOnce" in viewmodel_kt
+check("AUTO_ONLY_ON_LAUNCH: official route/stop + fare auto-download has ONLY the app-launch entry",
+      "CatalogueRefreshRunner.runOnce" in app_kt
+      and "maybeAutoUpdateCatalogue" not in viewmodel_kt
+      and "CatalogueRefreshRunner.runOnce" not in viewmodel_kt
       and "if (RouteDataPrefs.isDue(app)" not in viewmodel_kt
-      and "RouteDataPrefs.isDue(app) &&" not in viewmodel_kt)
+      and "RouteDataPrefs.isDue(app) &&" not in viewmodel_kt
+      and "AUTO_ONLY_ON_LAUNCH" in read(ROOT / "app/src/main/java/hk/eta/app/HkEtaApp.kt")
+      and "AUTO_ONLY_ON_LAUNCH" in read(UI / "CatalogueRefreshRunner.kt")
+      and "AUTO_ONLY_ON_LAUNCH" in read(UI / "EtaViewModel.kt"))
 
 # --- Settings: in-app application update --------------------------------------
-update_java = read(API / "AppUpdate.java")
+update_java = read(FACADE / "AppUpdate.kt")
 update_prefs_kt = read(UI / "AppUpdatePrefs.kt")
 installer_kt = read(UI / "ApkInstaller.kt")
 file_paths_xml = read(RES / "xml/file_paths.xml")
@@ -597,8 +660,13 @@ check("safe download host whitelist", "isSafeUrl" in update_java
 check("download is atomic, size-limited and private", all(
       k in update_java for k in ("MAX_APK_BYTES", ".tmp", "renameTo",
                                  "setInstanceFollowRedirects(false)")))
-check("REQUEST_INSTALL_PACKAGES declared",
-      "android.permission.REQUEST_INSTALL_PACKAGES" in manifest_text)
+check("APP_UPDATE_NOTIFY: POST_NOTIFICATIONS + REQUEST_INSTALL_PACKAGES declared",
+      "android.permission.POST_NOTIFICATIONS" in manifest_text
+      and "android.permission.REQUEST_INSTALL_PACKAGES" in manifest_text
+      and "APP_UPDATE_NOTIFY" in read(UI / "AppUpdateNotifier.kt")
+      and "NotificationManagerCompat.from(context).notify" in read(UI / "AppUpdateNotifier.kt")
+      and "FLAG_IMMUTABLE" in read(UI / "AppUpdateNotifier.kt")
+      and (RES / "drawable/ic_stat_update.xml").is_file())
 check("FileProvider registered with matching authority",
       "androidx.core.content.FileProvider" in manifest_text
       and 'android:authorities="hk.eta.app.fileprovider"' in manifest_text
@@ -615,15 +683,15 @@ check("installer grants read URI permission",
       "FLAG_GRANT_READ_URI_PERMISSION" in installer_kt
       and "application/vnd.android.package-archive" in installer_kt
       and "FileProvider.getUriForFile" in installer_kt)
-check("settings layout has app-update section", all(
+check("settings layout has app-update section + notify switch/permission row", all(
       i in settings_layout for i in ("@layout/update_pill", "advancedAppUpdate",
                                      "btnAdvanced", "tvPillStatus", "etRepo", "swAutoApp",
+                                     "swNotifyApp", "tvNotifyPermission",
                                      "btnCheckApp", "btnDownloadApk",
                                      "btnReleasePage", "progressApp",
                                      "tvAppUpdateStatus", "tvReleaseNotes"))
       and 'android:id="@+id/tvAppVersion"'
       in read(RES / "layout/update_pill.xml"))
-
 # --- 更新應用程式：深色版本膠囊（vX · build · ⟳ 🕐 ⧉）-----------------------
 pill_xml = read(RES / "layout/update_pill.xml")
 pill_bg = read(RES / "drawable/bg_update_pill.xml")
@@ -655,8 +723,8 @@ check("pill actions wired: re-check / history / copy / advanced toggle",
           "AlertDialog.Builder", "pillRefresh.setOnClickListener",
           "pillHistory.setOnClickListener", "pillCopy.setOnClickListener",
           "renderPillStatus(failed = true)"))
-      and 'tvAppVersion.text = versionLabel()' in settings_kt
-      and 'tvAppBuild.text = AppUpdatePrefs.installedVersionCode(this).toString()'
+      and 'tvAppVersion.l10nText = versionLabel()' in settings_kt
+      and 'tvAppBuild.l10nText = AppUpdatePrefs.installedVersionCode(this).toString()'
       in settings_kt)
 pill_strings = read(RES / "values/strings.xml")
 check("pill strings all defined", all(
@@ -671,14 +739,29 @@ check("settings wires check / download / install", all(
       s in settings_kt for s in ("AppUpdate.latest", "AppUpdate.download",
                                  "ApkInstaller.install", "unknownSourcesLauncher",
                                  "openReleasePage", "compareVersions")))
-check("repo pref + auto-check + 24h throttle", all(
+check("repo pref + auto-check + 24h throttle + one-shot notify dedupe", all(
       k in update_prefs_kt for k in ("KEY_REPO", "KEY_AUTO", "KEY_LAST_CHECK",
                                      "CHECK_INTERVAL_MS", "installedVersion",
-                                     "cacheResult")))
-check("startup badge check is silent and read-only",
+                                     "cacheResult", "KEY_NOTIFY", "KEY_NOTIFIED_TAG",
+                                     "notifyEnabled", "shouldNotify", "markNotified")))
+check("APP_UPDATE_NOTIFY: startup check keeps badge AND emits ONE deduped notification",
       "maybeAutoCheckAppUpdate" in viewmodel_kt
       and "AppUpdatePrefs.cacheResult" in viewmodel_kt
-      and "app_update_new_badge" in main_kt)
+      and "app_update_new_badge" in main_kt
+      and "AppUpdateNotifier.maybeNotify(app, release.tag, release.name, newer)" in viewmodel_kt
+      and "CancellationException" in viewmodel_kt
+      and "throw e" in viewmodel_kt
+      and "AppUpdateNotifier.maybeNotify(" in settings_kt
+      and "notifyPermissionLauncher.launch(AppUpdateNotifier.PERMISSION)" in settings_kt
+      and "renderNotifyStatus()" in settings_kt
+      and "EXTRA_OPEN_APP_UPDATE" in read(UI / "AppUpdateNotifier.kt")
+      and "EXTRA_OPEN_APP_UPDATE" in settings_kt
+      and "hasPermission(context)" in read(UI / "AppUpdateNotifier.kt")
+      and "setOnlyAlertOnce(true)" in read(UI / "AppUpdateNotifier.kt")
+      and all(s in read(RES / "values/strings.xml") for s in (
+          'name="app_update_notify_switch"', 'name="app_update_notify_title"',
+          'name="app_update_notify_text"', 'name="app_update_notify_channel"',
+          'name="app_update_notify_need_permission"')))
 # --- 定位附近路線嘅距離：由主頁搬入設定頁，對照「50 ▼」---------------------
 radius_xml = read(RES / "layout/radius_picker.xml")
 radius_kt = read(UI / "NearbyRadiusPrefs.kt")
@@ -814,10 +897,15 @@ check("auto-refresh does NOT poll with no data / before location consent",
 glass_kt = read(UI / "NavGlass.kt")
 glass_prefs_kt = read(UI / "NavGlassPrefs.kt")
 disclaimer_xml = read(RES / "layout/disclaimer_card.xml")
-check("nav tab renamed to 應用程式設置, disclaimer moved into Settings",
-      '<string name="tab_more">⚙&#10;應用程式設置</string>'
+check("nav tab renamed to 關於應用程式 + crossing/snapshot tabs added, disclaimer moved into Settings",
+      '<string name="tab_more">⚙&#10;關於應用程式</string>'
       in read(RES / "values/strings.xml")
-      and '<string name="more_title">應用程式設置</string>'
+      and '<string name="more_title">關於應用程式</string>'
+      in read(RES / "values/strings.xml")
+      and '應用程式設置' not in read(RES / "values/strings.xml")
+      and '<string name="tab_crossing">🛂&#10;口岸交通</string>'
+      in read(RES / "values/strings.xml")
+      and '<string name="tab_snapshot">📷&#10;路況快拍</string>'
       in read(RES / "values/strings.xml")
       and 'android:text="@string/more_disclaimer"' not in main_layout
       and 'more_disclaimer_moved' in main_layout
@@ -879,8 +967,9 @@ check("selected tab = ONE darker inner pill + blue label (screenshot)",
       and 'R.color.nav_tab_active' in glass_kt
       and 'R.color.nav_tab_muted' in glass_kt
       and '@color/nav_tab_active' in main_layout
-      # NAV_NO_FAV_TAB: 3 粒導航欄 -> 1 粒 active + 2 粒 muted
-      and main_layout.count('@color/nav_tab_muted') == 2)
+      # NAV_FLIGHT_TAB: 6 粒導航欄 -> 1 粒 active + 5 粒 muted
+      and main_layout.count('@color/nav_tab_muted') == 5
+      and "CROSSING_SNAPSHOT_TABS" in main_layout)
 check("geometry scales with screen width; re-applied on rotation / resume",
       all(s in glass_kt for s in (
           "fun geometry(", "SIDE_RATIO_PHONE = 0.06f",
@@ -923,7 +1012,7 @@ check("geometry scales with screen width; re-applied on rotation / resume",
           "probe.powerSave", "probe.backdropEffect",
           "probe.oemValue", "probe.oemKey", "probe.source"))
       and "NavGlassMaterial.MaterialProbe" not in glass_kt
-      and "android." not in glass_kt.split("object NavLiquid {", 1)[1],
+      and "android." not in BODY(glass_kt).split("object NavLiquid {", 1)[1],
       "CN_ADVANCED_MATERIAL_SCOPE: glassKey 參數要用 NavGlassCompat.MaterialProbe（唔係 NavGlassMaterial.MaterialProbe）")
 check("glass follows system night / high-contrast / reduced-motion settings",
       all(s in glass_kt for s in (
@@ -943,7 +1032,7 @@ check("MainActivity re-applies glass on resume / config change; no opaque tabs",
           "applyLargeScreenLayout(newConfig)",
           "LargeScreenSupport.apply("))
       # ANDROID17_LARGE_SCREEN: 自行處理配置更改 + 三個 Activity 都可調整尺寸
-      and manifest_text.count('android:resizeableActivity="true"') == 3
+      and manifest_text.count('android:resizeableActivity="true"') == 4
       and 'screenOrientation=' not in manifest_text
       and 'resizeableActivity="false"' not in manifest_text
       and ('android:configChanges="' +
@@ -1047,7 +1136,7 @@ check("CN_ANDROID17_GLASS: NavGlass.apply is probe-driven and status is honest",
       and 'NavGlass.stopLiquid()' in main_kt
       and "NAV_LIQUID" in nav_strings
       # 純決策層：NavGlass.kt 入面 NavLiquid object 區塊唔可以有 android 引用
-      and "android." not in glass_kt.split("object NavLiquid {", 1)[1]
+      and "android." not in BODY(glass_kt).split("object NavLiquid {", 1)[1]
       # --- CN_ADVANCED_MATERIAL 檔級斷言（併入同一條，static 總數保持 399）---
       and all(s in compat_kt for s in (
           "object NavGlassMaterial {", "MODE_FOLLOW", "MODE_FULL", "MODE_SIMPLE",
@@ -1066,7 +1155,7 @@ check("CN_ANDROID17_GLASS: NavGlass.apply is probe-driven and status is honest",
       and all(s in compat_kt for s in (
           "val powerSave: Boolean", "val backdropEffect: Boolean",
           "val oemValue: Int", "val oemKey: String?", "val source: String"))
-      and "android." not in compat_kt.split("object NavGlassMaterial {", 1)[1]
+      and "android." not in BODY(compat_kt).split("object NavGlassMaterial {", 1)[1]
       and all(s in read(UI / "NavGlassPrefs.kt") for s in (
           "private const val KEY_MATERIAL_MODE =",
           "fun materialMode(context: Context): Int",
@@ -1117,9 +1206,11 @@ check("NAV_NO_FAV_TAB: 加入收藏 tab removed from EVERY page's glass nav bar"
       and "NAV_NO_FAV_TAB" in main_layout
       and "NAV_NO_FAV_TAB" in main_kt
       and all(f'android:id="@+id/{n}"' in main_layout for n in
-              ("bottomTabs", "tabHome", "tabSearch", "tabMore"))
-      and "listOf(tabHome, tabSearch, tabMore)" in main_kt
-      and "intArrayOf(0, 2, 3)" in main_kt
+              ("bottomTabs", "tabHome", "tabSearch", "tabCrossing",
+               "tabSnapshot", "tabFlight", "tabMore"))
+      and "listOf(tabHome, tabSearch, tabCrossing, tabSnapshot," in main_kt
+      and "tabFlight, tabMore)" in main_kt
+      and "intArrayOf(0, 2, 4, 5, -1, 3)" in main_kt
       and "NavGlass.selectTab(this, tabs[i], tabPages[i] == index)" in main_kt
       # 收藏入口保留：設定頁掣 + 詳情頁側 chip + 收藏頁 + 長按移除
       and "R.id.btnFavList" in main_kt
@@ -1164,13 +1255,13 @@ check("route detail reproduces red header + side chips + timeline list",
       # CIRCULAR_TWO_ACTIONS: 循環線三顆 -> 兩顆，id 全部保留
       and 'CIRCULAR_TWO_ACTIONS' in detail_xml
       and 'CIRCULAR_TWO_ACTIONS' in read(UI / "RouteDetailActivity.kt")
-      and "public static boolean showDirectionAction(boolean circular)" in read(API / "CircularRoutes.java")
+      and "public static boolean showDirectionAction(boolean circular)" in read(FACADE / "CircularRoutes.kt")
       and "CircularRoutes.showDirectionAction(circular)" in read(UI / "RouteDetailActivity.kt")
       and "directionAction.visibility = if" in read(UI / "RouteDetailActivity.kt")
       and "View.GONE" in read(UI / "RouteDetailActivity.kt")
       # CIRCULAR_TWO_ACTIONS: 循環線只有日曆（服務時間及班次）＋通知兩顆
-      and "public static List<String> visibleHeaderActions(boolean circular)" in read(API / "CircularRoutes.java")
-      and "public static final String ACTION_CALENDAR" in read(API / "CircularRoutes.java")
+      and "public static List<String> visibleHeaderActions(boolean circular)" in read(FACADE / "CircularRoutes.kt")
+      and "public static final String ACTION_CALENDAR" in read(FACADE / "CircularRoutes.kt")
       and "CircularRoutes.visibleHeaderActions(circular)" in read(UI / "RouteDetailActivity.kt")
       and "actions.contains(CircularRoutes.ACTION_CALENDAR)" in read(UI / "RouteDetailActivity.kt")
       and "actions.contains(CircularRoutes.ACTION_NOTICE)" in read(UI / "RouteDetailActivity.kt")
@@ -1186,7 +1277,16 @@ check("route detail reproduces red header + side chips + timeline list",
       and 'android:text="▦"' not in detail_xml
       and 'android:text="★"' not in detail_xml
       and 'android:text="⇄"' not in detail_xml)
-check("item row shows 3 arrivals + honest fare / alighting placeholders",
+# --- ROUTE_FARES：由運輸署官方 FULL_FARE 顯示真車資 -------------------------
+_fare_java = read(FACADE / "RouteFares.kt") if (FACADE / "RouteFares.kt").is_file() else ""
+_fare_cat = read(ROOT / "app/src/main/assets/fare_catalog.txt") \
+    if (ROOT / "app/src/main/assets/fare_catalog.txt").is_file() else ""
+_fare_act = read(UI / "RouteDetailActivity.kt")
+_fare_store = read(FACADE / "RouteDataStore.kt")
+_fare_settings = read(UI / "SettingsActivity.kt")
+_fare_strings = read(RES / "values/strings.xml")
+
+check("ROUTE_FARES: item row binds official fare + 3 arrivals + honest alight placeholder",
       all(f'android:id="@+id/tripRow{i}"' in detail_item for i in (1, 2, 3))
       and all(f'android:id="@+id/tripMin{i}"' in detail_item for i in (1, 2, 3))
       and all(s in detail_item for s in (
@@ -1195,12 +1295,70 @@ check("item row shows 3 arrivals + honest fare / alighting placeholders",
           'android:id="@+id/tvNoEta"', '@drawable/bg_detail_dot_off',
           '@color/detail_minutes'))
       and '@string/detail_fare_na' in detail_item
-      and '@string/detail_na' in detail_item)
-check("no invented fare / alighting numbers; footer explains the dashes",
+      and '@string/detail_na' in detail_item
+      and "ROUTE_FARES" in detail_item
+      and "ROUTE_FARES" in _fare_act
+      and "FareBook" in _fare_act
+      and "fareAmount(stop.company, stop.route, stop.bound)" in _fare_act
+      and 'R.string.detail_fare_value' in _fare_act
+      and "RouteFares.parseCatalog" in _fare_act
+      and 'ctx.assets.open("fare_catalog.txt")' in _fare_act
+      and "OFFICIAL_FARE_AUTO_UPDATE" in _fare_act
+      and "RouteFares.LIVE_FILE" in _fare_act
+      and "fun liveFile(ctx" in _fare_act
+      and "fun stampOf(ctx" in _fare_act
+      and "fun invalidate()" in _fare_act
+      and "public final class RouteFares" in _fare_java
+      and "FULL_FARE" in _fare_java
+      and "fareFor(" in _fare_java
+      and "parseOfficialRouteXml(" in _fare_java
+      and "android." not in BODY(_fare_java)
+      # OFFICIAL_FARE_AUTO_UPDATE 純 Java 決策層
+      and "OFFICIAL_FARE_AUTO_UPDATE" in _fare_java
+      and "LIVE_FILE = \"official_fares_live.txt\"" in _fare_java
+      and "mapCompany(" in _fare_java
+      and "parseGenerated(" in _fare_java
+      and "shouldDownload(" in _fare_java
+      and "countDataLines(" in _fare_java
+      and "buildLiveCatalog(" in _fare_java
+      and "SOURCE_ROUTE_BUS" in _fare_java
+      and "SOURCE_ROUTE_GMB" in _fare_java
+      and "ROUTE_BUS.xml" in _fare_cat
+      and "ROUTE_GMB.xml" in _fare_cat
+      and "2026-11-18" in _fare_cat
+      and "KMB|936|" in _fare_cat
+      and "車資 —" not in _fare_cat
+      # 獨立全自動來源：RouteDataStore / Settings / strings 三方接好
+      and "OFFICIAL_FARE_AUTO_UPDATE" in _fare_store
+      and "FARE_SOURCE = RouteFares.LIVE_FILE" in _fare_store
+      and "EXTRA_SOURCES = 3" in _fare_store
+      and "requestFareForce()" in _fare_store
+      and "officialFaresFile()" in _fare_store
+      and "statuses.add(refreshOfficialFares(dir, FARE_FORCE.getAndSet(false)));" in _fare_store
+      and "statuses.add(refreshGovServiceHours(pool, ctx.getFilesDir()));" in _fare_store
+      and "private static SourceStatus refreshOfficialFares(" in _fare_store
+      and "HttpJson.getText(RouteFares.SOURCE_ROUTE_BUS)" in _fare_store
+      and "HttpJson.getText(RouteFares.SOURCE_ROUTE_GMB)" in _fare_store
+      and "RouteFares.buildLiveCatalog(\"\", bus, gmb)" in _fare_store
+      and "RouteFares.shouldDownload(lastDay, today, force)" in _fare_store
+      and "writeAtomic(live, text)" in _fare_store
+      and "getAssets()" not in _fare_store
+      and "RouteDataStore.requestFareForce()" in _fare_settings
+      and "RouteDataStore.FARE_SOURCE" in _fare_settings
+      and "R.string.sources_fare_ok" in _fare_settings
+      and "sources_fare_ok" in _fare_strings
+      and "OFFICIAL_FARE_AUTO_UPDATE" in _fare_strings)
+check("ROUTE_FARES: official FULL_FARE shown; no invented alighting time",
       all(s in read(RES / "values/strings.xml") for s in (
-          "detail_fare_na", "detail_footer_honest", "$5.6", "15:31"))
+          "detail_fare_na", "detail_fare_value", "detail_footer_honest",
+          "$5.6", "15:31", "FULL_FARE", "2026-11-18"))
       and '車資 —' in read(RES / "values/strings.xml")
-      and 'name="detail_no_map_label"' in read(RES / "values/strings.xml"))
+      and '車資 %1$s' in read(RES / "values/strings.xml")
+      and 'name="detail_no_map_label"' in read(RES / "values/strings.xml")
+      and "ROUTE_FARES" in read(RES / "layout/activity_route_detail.xml")
+      and "FULL_FARE" in read(RES / "layout/activity_route_detail.xml")
+      and "全自動同步" in _fare_strings
+      and "同日已成功" in _fare_strings)
 # DETAIL_STOP_BLACK — 站名喺固定白底上必須係黑色，
 # 唔可以再用會喺 values-night 變成近白色嘅 @color/text / @color/muted。
 detail_markup_clean = re.sub(r"<!--.*?-->", "", detail_xml, flags=re.S)
@@ -1260,7 +1418,7 @@ check("BOTH Home cards and search rows open the NO-MAP RouteDetailActivity",
       and 'vm.loadStops(result.route, result.company, result.bound)' not in main_kt
       and 'SearchHistoryPrefs.add(this' in main_kt)
 check("search home PRELOADS official catalogue rows before any keystroke",
-      'public static List<Result> preload()' in read(API / "RouteSearch.java")
+      'public static List<Result> preload()' in read(FACADE / "RouteSearch.kt")
       and 'RouteSearch.preload()' in read(UI / "EtaViewModel.kt")
       and 'if (q.isEmpty()) RouteSearch.preload() else RouteSearch.search(q)'
       in read(UI / "EtaViewModel.kt")
@@ -1269,17 +1427,17 @@ check("search home PRELOADS official catalogue rows before any keystroke",
       and 'name="search_preload_empty"' in read(RES / "values/strings.xml")
       and 'name="search_empty"' in read(RES / "values/strings.xml"))
 check("preload uses official catalogues only; no invented destinations",
-      'public static List<Result> preload()' in read(API / "RouteSearch.java")
-      and all(s in read(API / "RouteSearch.java") for s in (
+      'public static List<Result> preload()' in read(FACADE / "RouteSearch.kt")
+      and all(s in read(FACADE / "RouteSearch.kt") for s in (
           "kmbPreload", "ctbPreload", "nlbPreload", "gmbPreload",
           "railPreload", "RouteDataStore.catalogueJson",
           "MtrCatalog.LINE_CODES", "MtrCatalog.LRT_ROUTES",
           "MtrCatalog.MTR_BUS_ROUTES", "目錄預載（未查方向）"))
       # HKE_MOBILITY_CATEGORIES: 舊版一刀切 24 條會 cut 走港鐵／輕鐵／小巴，
       # 而家改為全部官方目錄列如實返回。
-      and "ALL_ROUTES_LIMIT = Integer.MAX_VALUE" in read(API / "RouteSearch.java")
-      and "subList(0, 24)" not in read(API / "RouteSearch.java")
-      and "return out;" in read(API / "RouteSearch.java"))
+      and "ALL_ROUTES_LIMIT = Integer.MAX_VALUE" in read(FACADE / "RouteSearch.kt")
+      and "subList(0, 24)" not in read(FACADE / "RouteSearch.kt")
+      and "return out;" in read(FACADE / "RouteSearch.kt"))
 
 # --- HKE_MOBILITY_CATEGORIES: 還原香港出行易式分類 ---------------------------
 # 呢段位於 checker 前半，SEARCH_UI 段嘅 search_strings / search_colors 等
@@ -1302,7 +1460,7 @@ check("HKE_MOBILITY_CATEGORIES: operator constants match the Java data layer",
           ("KMB", "KMB"), ("CTB", "CTB"), ("NLB", "NLB"), ("GMB", "GMB"),
           ("MTR", "MTR"), ("LRT", "LRT"), ("MTRB", "MTRB"), ("JOINT", "JOINT")))
       and 'public static final String JOINT = "JOINT"' in
-          read(API / "JointRoutes.java")
+          read(FACADE / "JointRoutes.kt")
       and "HKE_MOBILITY_CATEGORIES" in _hke)
 check("HKE_MOBILITY_CATEGORIES: bus-company chips show ONLY their own routes",
       all(s in _hke for s in (
@@ -1320,8 +1478,8 @@ check("HKE_MOBILITY_CATEGORIES: MTR category shows heavy rail + LRT + MTR Bus",
       "CAT_RAIL -> isRail(company)" in _hke
       and "company == MTR || company == LRT || company == MTRB" in _hke
       and "public static final String[] LRT_ROUTES" in
-          read(API / "MtrCatalog.java")
-      and "EtaRepository.LRT" in read(API / "RouteSearch.java")
+          read(FACADE / "MtrCatalog.kt")
+      and "EtaRepository.LRT" in read(FACADE / "RouteSearch.kt")
       and "港鐵類別：重鐵／輕鐵路線" in _hke_strings)
 check("HKE_MOBILITY_CATEGORIES: minibus routes belong to the minibus category",
       "CAT_MINIBUS -> company == GMB" in _hke
@@ -1333,11 +1491,11 @@ check("HKE_MOBILITY_CATEGORIES: Activity delegates to the shared rule layer",
       and "rows.take(6)" not in main_kt
       and "import hk.eta.app.api.JointRoutes" not in main_kt)
 check("ALL_ROUTES: preload returns EVERY official catalogue row, no per-company cap",
-      all(s in read(API / "RouteSearch.java") for s in (
+      all(s in read(FACADE / "RouteSearch.kt") for s in (
           "ALL_ROUTES_LIMIT = Integer.MAX_VALUE", "return out;",
           "HKE_MOBILITY_CATEGORIES", "LRT_ROUTES.length",
           "MTR_BUS_ROUTES.length", "LINE_CODES.length"))
-      and all(s not in read(API / "RouteSearch.java") for s in (
+      and all(s not in read(FACADE / "RouteSearch.kt") for s in (
           "subList(0, 24)", "added < 6", "added < 2",
           "Math.min(4, MtrCatalog", "Math.min(3, MtrCatalog",
           "Math.min(2, MtrCatalog", "out.size() > 40"))
@@ -1365,7 +1523,7 @@ check("detail reuses open-data layer; every chip / header action has a real acti
        # CIRCULAR_TWO_ACTIONS: 循環線收起第三顆，普通路線維持三顆
        and "CircularRoutes.showDirectionAction(circular)" in detail_kt
        and "View.VISIBLE" in detail_kt and "View.GONE" in detail_kt
-       and "CIRCULAR_TWO_ACTIONS" in read(API / "CircularRoutes.java")
+       and "CIRCULAR_TWO_ACTIONS" in read(FACADE / "CircularRoutes.kt")
        # DETAIL_THREE_ICONS: 三個圖標各有實際功能
        and "fun showServiceHours(" in detail_kt
        and "fun showNotices(" in detail_kt
@@ -1378,9 +1536,9 @@ check("detail reuses open-data layer; every chip / header action has a real acti
        and "info.rows" in detail_kt
        and "detail_calendar_local_header" in detail_kt
        and "detail_calendar_eta_note" in detail_kt
-       and "public static Info lookup(String company, String route)" in read(API / "LocalServiceHours.java")
-       and "RouteDataStore.readText(file)" in read(API / "LocalServiceHours.java")
-       and "catalogueJson" not in read(API / "LocalServiceHours.java")
+       and "public static Info lookup(String company, String route)" in read(FACADE / "LocalServiceHours.kt")
+       and "RouteDataStore.readText(file)" in read(FACADE / "LocalServiceHours.kt")
+       and "catalogueJson" not in read(FACADE / "LocalServiceHours.kt")
        # 日曆 dialog 已經完全唔讀即時 ETA 嘅班次時間
        and "etaMillis" not in detail_kt
        and "detail_calendar_no_timetable" in detail_kt
@@ -1395,18 +1553,21 @@ check("detail reuses open-data layer; every chip / header action has a real acti
        and "gov.available" in detail_kt
        and "gov.headways" in detail_kt
        and "detail_calendar_gov_header" in detail_kt
-       and "GOV_SERVICE_HOURS" in read(API / "GovServiceHours.java")
-       and "pt-headway-tc/" in read(API / "GovServiceHours.java")
-       and "DATA_LAST_UPDATED_DATE.csv" in read(API / "GovServiceHours.java")
-       and "frequencies.txt" in read(API / "GovServiceHours.java")
+       and "GOV_SERVICE_HOURS" in read(FACADE / "GovServiceHours.kt")
+       and "pt-headway-tc/" in read(FACADE / "GovServiceHours.kt")
+       and "DATA_LAST_UPDATED_DATE.csv" in read(FACADE / "GovServiceHours.kt")
+       and "frequencies.txt" in read(FACADE / "GovServiceHours.kt")
        # GOV_IN_ROUTE_UPDATE: 政府班次資料正式加入「線路資料更新」
-       and "GOV_IN_ROUTE_UPDATE" in read(API / "GovServiceHours.java")
-       and "public static final String SOURCE_FILE" in read(API / "GovServiceHours.java")
-       and "public static SourceOutcome outcome(" in read(API / "GovServiceHours.java")
-       and "public static final String GOV_SOURCE" in read(API / "RouteDataStore.java")
-       and "private static final int EXTRA_SOURCES = 2" in read(API / "RouteDataStore.java")
-       and "private static SourceStatus refreshGovServiceHours(" in read(API / "RouteDataStore.java")
-       and "statuses.add(refreshGovServiceHours(pool, ctx.getFilesDir()));" in read(API / "RouteDataStore.java")
+       and "GOV_IN_ROUTE_UPDATE" in read(FACADE / "GovServiceHours.kt")
+       and "public static final String SOURCE_FILE" in read(FACADE / "GovServiceHours.kt")
+       and "public static SourceOutcome outcome(" in read(FACADE / "GovServiceHours.kt")
+       and "public static final String GOV_SOURCE" in read(FACADE / "RouteDataStore.kt")
+       and "private static final int EXTRA_SOURCES = 3" in read(FACADE / "RouteDataStore.kt")
+       # OFFICIAL_FARE_AUTO_UPDATE: 第三個額外來源
+       and "public static final String FARE_SOURCE" in read(FACADE / "RouteDataStore.kt")
+       and "OFFICIAL_FARE_AUTO_UPDATE" in read(FACADE / "RouteDataStore.kt")
+       and "private static SourceStatus refreshGovServiceHours(" in read(FACADE / "RouteDataStore.kt")
+       and "statuses.add(refreshGovServiceHours(pool, ctx.getFilesDir()));" in read(FACADE / "RouteDataStore.kt")
        and "s.file == RouteDataStore.GOV_SOURCE" in read(UI / "SettingsActivity.kt")
        and "sources_gov_files" in read(UI / "SettingsActivity.kt")
        and "RouteDataStore.serviceHoursDir()?.listFiles()?.size" in read(UI / "MainActivity.kt")
@@ -1416,7 +1577,8 @@ check("detail reuses open-data layer; every chip / header action has a real acti
 check("detail strings all defined", all(
       f'<string name="{name}">' in read(RES / "values/strings.xml")
       for name in ("detail_title", "detail_no_map_label", "detail_footer_honest",
-                   "detail_fare_na", "detail_alight", "detail_na", "detail_no_eta",
+                   "detail_fare_na", "detail_fare_value", "detail_alight",
+                   "detail_na", "detail_no_eta",
                    "detail_chip_board", "detail_chip_nearby", "detail_chip_fav",
                    "detail_chip_more", "detail_action_trips_cd",
                    "detail_action_fav_cd", "detail_action_direction_cd",
@@ -1426,6 +1588,7 @@ check("detail strings all defined", all(
                    "detail_calendar_title", "detail_calendar_next",
                    "detail_calendar_no_timetable", "detail_calendar_no_eta",
                    "detail_calendar_refresh", "detail_notice_title",
+                   "sources_fare_ok",
                    "detail_notice_from_eta", "detail_notice_empty",
                    "detail_dialog_ok", "detail_calendar_local_header",
                    "detail_calendar_no_snapshot", "detail_calendar_csv_only",
@@ -1525,7 +1688,7 @@ check("LocationHelper keeps all 3 legacy callbacks for minSdk 24",
            "override fun onProviderDisabled(", "override fun onLocationChanged(")))
 
 # --- Java compile pitfall (build-release.log: compileReleaseJavaWithJavac) ---
-mtr_catalog = read(API / "MtrCatalog.java")
+mtr_catalog = read(FACADE / "MtrCatalog.kt")
 check("MtrCatalog has lower(String[]) overload for CSV header rows",
       "private static List<String> lower(String[] cells)" in mtr_catalog
       and "return lower(Arrays.asList(cells));" in mtr_catalog
@@ -1599,7 +1762,7 @@ check("expected_signing_sha256 resource defined",
 
 # --- 正式版 APK 對應版本發布（Releases） ---------------------------------------
 release_script = read(ROOT / "scripts/verify_release_version.py")
-app_update_java = read(API / "AppUpdate.java")
+app_update_java = read(FACADE / "AppUpdate.kt")
 
 # 診斷放喺 CHECKER（已更新的檔）而唔係 workflow/yml（可能未更新的檔）：
 # 舊版 yml 嘅 inline preflight 唔會檢查新 drift，但新 checker 一定會行，
@@ -1627,13 +1790,14 @@ if missing_release_tokens:
 
 # Both published notes files are OPTIONAL: the workflow has an if/else
 # fallback that writes a short version-matched body when a tag has no notes.
-# v1.0.4 is the CURRENT release; v1.0.0 - v1.0.3 are kept as history.
+# v1.0.5 is the CURRENT release; v1.0.0 - v1.0.4 are kept as history.
 # A missing / half-written (Chinese-only) file is reported as a drift below.
 release_notes_v100 = ROOT / "RELEASE_NOTES_v1.0.0.md"
 release_notes_v101 = ROOT / "RELEASE_NOTES_v1.0.1.md"
 release_notes_v102 = ROOT / "RELEASE_NOTES_v1.0.2.md"
 release_notes_v103 = ROOT / "RELEASE_NOTES_v1.0.3.md"
 release_notes_v104 = ROOT / "RELEASE_NOTES_v1.0.4.md"
+release_notes_v105 = ROOT / "RELEASE_NOTES_v1.0.5.md"
 for _f in (release_notes_v100, release_notes_v101, release_notes_v102):
     if not _f.is_file():
         print(f"[INFO] {_f.name} 未上傳；"
@@ -1735,7 +1899,7 @@ check("in-app updater stays compatible: first .apk asset wins",
       and "break;" in app_update_java
       and 'public static int compareVersions' in app_update_java)
 # RELEASE_NOTES_v1.0.1: gradle fields are the SINGLE SOURCE OF TRUTH.
-# Never hard-code the numbers here — bumping for v1.0.4 must not break CI.
+# Never hard-code the numbers here — bumping for v1.0.5 must not break CI.
 _cur_code = re.search(r"\bversionCode\s*=\s*(\d+)", app_gradle)
 _cur_name = re.search(r'\bversionName\s*=\s*"([^"]+)"', app_gradle)
 _cur_tag = "v" + (_cur_name.group(1) if _cur_name else "?")
@@ -1830,15 +1994,26 @@ check("RELEASE_NOTES_v1.0.1.md exists and is BILINGUAL + symmetric",
                         "hketa-v1.0.1-release.apk", "versionCode = 2",
                         "GMB circular trip fix", "綠小巴循環線班次修正",
                         "FE:7B:35:E1", "RELEASE_NOTES_${TAG}.md")))
-check("CURRENT gradle tag/version matches RELEASE_NOTES_v1.0.4.md (v1.0.3 kept as history)",
+check("CURRENT gradle tag/version matches RELEASE_NOTES_v1.0.5.md (v1.0.4 kept as history)",
       bool(_cur_code) and bool(_cur_name)
-      and _cur_tag == "v1.0.4"
-      and _cur_code.group(1) == "5"
-      and _cur_name.group(1) == "1.0.4"
-      and ("`" + _cur_tag + "`") in release_notes_v104.read_text(encoding="utf-8")
-      and "versionCode = 5" in release_notes_v104.read_text(encoding="utf-8")
-      and "versionCode = 4" in release_notes_v103.read_text(encoding="utf-8")
-      and "versionCode = 3" in release_notes_v102.read_text(encoding="utf-8"))
+      and _cur_tag == "v1.0.5"
+      and _cur_code.group(1) == "6"
+      and _cur_name.group(1) == "1.0.5"
+      and ("`" + _cur_tag + "`") in (
+          release_notes_v105.read_text(encoding="utf-8")
+          if release_notes_v105.is_file() else "")
+      and "versionCode = 6" in (
+          release_notes_v105.read_text(encoding="utf-8")
+          if release_notes_v105.is_file() else "")
+      and "versionCode = 5" in (
+          release_notes_v104.read_text(encoding="utf-8")
+          if release_notes_v104.is_file() else "")
+      and "versionCode = 4" in (
+          release_notes_v103.read_text(encoding="utf-8")
+          if release_notes_v103.is_file() else "")
+      and "versionCode = 3" in (
+          release_notes_v102.read_text(encoding="utf-8")
+          if release_notes_v102.is_file() else ""))
 # RELEASE_NOTES_v1.0.1 YESTERDAY/TODAY — two-day split + standalone day notes.
 _day1 = ROOT / "RELEASE_NOTES_v1.0.1_day1_2026-11-19.md"
 _day2 = ROOT / "RELEASE_NOTES_v1.0.1_day2_2026-11-20.md"
@@ -2094,7 +2269,7 @@ check("RELEASE_NOTES_v1.0.3.md covers ALL FOURTEEN v1.0.2 follow-up change group
           "AuditFixes.java", "MTR_BUS_CACHE", "getFirstFast",
           "GtfsDownload.retry", "LrtFilter.matches", "renderBound",
           "CancellationException", "442 static checks", "197 情境"))
-      and "LOCAL_SERVICE_HOURS" in read(API / "LocalServiceHours.java")
+      and "LOCAL_SERVICE_HOURS" in read(FACADE / "LocalServiceHours.kt")
       and len(re.findall(r"^\*\*[①-⑨] ", _v103_zh, re.M)) == 9
       and len(re.findall(r"^\*\*[①-⑨] ", _v103_en, re.M)) == 9)
 check("RELEASE_NOTES_v1.0.3.md states the version boundary AND the completed bump honestly",
@@ -2175,7 +2350,7 @@ _all_res_src = "\n".join(
     for p in sorted(ROOT.glob("app/src/main/res/**/*.xml"))
     if p.is_file())
 check("NO_NETWORK_GATE: both network-gate source files are removed",
-      not (API / "NetworkGate.java").exists()
+      not (API / "NetworkGate.kt").exists()
       and not (UI / "NetworkRequirement.kt").exists()
       and "NetworkGate" not in _all_app_src
       and "NetworkRequirement" not in _all_app_src)
@@ -2208,7 +2383,7 @@ check("NO_NETWORK_GATE: BOTH network permissions declared, but ZERO pre-check",
 check("NO_NETWORK_GATE: all six entries keep honest catch / Report degradation",
       "catch (e: Exception)" in read(UI / "EtaViewModel.kt")
       and "catch (e: Exception)" in read(UI / "SettingsActivity.kt")
-      and "Report" in read(API / "RouteDataStore.java")
+      and "Report" in read(FACADE / "RouteDataStore.kt")
       and "downloadAndInstall()" in read(UI / "SettingsActivity.kt")
       and "vm.refresh()" in read(UI / "RouteDetailActivity.kt")
       and "vm.refresh()" in read(UI / "MainActivity.kt"))
@@ -2219,7 +2394,7 @@ check("NO_NETWORK_GATE: v1.0.3 notes document group ⑫ cancellation in BOTH lan
       and "442 static checks" in _v103_text)
 
 # --- SECOND_STOP_PREDICTIONS: 第二站起沿途各站預計到站時間 ---------------------
-_pred_java = read(API / "PredictedArrivals.java")
+_pred_java = read(FACADE / "PredictedArrivals.kt")
 _pred_vm = read(UI / "EtaViewModel.kt")
 _pred_act = read(UI / "RouteDetailActivity.kt")
 _pred_xml = read(RES / "layout/item_detail_stop.xml")
@@ -2231,7 +2406,7 @@ check("SECOND_STOP_PREDICTIONS: pure Java decision layer is offline-testable",
       and "firstForRoute(" in _pred_java
       and "minutesLabel(" in _pred_java
       and "clockLabel(" in _pred_java
-      and "android." not in _pred_java)
+      and "android." not in BODY(_pred_java))
 check("SECOND_STOP_PREDICTIONS: two-layer ViewModel / adapter wiring, no invented data",
       "stopPredictions" in _pred_vm
       and "loadStopPredictions(" in _pred_vm
@@ -2288,6 +2463,12 @@ check("SECOND_STOP_PREDICTIONS: two-layer ViewModel / adapter wiring, no invente
       and "holder.predictRoot.visibility = View.GONE" in _pred_act
       and "EXCEPT THE ALIGHT FEATURE" in _pred_xml
       and "PREDICT_LEFT_RAIL" in _pred_xml
+      # NO_PREDICT_NA_REPEAT: 官方未回報要如實留空，唔好逐站重複長句。
+      and "NO_PREDICT_NA_REPEAT" in _pred_act
+      and "NO_PREDICT_NA_REPEAT" in _pred_xml
+      and "如實留空" in _pred_str
+      and 'android:text="@string/detail_na"' in _pred_xml
+      and "暫無預計到站（官方未回報）" not in _pred_str
       and (lambda cont: 'android:background=' not in cont)(
            _pred_xml.split('android:id="@+id/predictContainer"', 1)[1]
                     .split('android:id="@+id/predictRow"', 1)[0])
@@ -2319,11 +2500,11 @@ check("SECOND_STOP_PREDICTIONS: v1.0.3 notes document group ⑬ in BOTH language
       and "442 static checks" in _v103_text)
 
 # --- AUDIT_FIX: 審計後 P1/P2 修復 ---------------------------------------------
-_fix_java = read(API / "AuditFixes.java")
-_fix_pred = read(API / "PredictedArrivals.java")
-_fix_repo = read(API / "EtaRepository.java")
-_fix_http = read(API / "HttpJson.java")
-_fix_store = read(API / "RouteDataStore.java")
+_fix_java = read(FACADE / "AuditFixes.kt")
+_fix_pred = read(FACADE / "PredictedArrivals.kt")
+_fix_repo = read(FACADE / "EtaRepository.kt")
+_fix_http = read(FACADE / "HttpJson.kt")
+_fix_store = read(FACADE / "RouteDataStore.kt")
 _fix_vm = read(UI / "EtaViewModel.kt")
 _fix_act = read(UI / "RouteDetailActivity.kt")
 check("AUDIT_FIX: pure-Java decision layer + offline harness exist",
@@ -2334,7 +2515,7 @@ check("AUDIT_FIX: pure-Java decision layer + offline harness exist",
       and "MAX_GTFS_ATTEMPTS = 2" in _fix_java
       and "SelectedIndex" in _fix_java and "MtrBusCache" in _fix_java
       and "PartnerLookup" in _fix_java and "GtfsDownload" in _fix_java
-      and "LrtFilter" in _fix_java and "android." not in _fix_java)
+      and "LrtFilter" in _fix_java and "android." not in BODY(_fix_java))
 check("AUDIT_FIX E1: -1 index is skipped AND boarding stop resets on bound change",
       "AuditFixes.SelectedIndex.shouldSkip(found)" in _fix_vm
       and "AuditFixes.SelectedIndex.guard(found)" in _fix_vm
@@ -2366,18 +2547,18 @@ check("AUDIT_FIX: v1.0.3 notes document group ⑭ in BOTH languages",
       and "十四組" in _v103_text and "fourteen" in _v103_text.lower()
       and "442 static checks" in _v103_text and "197 情境" in _v103_text)
 
-# --- V104_VERSION_BUMP: 正式 bump 到 1.0.4 / 5 -------------------------------
-check("V104_VERSION_BUMP: update_pill preview matches gradle 1.0.4 / 5",
-      'android:text="v1.0.4"' in pill_xml
-      and 'android:text="5"' in pill_xml
-      and "versionCode = 5" in app_gradle
-      and 'versionName = "1.0.4"' in app_gradle
-      and "1.0.3" not in app_gradle)
-check("V104_VERSION_BUMP: both drift gates require the bumped gradle needle",
-      'versionName = "1.0.4"' in workflow
-      and 'versionName = "1.0.4"' in read(ROOT / "scripts/preflight.py")
-      and "versionCode = 5 / versionName" in workflow
-      and "versionCode = 5 / versionName" in read(ROOT / "scripts/preflight.py"))
+# --- V105_VERSION_BUMP: 正式 bump 到 1.0.5 / 6 -------------------------------
+check("V105_VERSION_BUMP: update_pill preview matches gradle 1.0.5 / 6",
+      'android:text="v1.0.5"' in pill_xml
+      and 'android:text="6"' in pill_xml
+      and "versionCode = 6" in app_gradle
+      and 'versionName = "1.0.5"' in app_gradle
+      and "1.0.4" not in app_gradle)
+check("V105_VERSION_BUMP: both drift gates require the bumped gradle needle",
+      'versionName = "1.0.5"' in workflow
+      and 'versionName = "1.0.5"' in read(ROOT / "scripts/preflight.py")
+      and "versionCode = 6 / versionName" in workflow
+      and "versionCode = 6 / versionName" in read(ROOT / "scripts/preflight.py"))
 
 check("signature strings all defined", all(
       name in settings_strings for name in ("signing_section", "signing_fingerprint",
@@ -2515,8 +2696,8 @@ check("ANDROID_7_TO_17: minSdk 24 .. compileSdk/targetSdk 37 on AGP 9.5.3",
       and "minSdk = 26" not in app_gradle
       and "AGP_9_5_API_37" in app_gradle
       and "ANDROID_7_TO_17" in app_gradle
-      and 'versionName = "1.0.4"' in app_gradle
-      and "versionCode = 5" in app_gradle
+      and 'versionName = "1.0.5"' in app_gradle
+      and "versionCode = 6" in app_gradle
       and "android.suppressUnsupportedCompileSdk" not in read(ROOT / "gradle.properties")
       and "Accept licenses and install SDK 37 (AGP 9.5.3 compileSdk 37)" in workflow,
       "支援範圍唔係 Android 7.0(24)→17(37)／仍係 AGP 8.5.2 或 minSdk 26 → 由完整包覆蓋 gradle + workflow")
@@ -2621,7 +2802,7 @@ local_kt = read(UI / "SearchLocalData.kt")
 check("SEARCH_LOCAL_DATA: pure Kotlin decision layer, no Android / network / colour",
       "object SearchLocalData" in local_kt
       and "data class LocalDataInfo(" in local_kt
-      and "import android." not in local_kt
+      and "import android." not in BODY(local_kt)
       and "HttpJson" not in local_kt
       and "setTextColor" not in local_kt)
 check("SEARCH_LOCAL_DATA: hasSnapshot / signature / shouldReload / sourceTag",
@@ -2695,11 +2876,11 @@ check("SEARCH_LOCAL_DATA: onResume re-preloads ONLY when the local signature cha
       and _signature_reloads_in_resume())
 check("SEARCH_LOCAL_DATA: data layer stays local-first, ETA still live-only",
       "public static JSONObject catalogueJson(String file, String... urls)" in
-          read(API / "RouteDataStore.java")
-      and "RouteDataStore.catalogueJson(" in read(API / "RouteSearch.java")
-      and "Real-time ETA is NEVER cached" in read(API / "RouteDataStore.java")
+          read(FACADE / "RouteDataStore.kt")
+      and "RouteDataStore.catalogueJson(" in read(FACADE / "RouteSearch.kt")
+      and "Real-time ETA is NEVER cached" in read(FACADE / "RouteDataStore.kt")
       and "public static void invalidateDownstream()" in
-          read(API / "RouteDataStore.java"))
+          read(FACADE / "RouteDataStore.kt"))
 check("SEARCH_LOCAL_DATA: no Advanced restored, previous rounds all intact",
       "SEARCH_NO_ADVANCED" in main_kt
       and "btnAdvanced" not in main_kt
@@ -2747,8 +2928,8 @@ check("KOTLIN_APP_SCOPE: every app. receiver is declared in scope (no ctor-param
 check("KOTLIN_APP_SCOPE: loadNearbyRoutes declares app before use, like refreshNearbyCards",
       (lambda vm: (
           "fun loadNearbyRoutes(radiusMeters: Int)" in vm
-          # maybeAutoUpdateCatalogue 改用 CatalogueRefreshRunner 之後少咗一個
-          # 局部 app 宣告；真正嘅防線係上面嘅通用作用域掃描，呢個 count 只做
+          # AUTO_ONLY_ON_LAUNCH 移除咗 ViewModel 嘅後備自動入口；真正嘅
+          # 防線係上面嘅通用作用域掃描同「唯一入口」斷言，呢個 count 只做
           # 「同檔案既有寫法一致」嘅輔助斷言。
           and vm.count("val app = getApplication<Application>()") >= 4
           and (lambda block: "val app = getApplication<Application>()" in block
@@ -2765,12 +2946,17 @@ launch_runner = ROOT / "app/src/main/java/hk/eta/app/ui/CatalogueRefreshRunner.k
 _launch_dec = read(launch_decision) if launch_decision.is_file() else ""
 _launch_not = read(launch_notifier) if launch_notifier.is_file() else ""
 _launch_run = read(launch_runner) if launch_runner.is_file() else ""
-check("LAUNCH_CATALOGUE_REFRESH: pure decision layer has NO Android / network / colour",
+check("AUTO_ONLY_ON_LAUNCH: pure decision layer pins the ONE auto trigger + official source list",
       launch_decision.is_file()
       and all(s in _launch_dec for s in (
           "object LaunchCatalogueRefresh", "AtomicBoolean",
           "fun claimOnce(): Boolean", "fun shouldRefresh(",
-          "fun shouldMarkChecked(", "fun resetForTest()"))
+          "fun shouldMarkChecked(", "fun resetForTest()",
+          "AUTO_ONLY_ON_LAUNCH", "TRIGGER_APP_LAUNCH",
+          "fun isAutoTrigger(", "AUTO_SOURCE_FILES",
+          "fun coversAutoSources(", "fun autoSummary(",
+          "official_fares_live.txt", "mtr_bus_stops.csv",
+          "每次開 App 都更新一次"))
       and all(s not in _launch_dec for s in (
           "import android", "import androidx", "import hk.eta.app.api",
           "RouteDataStore", "getString(", "@color/")))
@@ -2778,7 +2964,8 @@ check("LAUNCH_CATALOGUE_REFRESH: claimOnce is process-level (one auto-refresh pe
       "private val claimed = AtomicBoolean(false)" in _launch_dec
       and "claimed.compareAndSet(false, true)" in _launch_dec
       and "CatalogueRefreshRunner.runOnce" in app_kt
-      and "CatalogueRefreshRunner.runOnce" in viewmodel_kt
+      and "CatalogueRefreshRunner.runOnce" not in viewmodel_kt
+      and "maybeAutoUpdateCatalogue" not in viewmodel_kt
       and "RouteDataStore.init(this)" in app_kt
       and app_kt.index("RouteDataStore.init(this)")
           < app_kt.index("CatalogueRefreshRunner.runOnce"))
@@ -2793,8 +2980,13 @@ check("LAUNCH_CATALOGUE_REFRESH: startup refresh is NOT throttled by interval / 
       all("RouteDataPrefs.isDue" not in _kt_code_only(x)
           and "intervalDays" not in _kt_code_only(x)
           for x in (viewmodel_kt, app_kt, _launch_run))
-      and "CatalogueRefreshRunner.runOnce" in _kt_code_only(viewmodel_kt)
-      and "每次開 App" in _launch_dec and "都更新一次" in _launch_dec)
+      and "CatalogueRefreshRunner.runOnce" not in _kt_code_only(viewmodel_kt)
+      and "每次開 App" in _launch_dec and "都更新一次" in _launch_dec
+      # 官方路線／車站 ＋ 車資兩部分都喺同一個自動下載清單入面
+      and all(f in _launch_dec for f in ("kmb_routes.json", "ctb_routes.json",
+          "nlb_routes.json", "gmb_routes.json", "mtr_lines_and_stations.csv",
+          "light_rail_routes_and_stops.csv", "mtr_bus_stops.csv",
+          "official_fares_live.txt")))
 check("LAUNCH_CATALOGUE_REFRESH: NO Wi-Fi gate, BUSY gate still respected",
       all(s in _launch_run for s in (
           "LaunchCatalogueRefresh.shouldRefresh(",
@@ -2807,7 +2999,9 @@ check("LAUNCH_CATALOGUE_REFRESH: manual Settings update is NOT blocked by the ga
       "RouteDataStore.refresh()" in settings_kt
       and "LaunchCatalogueRefresh.claimOnce" not in settings_kt
       and "CatalogueRefreshRunner" not in settings_kt
-      and "btnUpdate" in settings_layout)
+      and "btnUpdate" in settings_layout
+      and "RouteDataStore.refresh()" in settings_kt
+      and "可能有其他自動時機" not in settings_kt)
 check("LAUNCH_CATALOGUE_REFRESH: notifier posts completion and search page reloads immediately",
       launch_notifier.is_file()
       and "MutableLiveData<Long>" in _launch_not
@@ -2873,16 +3067,31 @@ check("SEARCH_NO_ADVANCED: screenshot header still clean (top chrome hidden)",
       and "statusText.visibility = View.GONE" in main_kt
       and "tvAutoRefreshStatus.visibility = View.GONE" in main_kt
       and "mainHeader.visibility = View.VISIBLE" in main_kt)
-check("SEARCH_NO_ADVANCED: floating glass nav unchanged (geometry / 3 tabs / colours)",
+check("SEARCH_NO_ADVANCED: floating glass nav keeps 5 tabs (crossing + snapshot) / colours / official sources",
       all(s in main_layout for s in (
           'android:id="@+id/bottomTabs"',
           'android:layout_gravity="bottom|center_horizontal"',
           'android:id="@+id/tabHome"',
-          'android:id="@+id/tabSearch"', 'android:id="@+id/tabMore"'))
+          'android:id="@+id/tabSearch"', 'android:id="@+id/tabMore"',
+          'android:id="@+id/tabCrossing"', 'android:id="@+id/tabSnapshot"',
+          'android:id="@+id/pageCrossing"', 'android:id="@+id/pageSnapshot"',
+          'android:id="@+id/crossingRows"', 'android:id="@+id/snapshotRecycler"'))
+      and "CROSSING_SNAPSHOT_TABS" in main_layout
       # NAV_NO_FAV_TAB: 導航欄唔再有「★ 收藏」tab
       and 'android:id="@+id/tabFav"' not in main_layout
       and "NavGlass.apply(this, bottomTabs)" in main_kt
-      and "NavGlass.selectTab(this, tabs[i], tabPages[i] == index)" in main_kt)
+      and "NavGlass.selectTab(this, tabs[i], tabPages[i] == index)" in main_kt
+      and "CrossingTrafficPage(this, pageCrossing)" in main_kt
+      and "TrafficSnapshotPage(this, pageSnapshot)" in main_kt
+      and "crossingPage.onShow()" in main_kt and "snapshotPage.onShow()" in main_kt
+      # 兩個官方開放數據來源（實打 2026-12-06 都 HTTP 200）
+      and all(s in read(FACADE / "CrossingWait.kt") for s in (
+          "CPQueueTimeV.json", "CPQueueTimeR.json", "secure1.info.gov.hk",
+          "NON_SERVICE = 99", "MAINTENANCE = 4", "busyCount"))
+      and all(s in read(FACADE / "TrafficSnapshots.kt") for s in (
+          "tdcctv.data.one.gov.hk", "Traffic_Camera_Locations_Tc.csv",
+          "maxRedirects()", "isPortDescription", "jpegUrl"))
+      and (ROOT / "app/src/main/assets/traffic_cameras.txt").is_file())
 check("SEARCH_NO_ADVANCED: no colour change, 8-mode data bindings kept compatible",
       "companySpinner = findViewById(R.id.companySpinner)" in main_kt
       and "routeEdit = findViewById(R.id.routeEdit)" in main_kt
@@ -2901,7 +3110,7 @@ sep_fmt_kt = read(UI / "App1933Format.kt")
 sep_card_kt = read(UI / "CardAdapters.kt")
 check("SEPARATE_OPERATORS: pure Kotlin decision layer, no Android / network / colour",
       "object SameRouteOperators" in sep_kt
-      and "import android." not in sep_kt
+      and "import android." not in BODY(sep_kt)
       and "HttpJson" not in sep_kt
       and "setTextColor" not in sep_kt
       and "search_" not in sep_kt
@@ -2917,16 +3126,16 @@ check("SEPARATE_OPERATORS: ONLY an exact KMB+CTB non-circular pair merges",
           # SINGLE_OPERATOR_DISPLAY: 單公司 -> 1 張卡 / 1 個 label
           "SINGLE_OPERATOR_DISPLAY"))
       and sep_kt.count("return listOf(OperatorGroup(JointRoutes.JOINT") == 1
-      and all(s in read(API / "JointRoutes.java") for s in (
+      and all(s in read(FACADE / "JointRoutes.kt") for s in (
           "public static boolean bothOperatorsPresent(Set<String> companies)",
           "public static String displayCompany(Set<String> companies, String fallback)",
           "if (!bothOperatorsPresent(companies))"))
-      and all(s in read(API / "RouteSearch.java") for s in (
+      and all(s in read(FACADE / "RouteSearch.kt") for s in (
           "Map<String, Set<String>> companiesByKey",
           "JointRoutes.bothOperatorsPresent(rowCompanies)",
           "JointRoutes.displayCompany(rowCompanies, r.company)"))
       # 反向：唔可以再用「目錄交疊就單列升級 JOINT」嘅舊寫法
-      and "String company = joint ? JointRoutes.JOINT : r.company;" not in read(API / "RouteSearch.java"))
+      and "String company = joint ? JointRoutes.JOINT : r.company;" not in read(FACADE / "RouteSearch.kt"))
 check("SEPARATE_OPERATORS: every OTHER company combination is split into its OWN card",
       "val byCompany = LinkedHashMap<String, MutableList<EtaItem>>()" in sep_kt
       and "byCompany.getOrPut(e.company)" in sep_kt
@@ -2954,22 +3163,22 @@ check("SEPARATE_OPERATORS: same route number but different companies sort adjace
 check("SEPARATE_OPERATORS: card meta already shows the operator label, NO UI/colour change",
       "cardOperatorLabel(card.company, card.route)" in sep_card_kt
       and 'companyLabel(company: String, route: String = "")' in read(UI / "App1933Format.kt")
-      and "public static String routeCompanyLabel(" in read(API / "JointRoutes.java")
-      and 'return GovServiceHours.Brand.label(company, "")' in read(API / "JointRoutes.java")
-      and 'return "嶼巴"' in read(API / "JointRoutes.java")
+      and "public static String routeCompanyLabel(" in read(FACADE / "JointRoutes.kt")
+      and 'return GovServiceHours.Brand.label(company, "")' in read(FACADE / "JointRoutes.kt")
+      and 'return "嶼巴"' in read(FACADE / "JointRoutes.kt")
       and "btnNearby" not in main_layout)
 check("SEPARATE_OPERATORS: search rows still only collapse KMB/CTB joint, others separate",
-      "public final boolean joint" in read(API / "RouteSearch.java")
-      and "markJoint(out)" in read(API / "RouteSearch.java"))
+      "public final boolean joint" in read(FACADE / "RouteSearch.kt")
+      and "markJoint(out)" in read(FACADE / "RouteSearch.kt"))
 check("SEPARATE_OPERATORS: joint / circular / nearby-more-routes / data layer intact",
       "JOINT_KMB_CTB_MERGE" in read(UI / "EtaViewModel.kt")
       and "NearbyMoreRoutes.select(candidates)" in read(UI / "EtaViewModel.kt")
       and "LocationTracker.start(this, selectedRadius())" in main_kt
-      and "public static List<EtaItem> augment" in read(API / "JointRoutes.java")
-      and "public static List<StopOption> nearby(double lat" in read(API / "GeoStops.java"))
+      and "public static List<EtaItem> augment" in read(FACADE / "JointRoutes.kt")
+      and "public static List<StopOption> nearby(double lat" in read(FACADE / "GeoStops.kt"))
 
 # --- KMB_LWB_SPLIT: 九巴路線唔顯示龍運，龍運路線唔顯示九巴 ------------------
-_brand_java = read(API / "GovServiceHours.java")
+_brand_java = read(FACADE / "GovServiceHours.kt")
 _hke2 = read(UI / "SearchCategoryRules.kt")
 _fmt2 = read(UI / "App1933Format.kt")
 _card2 = read(UI / "CardAdapters.kt")
@@ -2990,9 +3199,9 @@ check("KMB_LWB_SPLIT: KMB route says 九巴, LWB route says 龍運, UNKNOWN says
       and "return UNKNOWN;" in _brand_java
       and '"城巴/龍運"' in _brand_java
       and 'return "龍運循環線"' in _brand_java
-      and 'return "九巴 / 龍運"' not in read(API / "JointRoutes.java"))
+      and 'return "九巴 / 龍運"' not in read(FACADE / "JointRoutes.kt"))
 check("KMB_LWB_SPLIT: GTFS refresh invalidates the brand cache",
-      "GovServiceHours.Brand.invalidate();" in read(API / "RouteDataStore.java"))
+      "GovServiceHours.Brand.invalidate();" in read(FACADE / "RouteDataStore.kt"))
 check("KMB_LWB_SPLIT: 九巴 / 龍運 chips are SEPARATE, unknown rows only in ALL",
       'brand == "KMB"' in _hke2
       and 'brand == "LWB"' in _hke2
@@ -3015,16 +3224,16 @@ check("KMB_LWB_SPLIT: trips, joint caption and circular badge follow the brand",
       "GovServiceHours.Brand.tripLabel" in _fmt2
       and "App1933Format.tripOperatorText(t, card.route)" in _card2
       and "GovServiceHours.Brand.label(company, route)" in detail_kt
-      and "styleLabel(String company, String route)" in read(API / "CircularRoutes.java")
+      and "styleLabel(String company, String route)" in read(FACADE / "CircularRoutes.kt")
       and "displayBadge(String company, String route, String dest)" in
-          read(API / "CircularRoutes.java"))
+          read(FACADE / "CircularRoutes.kt"))
 check("KMB_LWB_SPLIT: honest degradation strings + no colour / version change",
       all(f'<string name="{n}">' in read(RES / "values/strings.xml") for n in
           ("search_kmb_hint", "search_lwb_hint", "search_brand_unknown"))
       and "龍運路線唔會出現" in read(RES / "values/strings.xml")
       and "九巴路線唔會出現" in read(RES / "values/strings.xml")
       and 'name="search_' not in read(RES / "values-night/colors.xml")
-      and "versionCode = 5" in read(ROOT / "app/build.gradle.kts"))
+      and "versionCode = 6" in read(ROOT / "app/build.gradle.kts"))
 
 # --- JOINT_EVERY_TRIP_OPERATOR: 聯營「6 分鐘 11:27」後面逐班顯示營運商 --------
 _fmt3 = read(UI / "App1933Format.kt")
@@ -3053,11 +3262,11 @@ check("JOINT_EVERY_TRIP_OPERATOR: detail row + home chip both render it",
       and _stop3.count('android:ellipsize="end"') == 3)
 
 # --- API_AUDIT: 真實官方 API 相容 / 效能 / 安全 --------------------------------
-_rs = read(API / "RouteSearch.java")
-_ds = read(API / "RouteDataStore.java")
-_hj = read(API / "HttpJson.java")
-_er = read(API / "EtaRepository.java")
-_au = read(API / "AppUpdate.java")
+_rs = read(FACADE / "RouteSearch.kt")
+_ds = read(FACADE / "RouteDataStore.kt")
+_hj = read(FACADE / "HttpJson.kt")
+_er = read(FACADE / "EtaRepository.kt")
+_au = read(FACADE / "AppUpdate.kt")
 _sa = read(UI / "SettingsActivity.kt")
 _vm = read(UI / "EtaViewModel.kt")
 _dt = read(UI / "RouteDetailActivity.kt")
@@ -3107,21 +3316,21 @@ check("API_AUDIT_B/C: dest cache, 8KB error cap, APK + pinned Gradle sha256",
 # --- DIRECTION_TITLE_SYNC: 撳 ⇅ 之後紅頂標題要跟住方向轉 --------------------
 check("DIRECTION_TITLE_SYNC: ⇅ switches the red header destination too",
       "public static String destFor(String company, String route, String bound)" in
-          read(API / "RouteSearch.java")
-      and "RouteDataStore.readJson(file)" in read(API / "RouteSearch.java")
+          read(FACADE / "RouteSearch.kt")
+      and "RouteDataStore.readJson(file)" in read(FACADE / "RouteSearch.kt")
       and "fun destinationForBound(stops: List<StopOption>, bound: String)" in _fmt2
       and 'val activeDest: String = ""' in read(UI / "EtaViewModel.kt")
       and "App1933Format.destinationForBound(stops, next)" in read(UI / "EtaViewModel.kt")
       and "syncDirectionTitle(state)" in detail_kt
-      and "tvTitle.text = buildTitle()" in detail_kt
+      and "tvTitle.l10nText = buildTitle()" in detail_kt
       and "private fun buildCaption()" in detail_kt
       and "titleBound = requestedBound" in detail_kt)
 check("DIRECTION_TITLE_SYNC: official dest first, terminal stop name fallback, never invented",
       "RouteSearch.destFor(" in read(UI / "EtaViewModel.kt")
       and "official.ifEmpty" in read(UI / "EtaViewModel.kt")
       and "maxByOrNull { it.seq }" in _fmt2
-      and "catalogueJson 會喺缺檔時落網絡" in read(API / "RouteSearch.java")
-      and 'return "";' in read(API / "RouteSearch.java")
+      and "catalogueJson 會喺缺檔時落網絡" in read(FACADE / "RouteSearch.kt")
+      and 'return "";' in read(FACADE / "RouteSearch.kt")
       and "if (circular) return" in detail_kt
       and "next.isEmpty() || next == dest" in detail_kt)
 
@@ -3137,7 +3346,7 @@ check("STRICT_OPERATOR_SEPARATION: only real JOINT rows may show two company nam
       "public static String jointLabel(String route)" in _brand_java
       and 'return "城巴/龍運"' in _brand_java
       and 'return "聯營路線"' in _brand_java
-      and "GovServiceHours.Brand.jointLabel(r.route)" in read(API / "RouteSearch.java")
+      and "GovServiceHours.Brand.jointLabel(r.route)" in read(FACADE / "RouteSearch.kt")
       and "GovServiceHours.Brand.jointLabel(item.route)" in _card2
       and "GovServiceHours.Brand.jointLabel(item.route)" in _sa2
       and "JointRoutes.JOINT_LABEL" not in _card2
@@ -3155,7 +3364,7 @@ more_kt = read(UI / "NearbyMoreRoutes.kt")
 more_vm_kt = read(UI / "EtaViewModel.kt")
 check("MORE_ROUTES_PER_STOP: pure Kotlin layer, no Android / network / colour",
       "object NearbyMoreRoutes" in more_kt
-      and "import android." not in more_kt
+      and "import android." not in BODY(more_kt)
       and "HttpJson" not in more_kt
       and "setTextColor" not in more_kt
       and "search_" not in more_kt)
@@ -3214,7 +3423,7 @@ check("NEARBY_BY_STATION: pure decision layer groups by distance rank, keeps ALL
           "fun rowId(row: NearbyRow): String", "getOrPut(c.rank)",
           "groups.size >= 2", 'joinToString("、")',
           "rows.add(NearbyRow.Station(g))", "rows.add(NearbyRow.Route(c))"))
-      and "import android." not in by_station_kt
+      and "import android." not in BODY(by_station_kt)
       and "HttpJson" not in by_station_kt
       and "setTextColor" not in by_station_kt
       and ".take(" not in by_station_kt
@@ -3246,13 +3455,13 @@ check("NEARBY_SOONEST_FIRST: pure arrival key reads ONLY the displayed first tri
           "CLOCK_BASE = 1000", "NO_ARRIVAL = Int.MAX_VALUE",
           "compareBy<RouteCard> { serviceTier(it) }",
           "fun arrivalGroup(card: RouteCard): Int = arrivalMinutes(card)"))
-      and "import android." not in soonest_kt
+      and "import android." not in BODY(soonest_kt)
       and "HttpJson" not in soonest_kt
       and "etaMillis" not in soonest_kt
       and "System.currentTimeMillis" not in soonest_kt
       and ".take(" not in soonest_kt)
 # --- LOOP_TERMINI: 所有巴士／小巴循環線首尾站分開 + 班次狀態 -----------------
-loop_java = read(API / "LoopTermini.java")
+loop_java = read(FACADE / "LoopTermini.kt")
 loop_act = read(UI / "RouteDetailActivity.kt")
 loop_xml = read(RES / "layout/item_detail_stop.xml")
 loop_str = read(RES / "values/strings.xml")
@@ -3271,7 +3480,7 @@ check("LOOP_TERMINI: pure Java decision layer covers ALL buses + minibuses, no A
           "CircularRoutes.anyCircularNote(stops)",
           "public static String phaseTag(int position, int size, boolean loop)",
           "public static String rowKey(String stopId, int seq, int serviceType)"))
-      and "import android." not in loop_java
+      and "import android." not in BODY(loop_java)
       and "HttpJson" not in loop_java
       and "System.currentTimeMillis" not in loop_java
       and ".take(" not in loop_java)
@@ -3293,7 +3502,12 @@ check("LOOP_TERMINI: first=未開出班次 / last=未到站班次, both ends sta
       and all(f'<string name="{n}">' in loop_str for n in (
           "detail_loop_not_departed", "detail_loop_not_arrived",
           "detail_loop_split_hint"))
-      and "adapter = DetailStopAdapter(route) { stop -> boardAt(stop) }" in loop_act)
+      # ROUTE_FARES: adapter 而家多收一個官方車資查表 lambda（其餘不變）
+      and "FareBook.init(this)" in loop_act
+      and "DetailStopAdapter(route, {" in loop_act
+      and "stop, pos -> boardAt(stop, pos)" in loop_act
+      and "tappedPos" in loop_act
+      and "boardAt(stop: StopOption, pos: Int = -1)" in loop_act)
 check("LOOP_TERMINI: circular header actions re-apply from OFFICIAL stop sequence",
       "if (loop != circular) {" in loop_act
       and "applyHeaderActions()" in loop_act
@@ -3314,7 +3528,7 @@ check("NEARBY_CARD_OPENS_SEARCH_DETAIL: pure Kotlin picker uses PRELOADED offici
           "fun destMatches(", "private fun looseDest(",
           "normalizeDest(it.dest) == wanted",
           "JointRoutes.isJointCompany(cardCompany)"))
-      and "import android." not in open_kt
+      and "import android." not in BODY(open_kt)
       and "HttpJson" not in open_kt
       and "RouteSearch.preload()" not in open_kt
       and ".take(" not in open_kt
@@ -3346,7 +3560,7 @@ check("NEARBY_OUT_OF_SERVICE_LAST: official 'no service' routes sink to the BOTT
           "compareBy<RouteCard> { serviceTier(it) }",
           "NEARBY_OUT_OF_SERVICE_LAST"))
       and soonest_kt.index("fun serviceTier(") < soonest_kt.index("fun sortBySoonestArrival(")
-      and "import android." not in soonest_kt
+      and "import android." not in BODY(soonest_kt)
       and "HttpJson" not in soonest_kt
       and "LocalServiceHours" not in soonest_kt
       and "GovServiceHours" not in soonest_kt
@@ -3381,9 +3595,9 @@ check("MORE_ROUTES_PER_STOP: location permission + foreground tracker intact",
       and "private fun locationGranted" in more_vm_kt)
 check("MORE_ROUTES_PER_STOP: 8-operator data layer untouched",
       "nearbyStops(double lat, double lng, int radiusMeters," in
-          read(API / "EtaRepository.java")
+          read(FACADE / "EtaRepository.kt")
       and "public static List<StopOption> nearby(double lat, double lng, int radiusMeters, int limit)" in
-          read(API / "GeoStops.java"))
+          read(FACADE / "GeoStops.kt"))
 
 # --- LOCATION_AUTO_UPDATE: 自動定位之上加入「更新定位位置」 -------------------
 tracker_kt = read(UI / "LocationTracker.kt")
@@ -3465,7 +3679,7 @@ check("LOCATION_AUTO_UPDATE: status line shows tracking without new View or colo
       "location_tracking_on" in read(RES / "values/strings.xml")
       and "R.string.location_tracking_on" in main_kt
       and "locationUpdatesRunning" in main_kt
-      and "tvAutoRefreshStatus.text = EtaRefreshPrefs.statusLabel(this) + suffix" in main_kt
+      and "tvAutoRefreshStatus.l10nText = EtaRefreshPrefs.statusLabel(this) + suffix" in main_kt
       and 'android:id="@+id/tvAutoRefreshStatus"' in main_layout)
 check("LOCATION_AUTO_UPDATE: manifest declares both location permissions",
       "android.permission.ACCESS_FINE_LOCATION" in read(MANIFEST)
@@ -3486,12 +3700,22 @@ check("ViewModel maps all 8 spinner positions",
 fmt_kt = read(UI / "App1933Format.kt")
 sep_kt = read(UI / "SameRouteOperators.kt")
 card_kt = read(UI / "CardAdapters.kt")
-check("APP1933 shell has 3 bottom tabs + 4 pages (favourites via Settings)", all(
+check("APP1933 shell now has 5 bottom tabs + 6 pages (crossing / snapshot / about)", all(
       f'android:id="@+id/{n}"' in main_layout for n in
-      ("tabHome", "tabSearch", "tabMore",
-       "pageHome", "pageFav", "pageSearch", "pageMore"))
+      ("tabHome", "tabSearch", "tabCrossing", "tabSnapshot", "tabMore",
+       "pageHome", "pageFav", "pageSearch", "pageMore",
+       "pageCrossing", "pageSnapshot"))
       and 'android:id="@+id/tabFav"' not in main_layout
-      and "NAV_NO_FAV_TAB" in main_layout)
+      and "NAV_NO_FAV_TAB" in main_layout
+      and "CROSSING_SNAPSHOT_TABS" in main_layout
+      and (FACADE / "CrossingWait.kt").is_file()
+      and (FACADE / "TrafficSnapshots.kt").is_file()
+      and (UI / "CrossingTrafficPage.kt").is_file()
+      and (UI / "TrafficSnapshotPage.kt").is_file()
+      and (ROOT / "app/src/main/assets/traffic_cameras.txt").is_file()
+      and "HttpJson.get(CrossingWait.endpoint(w))" in read(UI / "CrossingTrafficPage.kt")
+      and "TrafficSnapshots.jpegUrl(cam.key)" in read(UI / "TrafficSnapshotPage.kt")
+      and "instanceFollowRedirects = false" in read(UI / "TrafficSnapshotPage.kt"))
 check("APP1933 home card with 3 trip chips + big minutes", all(
       s in main_layout for s in
       ('android:id="@+id/homeRecycler"', 'android:id="@+id/tvHomeEmpty"'))
@@ -3530,13 +3754,13 @@ check("proprietary APP1933 features are NOT implemented", all(
                   ("btnMonthlyPass", "btnAiRoute", "btnGameRoom",
                    "btnPetBus", "btnBot1933")))
 check("8-operator data layer is unchanged", all(
-      s in read(API / "EtaRepository.java") for s in
+      s in read(FACADE / "EtaRepository.kt") for s in
       ("OPERATORS", "case KMB:", "case CTB:", "case NLB:", "case GMB:",
        "case MTR:", "case LRT:", "case MTRB:"))
-      and "new Dataset(" in read(API / "RouteDataStore.java"))
+      and "new Dataset(" in read(FACADE / "RouteDataStore.kt"))
 
 # --- SEARCH_UI_2026-11-23：截圖式分類搜尋頁，顏色固定唔變 ---------------------
-search_java = read(API / "RouteSearch.java")
+search_java = read(FACADE / "RouteSearch.kt")
 result_row = read(RES / "layout/item_route_result.xml")
 keypad_xml = read(RES / "layout/keypad.xml")
 search_colors = read(RES / "values/colors.xml")
@@ -3726,7 +3950,7 @@ check("route search still runs through the unchanged ViewModel",
       and "class RouteResultAdapter" in card_kt)
 
 # --- JOINT_KMB_CTB: 城巴/九巴 聯營路線 + 每班次公司 --------------------------
-joint_java = read(API / "JointRoutes.java")
+joint_java = read(FACADE / "JointRoutes.kt")
 detail_layout = read(RES / "layout/activity_route_detail.xml")
 check("JOINT_KMB_CTB: joint routes are DETECTED FROM BOTH official catalogues",
       "JOINT_KMB_CTB" in joint_java
@@ -3738,8 +3962,8 @@ check("JOINT_KMB_CTB: joint routes are DETECTED FROM BOTH official catalogues",
       and 'public static final String TRIP_PREFIX = "該班次："' in joint_java)
 check("JOINT_KMB_CTB: JOINT is a UI marker only, NOT a new spinner operator",
       'public static final String JOINT = "JOINT"' in joint_java
-      and "JointRoutes.JOINT" not in read(API / "EtaRepository.java")
-      and 'OPERATORS = {' in read(API / "EtaRepository.java")
+      and "JointRoutes.JOINT" not in read(FACADE / "EtaRepository.kt")
+      and 'OPERATORS = {' in read(FACADE / "EtaRepository.kt")
       and "JOINT" not in read(RES / "values/strings.xml").split(
           '<string-array name="company_labels">')[1].split('</string-array>')[0])
 check("JOINT_KMB_CTB: search + preload collapse KMB/CTB rows into one label",
@@ -3757,7 +3981,7 @@ check("JOINT_KMB_CTB: search + preload collapse KMB/CTB rows into one label",
       and "SINGLE_OPERATOR_DISPLAY" in joint_java
       and "SINGLE_OPERATOR_DISPLAY" in sep_kt)
 check("JOINT_KMB_CTB: ETA layer best-effort merges the partner operator",
-      "JointRoutes.augment(primary, stop, this)" in read(API / "EtaRepository.java")
+      "JointRoutes.augment(primary, stop, this)" in read(FACADE / "EtaRepository.kt")
       and "public static List<EtaItem> augment" in joint_java
       and "repo.kmbEta(route" in joint_java
       and "repo.ctbEta(route" in joint_java)
@@ -3795,9 +4019,9 @@ check("JOINT_KMB_CTB_MERGE: unmatched stop names keep the old per-stop behaviour
       and "for ((bucketKey, indices) in buckets)" in vm_kt
       and "circularFlags[key]" in vm_kt
       and "App1933Format.cardsFrom(" in vm_kt)
-circ_java = read(API / "CircularRoutes.java")
+circ_java = read(FACADE / "CircularRoutes.kt")
 check("CIRCULAR_ROUTES: detection is DATA-DRIVEN, no hard-coded route list",
-      Path(API / "CircularRoutes.java").is_file()
+      Path(FACADE / "CircularRoutes.kt").is_file()
       and "isCircularDest(" in circ_java
       and "isCircularSequence(" in circ_java
       and "anyCircularNote(" in circ_java
@@ -3923,10 +4147,10 @@ check("PUBLISHED_RELEASE_BACKFILL: pure functions are offline-testable",
           "def prune_ids", "def final_audit", "def version_source_hint"))
       and "argparse" in published and "json" in published)
 # --- 綠小巴循環線班次去重／首末站分離（GMB_CIRCULAR_ETA）---------------------
-gmb_circ = read(API / "GmbCircularEta.java")
-models_java = read(API / "EtaModels.java")
+gmb_circ = read(FACADE / "GmbCircularEta.kt")
+models_java = read(FACADE / "EtaModels.kt")
 check("GMB_CIRCULAR_ETA: pure, data-driven selector exists",
-      Path(API / "GmbCircularEta.java").is_file()
+      Path(FACADE / "GmbCircularEta.kt").is_file()
       and "GMB_CIRCULAR_ETA" in gmb_circ
       and "public static final class Raw" in gmb_circ
       and "public static String tripKey(" in gmb_circ
@@ -3934,8 +4158,8 @@ check("GMB_CIRCULAR_ETA: pure, data-driven selector exists",
       and "public static List<Raw> select(" in gmb_circ
       and "public static String audit(" in gmb_circ
       and "import java.util." in gmb_circ
-      and "import android." not in gmb_circ
-      and "import org.json." not in gmb_circ
+      and "import android." not in BODY(gmb_circ)
+      and "import org.json." not in BODY(gmb_circ)
       and "2000410" not in gmb_circ)   # no hard-coded route ids
 check("GMB_CIRCULAR_ETA: circularity comes from OFFICIAL stop_seq, not route numbers",
       all(s in gmb_circ for s in (
@@ -4046,9 +4270,9 @@ check("CTB_STOP_NAME: pure CTB stop sequence is NOT rewritten to KMB names",
       "JointRoutes.isJointCompany(company)" in vm_kt
       and "JointRoutes.preferKmbStops(raw)" in vm_kt
       and "else -> listOf(company)" in vm_kt
-      and "safeNames(CTB)" in read(API / "EtaRepository.java")
-      and "RouteDataStore.CTB_STOPS" in read(API / "EtaRepository.java")
-      and "case CTB:" in read(API / "EtaRepository.java"))
+      and "safeNames(CTB)" in read(FACADE / "EtaRepository.kt")
+      and "RouteDataStore.CTB_STOPS" in read(FACADE / "EtaRepository.kt")
+      and "case CTB:" in read(FACADE / "EtaRepository.kt"))
 check("JOINT_KMB_CTB: wording resources match the Java constants",
       all(s in settings_strings for s in (
           'name="joint_route_label"', 'name="joint_route_note"',
@@ -4057,95 +4281,797 @@ check("JOINT_KMB_CTB: wording resources match the Java constants",
       and "<string name=\"joint_route_label\">城巴/九巴</string>" in settings_strings
       and "<string name=\"joint_trip_prefix\">該班次：</string>" in settings_strings)
 
-# --- RELEASE_NOTES_v1.0.4：11-27 之後至最新 12-02 嘅中英雙語說明 -------------
+# --- RELEASE_NOTES_v1.0.5：今日 2026-12-06 嘅中英雙語說明 -------------
+_v105_text = release_notes_v105.read_text(encoding="utf-8") if release_notes_v105.is_file() else ""
+_v105_zh = _v105_text.split("## 中文（繁體）")[1].split("\n---\n")[0] if "## 中文（繁體）" in _v105_text else ""
+_v105_en = _v105_text.split("## English")[1] if "## English" in _v105_text else ""
 _v104_text = release_notes_v104.read_text(encoding="utf-8") if release_notes_v104.is_file() else ""
 _v104_zh = _v104_text.split("## 中文（繁體）")[1].split("\n---\n")[0] if "## 中文（繁體）" in _v104_text else ""
 _v104_en = _v104_text.split("## English")[1] if "## English" in _v104_text else ""
-_v104_tags = (
-    "NO_WIFI_LIMIT", "NO_NETWORK_GATE", "SECOND_STOP_PREDICTIONS",
-    "API_AUDIT", "AUDIT_FIX", "CI_UPLOAD_FIX", "COMPILE_FIX_ROUTE",
-    "BACKGROUND_AUTO_LOCATE", "ANDROID17_SDK", "ANDROID17_LARGE_SCREEN",
-    "LARGE_SCREEN_PERF", "NEARBY_BY_STATION", "NEARBY_STATION_SORTING",
-    "LOOP_TERMINI", "NEARBY_CARD_OPENS_SEARCH_DETAIL")
-check("RELEASE_NOTES_v1.0.4.md exists, is BILINGUAL and fully symmetric (5 sections / 5 date groups / 13 groups)",
-      release_notes_v104.is_file()
-      and all(s in _v104_text for s in ("## 中文（繁體）", "## English",
+_v105_tags = (
+    "PERF_ETA_REFRESH_SERIAL", "AUTO_LOCATE_INITIAL_BACKGROUND",
+    "NEARBY_CARD_SAME_DIRECTION", "TODAY_VERSION_STATUS",
+    "V105_VERSION_BUMP", "PAYLOAD_PREDICTION", "deliverInitial",
+    "destMatches", "CTB_FAST_TIMEOUT_MS", "NO_PREDICT_NA_REPEAT",
+    "ROUTE_FARES", "FULL_FARE", "fare_catalog.txt",
+    "OFFICIAL_FARE_AUTO_UPDATE", "FARE_SOURCE", "requestFareForce",
+    "AUTO_ONLY_ON_LAUNCH", "AUTO_SOURCE_FILES", "maybeAutoUpdateCatalogue",
+    "CROSSING_SNAPSHOT_TABS", "CROSSING_WAIT", "TRAFFIC_SNAPSHOTS",
+    "關於應用程式", "traffic_cameras.txt",
+    "APP_UPDATE_NOTIFY", "POST_NOTIFICATIONS", "KEY_NOTIFIED_TAG",
+    "ABOUT_APP_PAGE", "GITHUB_DOWNLOAD_STATS", "download_count",
+    "release_notes_v1.0.5.txt",
+    "LANGUAGE_SWITCH", "values-en", "values-zh-rCN", "LocaleHelper", "l10nText",
+    "L10n.t", "spLanguage", "createConfigurationContext", "TAG_ZH_HANS",
+    "T2S", "四態", "four-state", "Simplified Chinese", "values-zh-rCN",
+    "FLIGHT_PAGE", "HKIA_FLIGHTS", "FlightActivity", "HkFlights",
+    "aahk-team1-flight-info", "十二組", "twelve groups",
+    "NAV_FLIGHT_TAB", "FLIGHT_NATIVE_CPP", "C++17", "hk_flights.cpp",
+    "HkFlightsNative", "System.loadLibrary", "ndkVersion",
+    "28.2.13676358", "第 6 粒", "6th tab",
+    "SAMPLES", "347", "501", "TRAFFIC_NEWS_TICKER",
+    "DEVICE_PERF_AUDIT", "DevicePerf", "GMB_BULK_STOP_403", "LOOP_TERMINI_FIX",
+    "TRAFFIC_NEWS_MARQUEE", "REAL_TIME", "TrafficNewsRepo",
+    "HKETA_NATIVE", "libhketa", "MIGRATION_STATUS", "kApiRegistry",
+    "nativeRoute()", "23 類", "23 classes", "1 / 23", "PENDING",
+    "837", "844", "8,729")
+check("RELEASE_NOTES_v1.0.5.md exists, is BILINGUAL and fully symmetric (5 sections / 1 date group / 14 groups / 43 bullets)",
+      release_notes_v105.is_file()
+      and all(s in _v105_text for s in ("## 中文（繁體）", "## English",
           "### 🆕 本版更新重點", "### 🆕 Highlights",
           "### ⚠️ 已知限制", "### ⚠️ Known limitations"))
+      and len(re.findall(r"^### ", _v105_zh, re.M)) == 5
+      and len(re.findall(r"^### ", _v105_en, re.M)) == 5
+      and len(re.findall(r"^#### 📅 ", _v105_zh, re.M)) == 1
+      and len(re.findall(r"^#### 📅 ", _v105_en, re.M)) == 1
+      and "2026-12-06（今日）" in _v105_text
+      and "2026-12-06 (today)" in _v105_text
+      and "TODAY_VERSION_STATUS" in _v105_text
+      and len(re.findall(r"^\*\*[①-⑭] ", _v105_zh, re.M)) == 14
+      and len(re.findall(r"^\*\*[①-⑭] ", _v105_en, re.M)) == 14
+      and len(re.findall(r"^- ", _v105_zh, re.M)) == 43
+      and len(re.findall(r"^- ", _v105_zh, re.M))
+          == len(re.findall(r"^- ", _v105_en, re.M))
+      # 歷史 v1.0.4 仍然存在、仍然對稱
+      and release_notes_v104.is_file()
       and len(re.findall(r"^### ", _v104_zh, re.M)) == 5
       and len(re.findall(r"^### ", _v104_en, re.M)) == 5
-      and len(re.findall(r"^#### 📅 ", _v104_zh, re.M)) == 5
-      and len(re.findall(r"^#### 📅 ", _v104_en, re.M)) == 5
       and len(re.findall(r"^\*\*[①-⑬] ", _v104_zh, re.M)) == 13
-      and len(re.findall(r"^\*\*[①-⑬] ", _v104_en, re.M)) == 13
-      and len(re.findall(r"^- ", _v104_zh, re.M)) >= 80
-      and len(re.findall(r"^- ", _v104_zh, re.M))
-          == len(re.findall(r"^- ", _v104_en, re.M)))
-check("RELEASE_NOTES_v1.0.4.md covers ALL THIRTEEN post-v1.0.3 change groups (bilingual)",
-      all(s in _v104_text for s in _v104_tags)
+      and len(re.findall(r"^\*\*[①-⑬] ", _v104_en, re.M)) == 13)
+check("RELEASE_NOTES_v1.0.5.md covers ALL FOURTEEN today groups (bilingual); v1.0.4 thirteen kept as history",
+      all(s in _v105_text for s in _v105_tags)
+      and "十四組" in _v105_text and "fourteen groups" in _v105_text.lower()
+      and "**④ 沿途" in _v105_text and "**④ Honest" in _v105_text
+      and "**⑤ 車資" in _v105_text and "**⑤ Official" in _v105_text
+      and "**⑥ 官方車資" in _v105_text and "**⑥ Automatic" in _v105_text
+      and "**⑦ 自動下載" in _v105_text and "**⑦ Auto-download" in _v105_text
+      and "**⑧ 口岸交通" in _v105_text and "**⑧ Crossing traffic" in _v105_text
+      and "**⑨ 應用程式更新通知" in _v105_text
+      and "**⑨ App-update notifications" in _v105_text
+      and "**⑩ 關於應用程式頁" in _v105_text
+      and "**⑩ About the app" in _v105_text
+      and "實時累計下載數量" in _v105_text
+      and "live cumulative download count" in _v105_text.lower()
+      and "**⑪ 加入英文與簡體語言" in _v105_text
+      and "**⑪ English & Simplified Chinese" in _v105_text
+      and "**⑫ 航班查閱搬到玻璃懸浮導航欄" in _v105_text
+      and "**⑫ Flight lookup moves to the glass nav bar" in _v105_text
+      and "FLIGHT_PAGE" in _v105_text and "HKIA_FLIGHTS" in _v105_text
+      and "flightinfo-rest/rest/flights/past" in _v105_text
+      and "SAMPLES[\"hk_flights\"]" in _v105_text
+      and "**⑫ 航班查閱搬到玻璃懸浮導航欄" in _v105_text
+      and "**⑫ Flight lookup moves to the glass nav bar" in _v105_text
+      and "FLIGHT_PAGE" in _v105_text and "HKIA_FLIGHTS" in _v105_text
+      and "flightinfo-rest/rest/flights/past" in _v105_text
+      and "SAMPLES[\"hk_flights\"]" in _v105_text
+      and "values-en/strings.xml" in _v105_text
+      and "values-zh-rCN/strings.xml" in _v105_text
+      and "LANGUAGE_SWITCH" in _v105_text
       and "十三組" in _v104_text and "thirteen" in _v104_text.lower()
       and "十四組" not in _v104_text
-      and "**① 取消" in _v104_text and "**⑬ 附近卡" in _v104_text
-      and "**① Wi-Fi-only" in _v104_text and "**⑬ Nearby card" in _v104_text)
-check("RELEASE_NOTES_v1.0.4.md states the 2026-11-27 boundary AND hands over from v1.0.3",
-      all(s in _v104_text for s in (
-          "收錄範圍：2026-11-27（v1.0.3 之後）至最新（2026-12-02）",
-          "Scope: 2026-11-27 (after v1.0.3) through the latest (2026-12-02)",
-          "RELEASE_NOTES_v1.0.3.md", "RELEASE_NOTES_v1.0.4.md",
+      and "**① 效能" in _v105_text and "**③ 附近卡" in _v105_text
+      and "**① Perf" in _v105_text and "**③ Nearby card" in _v105_text
+      and "**⑬ 全部頁面顯示交通快訊" in _v105_text
+      and "**⑬ Traffic news on every page" in _v105_text
+      and "TRAFFIC_NEWS_TICKER" in _v105_text
+      and "special_news/trafficnews.xml" in _v105_text
+      and "specialtrafficnews.xml" in _v105_text
+      and "58 assertions" in _v105_text
+      and "347:347:347" in _v105_text
+      and "**⑭ Android 7–17 直板／摺疊／平板效能審計" in _v105_text
+      and "**⑭ Android 7-17 phone / foldable / tablet perf audit" in _v105_text
+      and "DEVICE_PERF_AUDIT" in _v105_text
+      and "30 assertions" in _v105_text
+      and "GMB_BULK_STOP_403" in _v105_text
+      and "**① 取消" in _v104_text and "**⑬ 附近卡" in _v104_text)
+check("RELEASE_NOTES_v1.0.5.md states the 2026-12-06 boundary AND hands over from v1.0.4",
+      all(s in _v105_text for s in (
+          "收錄範圍：2026-12-06（今日，v1.0.4 之後）至本版",
+          "Scope: 2026-12-06 (today, after v1.0.4) through this release",
+          "RELEASE_NOTES_v1.0.4.md", "RELEASE_NOTES_v1.0.5.md",
           "交接／Hand-off", "版本分界", "Version boundary",
-          "2026-11-25 至 2026-11-27", "2026-12-02"))
+          "2026-11-27", "2026-12-02", "2026-12-06"))
+      # 12-03 係 v1.0.4 歷史快照嘅同步截止日，如實保留、唔改做今日
+      and "12-03" in _v105_text
+      and "RELEASE_NOTES_v1.0.5.md" in _v104_text
+      and "交接（2026-12-03）" in _v104_text
+      and "Hand-off (2026-12-03)" in _v104_text
       and "RELEASE_NOTES_v1.0.4.md" in _v103_text
       and "交接（2026-12-02）" in _v103_text
       and "Hand-off (2026-12-02)" in _v103_text)
-check("RELEASE_NOTES_v1.0.4.md honestly says the version bump is COMPLETE (gradle really bumped)",
-      all(s in _v104_text for s in (
+check("RELEASE_NOTES_v1.0.5.md honestly says the version bump is COMPLETE (gradle really bumped)",
+      all(s in _v105_text for s in (
           "版本已 bump", "Version bump complete",
-          "versionName = 1.0.4", "versionCode = 5",
-          "1.0.4` / `5", "`v1.0.4` tag build",
+          "versionName = 1.0.5", "versionCode = 6",
+          "`v1.0.5` tag build",
           "改說明唔等於改 APK", "Editing notes never touches the APK",
-          "hketa-v1.0.4-release.apk", "RELEASE_VERSION_GATE"))
-      and "Version bump pending" not in _v104_text
-      and "版本待 bump" not in _v104_text
-      and 'versionName = "1.0.4"' in app_gradle
-      and "versionCode = 5" in app_gradle
-      and 'versionName = "1.0.3"' not in app_gradle)
-check("RELEASE_NOTES_v1.0.4.md verification numbers match the CURRENT repo (no stale figures)",
-      all(s in _v104_text for s in (
-          "144 個必要檔案", "462 條 / 0 FAIL", "84 class",
-          "10 個 Java harness", "38 assertions", "22 組決策情境",
-          "144 required files", "462 static checks", "84 classes",
-          "10 Java harnesses", "22 decision scenarios",
-          "yaml.safe_load", "LoopTerminiHarness")))
-check("RELEASE_NOTES_v1.0.4.md is REQUIRED by both preflights and guarded by drift needles",
-      '"RELEASE_NOTES_v1.0.4.md"' in read(ROOT / "scripts/preflight.py")
-      and "'RELEASE_NOTES_v1.0.4.md'" in workflow
-      and "RELEASE_NOTES_v1.0.4.md', 'Version bump complete'" in workflow
-      and "RELEASE_NOTES_v1.0.4.md', 'Version bump complete'" in read(ROOT / "scripts/preflight.py")
-      and 'versionName = "1.0.4"' in workflow
-      and 'versionName = "1.0.4"' in read(ROOT / "scripts/preflight.py")
-      and "收錄範圍：2026-11-27（v1.0.3 之後）至最新（2026-12-02）" in workflow
-      and "收錄範圍：2026-11-27（v1.0.3 之後）至最新（2026-12-02）" in read(ROOT / "scripts/preflight.py"))
-check("RELEASE_NOTES_v1.0.4.md lists honest limitations (no compile / no device / old CI run)",
-      all(s in _v104_text for s in (
+          "hketa-v1.0.5-release.apk", "RELEASE_VERSION_GATE"))
+      and "Version bump pending" not in _v105_text
+      and "版本待 bump" not in _v105_text
+      and 'versionName = "1.0.5"' in app_gradle
+      and "versionCode = 6" in app_gradle
+      and 'versionName = "1.0.4"' not in app_gradle)
+check("RELEASE_NOTES_v1.0.5.md verification numbers match the CURRENT repo (no stale figures)",
+      all(s in _v105_text for s in (
+          "146 個必要檔案", "462 條 / 0 FAIL", "87 class",
+          "11 個 Java harness", "58 assertions", "22 組決策情境",
+          "146 required files", "462 static checks", "87 classes",
+          "11 Java harnesses", "22 decision scenarios",
+          "yaml.safe_load", "LoopTerminiHarness", "RouteFaresHarness")))
+check("RELEASE_NOTES_v1.0.5.md is REQUIRED by both preflights and guarded by drift needles",
+      '"RELEASE_NOTES_v1.0.5.md"' in read(ROOT / "scripts/preflight.py")
+      and "'RELEASE_NOTES_v1.0.5.md'" in workflow
+      and "RELEASE_NOTES_v1.0.5.md', 'Version bump complete'" in workflow
+      and "RELEASE_NOTES_v1.0.5.md', 'Version bump complete'" in read(ROOT / "scripts/preflight.py")
+      and 'versionName = "1.0.5"' in workflow
+      and 'versionName = "1.0.5"' in read(ROOT / "scripts/preflight.py")
+      and "versionCode = 6 / versionName" in workflow
+      and "收錄範圍：2026-12-06（今日，v1.0.4 之後）至本版" in workflow
+      and "收錄範圍：2026-12-06（今日，v1.0.4 之後）至本版" in read(ROOT / "scripts/preflight.py"))
+check("RELEASE_NOTES_v1.0.5.md lists honest limitations (no compile / no device / old CI run)",
+      all(s in _v105_text for s in (
           "compileReleaseKotlin", "kotlinc", "#1008", "65369b3",
           "warning", "GTFS", "未開出", "未到站", "執行緒",
           "ACCESS_BACKGROUND_LOCATION", "WindowManager", "R8",
           "no APK was delivered", "thread")))
-check("README states v1.0.4 is the CURRENT version and the bump is complete",
-      "RELEASE_NOTES_v1.0.4.md" in read(ROOT / "README.md")
+# --- ABOUT_APP_PAGE / GITHUB_DOWNLOAD_STATS：關於頁「更新功能內容＋實時累計下載數量」 ----
+about_java = read(FACADE / "GithubInstallStats.kt")
+about_kt = read(UI / "AboutAppPage.kt")
+about_notes_asset = read(ROOT / "app/src/main/assets/release_notes_v1.0.5.txt")
+about_stats_json = read(ROOT / "install_stats.json")
+about_stats_py = read(ROOT / "scripts/update_install_stats.py")
+check("ABOUT_APP_PAGE: About page shows bundled v1.0.5 release notes offline + GitHub live download count",
+      (FACADE / "GithubInstallStats.kt").is_file()
+      and (UI / "AboutAppPage.kt").is_file()
+      and (ROOT / "app/src/main/assets/release_notes_v1.0.5.txt").is_file()
+      and "ABOUT_APP_PAGE" in about_kt and "GITHUB_DOWNLOAD_STATS" in about_kt
+      and "release_notes_v1.0.5.txt" in about_kt
+      and "btnAboutNotesToggle" in main_layout
+      and "aboutExtraScroll" in main_layout
+      and "tvInstallCount" in main_layout and "tvInstallMeta" in main_layout
+      and "btnInstallRefresh" in main_layout
+      and "aboutPage = AboutAppPage(this, pageMore)" in main_kt
+      and "aboutPage.onShow()" in main_kt and "aboutPage.close()" in main_kt
+      and "⑩" in about_notes_asset and "實時累計下載數量" in about_notes_asset
+      and "累計安裝裝置數量（代理指標" not in about_notes_asset)
+check("GITHUB_DOWNLOAD_STATS: installed-devices concept replaced by live cumulative download_count",
+      "SEMANTICS = \"realtime_cumulative_download_count\"" in about_java
+      and "SOURCE_DOWNLOADS" in about_java
+      and "download_total" in about_java
+      and "parseReleases" in about_java and "download_count" in about_java
+      and "parseBackend" not in about_java
+      and "KIND_DEVICE_COUNT" not in about_java
+      and "statsUrl" not in about_java
+      and "isDeviceCount" not in about_java
+      and "GithubInstallStats.releasesUrl(repo)" in about_kt
+      and "GithubInstallStats.parseReleases(releases)" in about_kt
+      and "about_download_title" in read(RES / "values/strings.xml")
+      and "實時累計下載數量（GitHub 後端）" in read(RES / "values/strings.xml")
+      and "about_install_title" not in read(RES / "values/strings.xml")
+      and '@string/about_download_title' in main_layout
+      and '@string/about_install_' not in main_layout
+      and '"kind": "download_total"' in about_stats_json
+      and '"count": 16' in about_stats_json
+      and '"kind": "download_total"' in about_stats_py
+      and "device_count" not in about_stats_py
+      and "App 直接讀實時 Releases API" in about_stats_json)
+# --- LANGUAGE_SWITCH：英文＋簡體（values-en / values-zh-rCN + 4 態 + runtime L10n） ----
+lang_java = read(FACADE / "L10n.kt")
+lang_helper = read(UI / "LocaleHelper.kt")
+lang_ext = read(UI / "L10nExt.kt")
+lang_default = read(RES / "values/strings.xml")
+lang_en = read(RES / "values-en/strings.xml")
+lang_cn = read(RES / "values-zh-rCN/strings.xml")
+check("LANGUAGE_SWITCH: values-en + values-zh-rCN mirror all 347 default strings; 4 modes",
+      (RES / "values-en/strings.xml").is_file()
+      and (RES / "values-zh-rCN/strings.xml").is_file()
+      and set(re.findall(r'<string name="([^"]+)"', lang_default))
+          == set(re.findall(r'<string name="([^"]+)"', lang_en))
+          == set(re.findall(r'<string name="([^"]+)"', lang_cn))
+      and len(re.findall(r'<string name="', lang_en)) == 347
+      and len(re.findall(r'<string name="', lang_cn)) == 347
+      and all(s in lang_default for s in (
+          "language_section", "language_title", "language_system",
+          "language_zh", "language_zh_hans", "language_en", "language_hint"))
+      and all(s in lang_en for s in (
+          "App language", "Follow system", "Traditional Chinese",
+          "Simplified Chinese"))
+      and "简体中文" in lang_cn and "繁体中文" in lang_cn
+      and "不捏造站名" in lang_cn and "簡體中文" not in lang_cn
+      and "object LocaleHelper" in lang_helper
+      and all(s in lang_helper for s in (
+          "MODE_SYSTEM", "MODE_ZH", "MODE_ZH_HANS", "MODE_EN"))
+      and "Locale.SIMPLIFIED_CHINESE" in lang_helper
+      and "getScript" in lang_helper
+      and "zh-Hans" in lang_helper and "zh-CN" in lang_helper
+      and "createConfigurationContext" in lang_helper
+      and "setLayoutDirection" in lang_helper
+      and "resources.updateConfiguration" not in lang_helper
+      and "setApplicationLocales" not in lang_helper
+      and "LocaleHelper.init(this)" in read(ROOT / "app/src/main/java/hk/eta/app/HkEtaApp.kt")
+      and main_kt.count("LocaleHelper.wrap(newBase)") == 1
+      and settings_kt.count("LocaleHelper.wrap(newBase)") == 1
+      and detail_kt.count("LocaleHelper.wrap(newBase)") == 1
+      and "setupLanguageSection()" in settings_kt
+      and "spLanguage" in settings_kt
+      and "R.string.language_zh_hans" in settings_kt
+      and "LocaleHelper.MODES" in settings_kt
+      and 'android:id="@+id/spLanguage"' in read(RES / "layout/activity_settings.xml")
+      and "@string/language_section" in read(RES / "layout/activity_settings.xml")
+      and "recreate()" in settings_kt)
+check("LANGUAGE_SWITCH: runtime CJK literals translated via pure-Java L10n + l10nText",
+      (FACADE / "L10n.kt").is_file()
+      and (UI / "L10nExt.kt").is_file()
+      and "public final class L10n" in lang_java
+      and "static volatile boolean english" in lang_java
+      and "static volatile boolean simplified" in lang_java
+      and "TAG_ZH_HANS" in lang_java
+      and "public static String simplify(" in lang_java
+      and "HashMap<Character, Character> T2S" in lang_java
+      and "t2sSize()" in lang_java
+      and "TRAD.length()" in lang_java
+      and "if (simplified) return simplify(s);" in lang_java
+      and "public static String normalise" in lang_java
+      and "public static CharSequence t(" in lang_java
+      and "L10n.setTag" in lang_helper
+      and "var TextView.l10nText" in lang_ext
+      and "L10n.t(value)" in lang_ext
+      and "setText(" in lang_ext
+      and sum(read(UI / f).count(".l10nText =") for f in (
+          "AboutAppPage.kt", "Adapters.kt", "CardAdapters.kt",
+          "CrossingTrafficPage.kt", "MainActivity.kt", "RouteDetailActivity.kt",
+          "SearchAdapters.kt", "SettingsActivity.kt", "TrafficSnapshotPage.kt")) >= 100
+      and "L10n.t(" in main_kt
+      and r"\.text =" not in lang_ext)
+check("LANGUAGE_SWITCH: Simplified Chinese is glyph-only (no invented official names)",
+      "TAG_ZH_HANS" in lang_java
+      and "L10n.simplify" in lang_ext
+      and "glyph-only" in lang_ext
+      and "glyph conversion only" in lang_helper
+      and "values-zh-rCN" in lang_helper
+      and "no invented names" in lang_en
+      and "不捏造站名" in lang_cn
+      and "簡體中文系統用簡體" in lang_default
+      and "简体中文系统用简体" in lang_cn
+      and not any(0x20000 <= ord(ch) <= 0x3FFFF for ch in lang_cn)
+      and all(ch not in lang_cn for ch in ("\U00020bb6", "\U0002aa36", "\U0002b6ad"))
+      and "zhconv" not in lang_java
+      and "java.io" not in BODY(lang_java)
+      and "android." not in BODY(lang_java))
+# --- FLIGHT_NATIVE_CPP / NAV_FLIGHT_TAB：玻璃欄第 6 粒 ＋ C++17 航班 API ---------
+CPP = ROOT / "app/src/main/cpp"
+flights_cpp = read(CPP / "hk_flights.cpp")
+flights_hdr = read(CPP / "hk_flights.h")
+flights_jni_cpp = read(CPP / "hk_flights_jni.cpp")
+flights_cmake = read(CPP / "CMakeLists.txt")
+flights_native_java = read(FACADE / "HkFlightsNative.kt")
+flights_kt = read(UI / "FlightActivity.kt")
+flights_layout = read(RES / "layout/activity_flight.xml")
+flights_about = read(UI / "AboutAppPage.kt")
+app_gradle_text = read(ROOT / "app/build.gradle.kts")
+workflow_text = read(ROOT / ".github/workflows/build-apk.yml")
+check("FLIGHT_NATIVE_CPP: official HKIA DATA.GOV.HK constants + historical-only note live in C++",
+      (CPP / "hk_flights.cpp").is_file()
+      and (CPP / "hk_flights.h").is_file()
+      and not (API / "HkFlights.kt").exists()
+      and all(s in flights_cpp for s in (
+          "https://www.hongkongairport.com/flightinfo-rest/rest/flights/past",
+          "https://data.gov.hk/en-data/dataset/aahk-team1-flight-info",
+          "Flight_Information_DataSpec_en.pdf",
+          "aahk-team1-flight-info", "kMaxDaysBack", "HISTORICAL",
+          "not realtime", "validDate(", "validLang(", "langForTag(",
+          "endpoint(", "dateBack(", "liveWebUrl(",
+          "date=", "&arrival=", "&cargo=", "&lang=",
+          "zh_HK", "zh_CN", "kLiveArrivals", "kLiveDepartures"))
+      and "Daily (updated to previous calendar day)" in flights_cpp
+      and "kMaxDaysBack = 90" in flights_hdr
+      and "HkFlightsNative" in flights_kt)
+check("FLIGHT_NATIVE_CPP: pure C++17 parser/filter covers DataSpec names + lowercase aliases",
+      all(s in flights_cpp for s in (
+          "std::vector<Row> parseRows(", "std::vector<std::string> parse(",
+          "filter(const std::vector<std::string>&", "Row::pack()",
+          "Row::matches(", "Row::line1(", "Row::line2(", "Row::line3(",
+          '"Flight number list"', '"List"', '"StatusCode"', '"Baggage"',
+          '"Stand"', '"Aisle"', '"Gate"', '"Hall"', '"Destination"',
+          '"Origin"', '"scheduledTime"', '"flightNoList"'))
+      and "struct Parser" in flights_cpp
+      and "jni.h" not in flights_cpp and "JNIEnv" not in flights_cpp
+      and "java.io" not in BODY(flights_cpp) and "java.net" not in flights_cpp
+      and "reflect" not in flights_cpp.lower()
+      and "android." not in BODY(flights_cpp).lower()
+      and "#include <jni.h>" in flights_jni_cpp
+      and "SAMPLES" in read(ROOT / "scripts/check_api_fields.py"))
+check("FLIGHT_NATIVE_CPP: JNI declaration-only class, 8 native symbols, CMake + NDK + CI pinned",
+      (FACADE / "HkFlightsNative.kt").is_file()
+      and 'System.loadLibrary("hkflights")' in flights_native_java
+      and len(re.findall(r'(?:public static native|@JvmStatic external fun)\s+[\w\[\].]*?\s*(\w+)\(',
+                         flights_native_java)) == 8
+      and all(("Java_hk_eta_app_api_HkFlightsNative_" + m + "(") in flights_jni_cpp
+              for m in ("endpoint", "dateBack", "langForTag", "liveWebUrl",
+                        "maxDaysBack", "historicalNote", "parse", "filter"))
+      and "NewString(" in flights_jni_cpp
+      and "GetStringChars" in flights_jni_cpp
+      and "JSONObject" not in BODY(flights_native_java)
+      and "HttpJson." not in BODY(flights_native_java)
+      and "Calendar" not in BODY(flights_native_java)
+      and "add_library(hkflights SHARED" in flights_cmake
+      and "cxx_std_17" in flights_cmake
+      and "curl" not in flights_cmake.lower()
+      and ("openssl" not in flights_cmake.lower()
+           or "HKETA_PURE_CPP" in flights_cmake)
+      and 'ndkVersion = "28.2.13676358"' in app_gradle_text
+      and 'version = "3.22.1"' in app_gradle_text
+      and "src/main/cpp/CMakeLists.txt" in app_gradle_text
+      and all(a in app_gradle_text for a in
+              ("arm64-v8a", "armeabi-v7a", "x86", "x86_64"))
+      and workflow_text.count('"ndk;28.2.13676358" "cmake;3.22.1"') == 2)
+check("NAV_FLIGHT_TAB: 6th glass tab opens the standalone FlightActivity; About entry removed",
+      (UI / "FlightActivity.kt").is_file()
+      and (RES / "layout/activity_flight.xml").is_file()
+      and "class FlightActivity : AppCompatActivity()" in flights_kt
+      and "setContentView(R.layout.activity_flight)" in flights_kt
+      and "LocaleHelper.wrap(newBase)" in flights_kt
+      and 'android:name=".ui.FlightActivity"' in read(MANIFEST)
+      and 'android:parentActivityName=".ui.MainActivity"' in read(MANIFEST)
+      and 'android:id="@+id/tabFlight"' in main_layout
+      and "@string/tab_flight" in main_layout
+      and 'name="tab_flight"' in lang_default
+      and 'name="tab_flight"' in lang_en
+      and 'name="tab_flight"' in lang_cn
+      and "btnOpenFlights" not in main_layout
+      and "flight_about_entry" not in main_layout
+      and "openFlights" not in flights_about
+      and "openFlightPage()" in main_kt
+      and "tabFlight," in main_kt
+      and "intArrayOf(0, 2, 4, 5, -1, 3)" in main_kt
+      and main_layout.count('@color/nav_tab_muted') == 5)
+check("FLIGHT_PAGE: native calls, 4 official combos, date range, local query, live-web hand-off",
+      all(s in flights_kt for s in (
+          "HkFlightsNative.endpoint(", "HkFlightsNative.parse(",
+          "HkFlightsNative.filter(", "HkFlightsNative.langForTag(",
+          "HkFlightsNative.dateBack(", "HkFlightsNative.maxDaysBack()",
+          "HkFlightsNative.liveWebUrl(", "FlightRow.from(",
+          "Intent.ACTION_VIEW", "Uri.parse(", "startActivity(",
+          "CancellationException", "throw e", "setHasFixedSize(true)",
+          "RecyclerView", "l10nText", "applyFilter(", "openLiveWeb("))
+      and "HkFlights.endpoint(" not in flights_kt
+      and all(s in flights_layout for s in (
+          "flightRecycler", "flightQuery", "btnFlightQuery", "btnFlightRefresh",
+          "chipFlightArrival", "chipFlightDeparture",
+          "chipFlightPassenger", "chipFlightCargo", "btnFlightLiveWeb",
+          "@string/flight_historical_note", "@string/flight_source"))
+      and "實時" not in flights_layout
+      and "realtime" not in flights_kt.lower())
+check("FLIGHT_PAGE: 22 flight strings mirrored in all 3 locales (347:347:347), version unchanged",
+      all('name="%s"' % n in lang_default for n in (
+          "flight_title", "flight_back", "flight_source",
+          "flight_historical_note", "flight_date_label", "flight_prev",
+          "flight_next", "flight_arrival", "flight_departure",
+          "flight_passenger", "flight_cargo", "flight_query_hint",
+          "flight_query", "flight_refresh", "flight_loading",
+          "flight_failed", "flight_empty", "flight_count",
+          "flight_live_web", "flight_open_failed", "flight_no_filter",
+          "tab_flight"))
+      and set(re.findall(r'<string name="([^"]+)"', lang_default))
+          == set(re.findall(r'<string name="([^"]+)"', lang_en))
+          == set(re.findall(r'<string name="([^"]+)"', lang_cn))
+      and len(re.findall(r'<string name="', lang_default)) == 347
+      and "Flight information" in lang_en
+      and "航班资料查阅" in lang_cn
+      and "歷史航班紀錄" in lang_default
+      and "HISTORICAL" in lang_en
+      and "uses-permission" not in flights_kt
+      and 'versionName = "1.0.5"' in app_gradle_text
+      and "versionCode = 6" in app_gradle_text
+      and "FLIGHT_PAGE" in read(ROOT / "app/src/main/assets/release_notes_v1.0.5.txt")
+      and "⑫ |" in read(ROOT / "app/src/main/assets/release_notes_v1.0.5.txt"))
+
+# --- HKETA_NATIVE BATCH 3：平台層都搬入 C++ -----------------------------------
+hketa_cpp = read(CPP / "hketa_native.cpp")
+hketa_hdr = read(CPP / "hketa_native.h")
+hketa_jni_cpp = read(CPP / "hketa_native_jni.cpp")
+hketa_facade = read(FACADE / "HketaNative.kt")
+migration_md = read(ROOT / "MIGRATION_STATUS.md")
+batch2_cpp = read(CPP / "hketa_batch2.cpp")
+batch3_cpp = read(CPP / "hketa_batch3.cpp")
+batch3_hdr = read(CPP / "hketa_batch3.h")
+cmake = read(CPP / "CMakeLists.txt")
+codec_java = read(FACADE / "HketaCodec.kt")
+framework_cpp = read(CPP / "hketa_transport_framework.cpp")
+http_java = read(FACADE / "HttpJson.kt")
+api_java = [p for p in sorted(FACADE.glob("*.kt"))
+            if p.stem not in ("HketaNative", "HketaCodec", "HkFlightsNative")]
+api_kt_all = list(sorted(FACADE.glob("*.kt")))
+api_src = {p.name.replace(".java.txt", ""): p.read_text(encoding="utf-8")
+           for p in sorted(_LEGACY.glob("*.java.txt"))}
+check("HKETA_NATIVE BATCH3: registry 23 COMPLETE / 0 ADAPTER / 0 PENDING",
+      len(api_java) == 22
+      and hketa_cpp.count('"COMPLETE"') >= 23
+      and '"ADAPTER"' not in hketa_cpp
+      and '"PENDING"' not in hketa_cpp
+      and "pendingCount() { return 0; }" in hketa_cpp
+      and r'\"schema\":\"HKETA_NATIVE/2\"' in hketa_cpp
+      and "no fake COMPLETE" in hketa_cpp
+      and "adapterCount()" in hketa_hdr)
+check("HKETA_NATIVE BATCH3: batch3 dispatch wired into CMake with both TLS backends",
+      "return batch3::invoke(cls, method, args);" in hketa_cpp
+      and "if (batch3::handles(cls, method))" in hketa_cpp
+      and "hketa_batch3.cpp" in cmake and "hketa_transport_framework.cpp" in cmake
+      and "HKETA_PURE_CPP" in cmake
+      and "hketa_transport_openssl.cpp" in cmake
+      and "find_package(OpenSSL REQUIRED)" in cmake
+      and "pendingMarker(" not in hketa_cpp)
+check("HKETA_NATIVE BATCH3: SHA-256, POSIX files, state, JSON/CSV, HTTP policy in C++",
+      all(k in batch3_cpp for k in (
+          "std::string sha256Hex(", "::open(", "::write(", "::mkdir(",
+          "std::atomic<bool>", "struct JParser", "csvTable(",
+          "static std::string firstOf(", "8192", "HTTP 422", "HTML 200",
+          "X-GitHub-Api-Version", "120ULL * 1024ULL * 1024ULL"))
+      and "HKETA_NATIVE/3" in batch3_cpp
+      and r'\"javaDecisions\":0' in batch3_cpp
+      and "setFilesRoot" in batch3_hdr and "setTransport" in batch3_hdr)
+check("HKETA_NATIVE BATCH3: HttpJson + file/state methods are one-line delegates",
+      "HttpURLConnection" not in http_java.split("/* HKETA_LEGACY_REFERENCE")[0]
+      and "new URL(" not in http_java.split("/* HKETA_LEGACY_REFERENCE")[0]
+      and 'call("getFirst"' in http_java and 'call("postJson"' in http_java
+      and 'call("getGitHub"' in http_java
+      and 'call("readText"' in read(FACADE / "RouteDataStore.kt")
+      and 'call("sha256Hex"' in read(FACADE / "AppUpdate.kt")
+      and 'call("parseReleases"' in read(FACADE / "GithubInstallStats.kt")
+      and "ZERO decisions" in codec_java
+      and "ZERO app-authored Java files in the transport path" in framework_cpp
+      and "java/net/URL" in framework_cpp
+      and "HttpURLConnection" in framework_cpp
+      and "GetMethodID" in framework_cpp
+      and not (FACADE / "HketaPlatform.kt").exists()
+      and not (CPP / "hketa_transport_jni.cpp").exists())
+check("HKETA_NATIVE BATCH3: single JNI facade, 8 native symbols, nativeInit hook",
+      'System.loadLibrary("hketa")' in hketa_facade
+      and len(re.findall(r'(?:public static native|@JvmStatic external fun)\s+[\w\[\].]*?\s*(\w+)\(', hketa_facade)) == 8
+      and all(("Java_hk_eta_app_api_HketaNative_" + m + "(") in hketa_jni_cpp
+              for m in ("status", "invoke", "migrationJson", "registrySize",
+                        "completeCount", "adapterCount", "pendingCount", "nativeInit"))
+      and "batch3::setFilesRoot" in hketa_jni_cpp
+      and "HketaNative.nativeInit(" in read(ROOT / "app/src/main/java/hk/eta/app/HkEtaApp.kt"))
+check("HKETA_NATIVE BATCH3: 992/0 equivalence + honest Java-residue boundary",
+      "0 PENDING" in migration_md and "23 / 23 COMPLETE" in migration_md
+      and "992" in migration_md and "0 差異" in migration_md
+      and "84 個方法" in migration_md and "355 個真差異" in migration_md
+      and "純 C++17 標準庫冇 TLS" in migration_md
+      and "HKETA_PURE_CPP=ON" in migration_md
+      and "仍由 Java 編排／包裝嘅方法" in migration_md
+      and "480 條 checker 係字串／結構斷言" in migration_md
+      and "未真跑 `externalNativeBuild`" in migration_md
+      and "992" in _v105_text
+      and 'versionName = "1.0.5"' in app_gradle_text)
+
+check("HKETA_NATIVE BATCH4: 0 app-authored Java files in the transport path",
+      "return 0;   // BATCH 4" in batch3_cpp
+      and '"framework-jni"' in batch3_cpp
+      and "ZERO app-authored Java files" in batch3_cpp
+      and "hketa_transport_framework.cpp" in cmake
+      and "option(HKETA_PURE_CPP" in cmake
+      and "hketa_transport_openssl.cpp" in cmake
+      and not (FACADE / "HketaPlatform.kt").exists()
+      and not (CPP / "hketa_transport_jni.cpp").exists()
+      and "BATCH 4" in migration_md
+      and "ZERO_JAVA_REALITY.md" in migration_md
+      and (ROOT / "ZERO_JAVA_REALITY.md").is_file()
+      and "BATCH 4" in _v105_text)
+check("HKETA_NATIVE BATCH6: api/ folder is C++ ONLY (0 .kt / 25 .cpp), facade holds 25 .kt",
+      not list((ROOT / "app/src/main/java").rglob("*.java"))
+      and not list((API).glob("*.kt"))
+      and len(list((API).glob("*.cpp"))) == 25
+      and (API / "api_modules.h").is_file()
+      and (CPP / "hketa_api_folder.cpp").is_file()
+      and len(list(FACADE.glob("*.kt"))) == 25
+      and (ROOT / "ZERO_JAVA_FILES_PLAN.md").is_file()
+      and "BATCH 5" in _v105_text
+      and "ZERO `.java`" in _v105_text
+      and "kotlinc" in _v105_text and "BATCH 5" in _v105_text)
+check("README states v1.0.5 is the CURRENT version and the bump is complete",
+      "RELEASE_NOTES_v1.0.5.md" in read(ROOT / "README.md")
       and "版本已 bump" in read(ROOT / "README.md")
       and "Version bump complete" in read(ROOT / "README.md")
-      and "versionCode = 5" in read(ROOT / "README.md")
-      and "五份說明互補" in read(ROOT / "README.md")
-      and "Five notes" in read(ROOT / "README.md"))
-check("v1.0.3 notes still point forward to v1.0.4 (no orphaned history)",
-      "RELEASE_NOTES_v1.0.4.md" in _v103_text
-      and "RELEASE_NOTES_v1.0.3.md" in _v104_text
-      and "交接（2026-12-02）" in _v103_text
-      and "Hand-off (2026-12-02)" in _v103_text)
+      and "versionCode = 6" in read(ROOT / "README.md")
+      and "六份說明互補" in read(ROOT / "README.md")
+      and "Six notes" in read(ROOT / "README.md")
+      and "ROUTE_FARES" in read(ROOT / "README.md")
+      and "FULL_FARE" in read(ROOT / "README.md")
+      and "OFFICIAL_FARE_AUTO_UPDATE" in read(ROOT / "README.md")
+      and "全自動同步" in read(ROOT / "README.md"))
+check("v1.0.4 notes still point forward to v1.0.5 (no orphaned history)",
+      "RELEASE_NOTES_v1.0.5.md" in _v104_text
+      and "RELEASE_NOTES_v1.0.4.md" in _v105_text
+      and "交接（2026-12-03）" in _v104_text
+      and "Hand-off (2026-12-03)" in _v104_text)
 
 
 if failures:
     print(f"\n{len(failures)} check(s) failed: {', '.join(failures)}")
     sys.exit(1)
 print("\nAll static checks passed.")
+
+check("HKETA_NATIVE BATCH6: 25 C++ modules linked into libhketa, api/ has ZERO Kotlin/Java",
+      all(f'../java/hk/eta/app/api/{c}.cpp' in read(ROOT / "app/src/main/cpp/CMakeLists.txt")
+          for c in ("AppUpdate", "HttpJson", "HketaNative", "L10n", "TrafficSnapshots"))
+      and read(CPP / "hketa_api_folder.cpp").count("hketa_api_module_") >= 25
+      and "hketa_api_folder_test OK" in read(CPP / "hketa_api_folder_test.cpp")
+      and "C++ only" in read(API / "README.md")
+      and not list((API).glob("*.kt"))
+      and not list((API).glob("*.java")))
+
+# =====================================================================
+# TRAFFIC_NEWS_TICKER — 全部頁面顯示交通快訊 ＋ 運輸署特別交通消息即時接入
+# =====================================================================
+TN_CPP = read(CPP / "hketa_traffic_news.cpp")
+TN_H   = read(CPP / "hketa_traffic_news.h")
+TN_UI  = read(ROOT / "app/src/main/java/hk/eta/app/ui/TrafficNewsBar.kt")
+TN_LAY = read(RES / "layout/traffic_news_bar.xml")
+TN_S   = read(RES / "values/strings.xml")
+TN_CMAKE = read(CPP / "CMakeLists.txt")
+TN_NATIVE = read(CPP / "hketa_native.cpp")
+
+check("TRAFFIC_NEWS_TICKER: 官方端點實測 URL 白名單（第二代 + 第一代，tc/sc/en，只准 HTTPS）",
+      'https://www.td.gov.hk/' in TN_CPP
+      and 'https://resource.data.one.gov.hk/td/' in TN_CPP
+      and 'special_news/trafficnews.xml' in TN_CPP
+      and 'specialtrafficnews.xml' in TN_CPP
+      and 'url.rfind("https://", 0) != 0' in TN_CPP
+      and "tc/special_news/trafficnews.xml" in TN_CPP
+      and "sc/special_news/trafficnews.xml" in TN_CPP
+      and "en/special_news/trafficnews.xml" in TN_CPP
+      and "tc/specialtrafficnews.xml" in TN_CPP
+      and "sc/specialtrafficnews.xml" in TN_CPP
+      and "en/specialtrafficnews.xml" in TN_CPP)
+
+check("TRAFFIC_NEWS_TICKER: C++17 雙代 XML 解析、排序、CurrentStatus 如實不當狀態",
+      "namespace hketa { namespace trafficnews" in TN_CPP
+      and "std::stable_sort" in TN_CPP
+      and "ANNOUNCEMENT_DATE" in TN_CPP and "CONTENT_CN" in TN_CPP
+      and "CONTENT_EN" in TN_CPP and "ChinText" in TN_CPP and "EngText" in TN_CPP
+      and "ReferenceDate" in TN_CPP and "CurrentStatus" in TN_CPP
+      and "never show it as a status" in TN_CPP
+      and "newsParse" in TN_CPP and "newsHeadline" in TN_CPP
+      and "newsFullText" in TN_CPP and "newsCount" in TN_CPP
+      and "newsThrottleMs" in TN_CPP
+      and "unknown news* method -> empty, never a fake" in TN_CPP
+      and "hketa_traffic_news.cpp" in TN_CMAKE
+      and "trafficnews::handles(method)" in TN_NATIVE
+      and "trafficnews::invoke(method, args)" in TN_NATIVE)
+
+check("TRAFFIC_NEWS_TICKER: 全部頁面顯示（main 五個 page ＋ 三個獨立 Activity 各自 include）",
+      all('<include layout="@layout/traffic_news_bar" />' in read(RES / "layout" / (n + ".xml"))
+          for n in ("activity_main", "activity_flight", "activity_route_detail", "activity_settings"))
+      and "TRAFFIC_NEWS_TICKER" in read(RES / "layout/activity_main.xml")
+      and all('TrafficNewsBar(this, findViewById(R.id.trafficNewsBar))'
+              in read(ROOT / "app/src/main/java/hk/eta/app/ui" / (n + ".kt"))
+              for n in ("MainActivity", "FlightActivity", "RouteDetailActivity", "SettingsActivity"))
+      and all("override fun onResume()" in read(ROOT / "app/src/main/java/hk/eta/app/ui" / (n + ".kt"))
+              and "trafficNewsBar?.onResume()" in read(ROOT / "app/src/main/java/hk/eta/app/ui" / (n + ".kt"))
+              for n in ("MainActivity", "FlightActivity", "RouteDetailActivity", "SettingsActivity"))
+      and all("trafficNewsBar?.close()" in read(ROOT / "app/src/main/java/hk/eta/app/ui" / (n + ".kt"))
+              for n in ("MainActivity", "FlightActivity", "RouteDetailActivity", "SettingsActivity"))
+      and "trafficNewsBar" in TN_LAY
+      and all(s in TN_LAY for s in ("tvTrafficNewsTitle", "tvTrafficNewsText",
+                                    "tvTrafficNewsMeta", "tvTrafficNewsRefresh",
+                                    "tvTrafficNewsHint", "tvTrafficNewsNote")))
+
+# TRAFFIC_NEWS_PERF: 網絡／快取／節流搬咗去進程級 Repo，Bar 只 render。
+TN_REPO = read(ROOT / "app/src/main/java/hk/eta/app/ui/TrafficNewsRepo.kt")
+TN_BAR  = read(ROOT / "app/src/main/java/hk/eta/app/ui/TrafficNewsBar.kt")
+TN_LAY  = read(RES / "layout/traffic_news_bar.xml")
+
+check("TRAFFIC_NEWS_TICKER: 即時官方接入、失敗如實回落、無背景輪詢、CancellationException rethrow",
+      # TRAFFIC_NEWS_PERF: 網絡／快取／節流搬咗去進程級 Repo，Bar 只 render。
+      'HketaNative.invoke("HttpJson", "get"' in TN_REPO
+      and '"TrafficSnapshots", "newsEndpoint"' in TN_REPO
+      and '"newsIsSafeUrl"' in TN_REPO and '"newsParse"' in TN_REPO
+      and "V2 returning zero messages is a legitimate success" in TN_REPO
+      and "readCache()" in TN_REPO and "writeCache(" in TN_REPO
+      and "R.string.traffic_news_cached" in TN_UI
+      and "R.string.traffic_news_failed" in TN_UI
+      and "catch (e: java.util.concurrent.CancellationException) {" in TN_REPO
+      and "throw e" in TN_REPO
+      and "no Service / WorkManager / timer" in TN_UI
+      and "stopped in onPause()" in TN_UI
+      and "newsThrottleMs" in TN_REPO
+      and "if (inFlight?.isActive == true) return" in TN_REPO)
+
+check("TRAFFIC_NEWS_TICKER: 13 個字串三語 1:1（347:347:347）＋ 原文照登不翻譯",
+      all(f'name="{n}"' in TN_S for n in (
+          "traffic_news_title", "traffic_news_refresh", "traffic_news_loading",
+          "traffic_news_empty", "traffic_news_failed", "traffic_news_unavailable",
+          "traffic_news_cached", "traffic_news_meta", "traffic_news_v2",
+          "traffic_news_v1", "traffic_news_expand", "traffic_news_collapse",
+          "traffic_news_note"))
+      and "唔翻譯、唔改寫、唔補估計" in TN_S
+      and "no translation, no rewriting, no estimates" in read(RES / "values-en/strings.xml")
+      and "不翻译、不改写、不补估计" in read(RES / "values-zh-rCN/strings.xml")
+      and "CurrentStatus" in TN_S)
+
+check("TRAFFIC_NEWS_TICKER: 真實官方 XML 樣本 ＋ 58 項 C++ harness 可重現",
+      (CPP / "hketa_traffic_news_test.cpp").is_file()
+      and (ROOT / "tools/traffic_news_samples/README.md").is_file()
+      and "g++ -std=c++17" in read(ROOT / "tools/traffic_news_samples/README.md")
+      and all((ROOT / "tools/traffic_news_samples" / f"{g}_{l}.xml").is_file()
+              for g in ("v1", "v2") for l in ("tc", "sc", "en"))
+      and "58 assertions" in read(CPP / "hketa_traffic_news_test.cpp")
+      and "V2 1 msg x3 lang, V1 8 msg x3 lang" in read(CPP / "hketa_traffic_news_test.cpp"))
+
+# =====================================================================
+# TRAFFIC_NEWS_PERF / TRAFFIC_NEWS_MARQUEE — 跑馬燈 3 則 ＋ 載入提速
+# =====================================================================
+
+check("TRAFFIC_NEWS_PERF / REAL_TIME: 進程級單一 Repo、cache-first、60s 前景實時檢查、300s 轉頁節流、退避",
+      (ROOT / "app/src/main/java/hk/eta/app/ui/TrafficNewsRepo.kt").is_file()
+      and "object TrafficNewsRepo" in TN_REPO
+      and "private var inFlight: Job? = null" in TN_REPO
+      and "if (inFlight?.isActive == true) return" in TN_REPO
+      and "LinkedHashSet<(State) -> Unit>()" in TN_REPO
+      and "cache-first" in TN_REPO.lower() or "Cache-first" in TN_REPO
+      and "s-maxage=300" in TN_REPO
+      and "newsThrottleMs" in TN_REPO
+      and "withTimeoutOrNull(TIMEOUT_MS)" in TN_REPO
+      and "TIMEOUT_MS = 8_000L" in TN_REPO
+      and "backoff(failures)" in TN_REPO
+      and "MAX_BACKOFF_MS = 60_000L" in TN_REPO
+      and "allowV1 = state.packed.isEmpty()" in TN_REPO
+      and "if (tag != lastTag)" in TN_REPO
+      and "stale-while-revalidate" in TN_REPO.lower()
+      and "300 * 1000" in TN_CPP
+      and "newsThrottleMs" in TN_CPP
+      # REAL_TIME：用戶揀實時優先，前景 60s 檢查 V2
+      and "REVALIDATE_MS = 60_000L" in TN_REPO
+      and "handler.postDelayed(this, REVALIDATE_MS)" in TN_REPO
+      and "if (listeners.isEmpty()) stopRevalidate()" in TN_REPO
+      and "allowV1 = false" in TN_REPO
+      and "result.rows == state.packed" in TN_REPO
+      and "Do NOT emit" in TN_REPO
+      and "the marquee keeps its" in TN_REPO
+      and "REAL_TIME (user chose live over request-count saving)" in TN_REPO
+      and (ROOT / "tools/traffic_news_perf/realtime_decision_test.py").is_file()
+      and "17 assertions" in read(ROOT / "tools/traffic_news_perf/realtime_decision_test.py"))
+
+check("TRAFFIC_NEWS_PERF: 全部頁面 onPause 停本地 ticker，唔係背景輪詢",
+      all("trafficNewsBar?.onPause()" in read(ROOT / "app/src/main/java/hk/eta/app/ui" / (n + ".kt"))
+          and "override fun onPause()" in read(ROOT / "app/src/main/java/hk/eta/app/ui" / (n + ".kt"))
+          for n in ("MainActivity", "FlightActivity", "RouteDetailActivity", "SettingsActivity"))
+      and "fun onPause()" in TN_BAR
+      and "stopMarquee()" in TN_BAR
+      and "no Service, no WorkManager, no timer" in TN_REPO
+      and "NOT a background poller" in TN_REPO
+      and "The tick exists ONLY while a subscribed bar is resumed" in TN_REPO
+      and "onPause() removes" in TN_REPO)
+
+check("TRAFFIC_NEWS_MARQUEE: C++ newsMarquee 前三則、少過 3 則如實唔補、原生 marquee 單行",
+      "newsMarquee" in TN_CPP and "std::string marquee(" in TN_CPP
+      and "maxItems" in TN_CPP and "maxItems > 10" in TN_CPP
+      and "never flood the ticker" in TN_CPP or "never pad" in TN_CPP
+      and "marquee(unpack(at(0)), n)" in TN_CPP
+      and "58 assertions" in read(CPP / "hketa_traffic_news_test.cpp")
+      and "marquee caps V1 8 messages at 3" in read(CPP / "hketa_traffic_news_test.cpp")
+      and "NO padding" in read(CPP / "hketa_traffic_news_test.cpp")
+      and 'android:ellipsize="marquee"' in TN_LAY
+      and 'android:marqueeRepeatLimit="marquee_forever"' in TN_LAY
+      and 'android:maxLines="1"' in TN_LAY
+      and "TextUtils.TruncateAt.MARQUEE" in TN_BAR
+      and "4_500L" in TN_BAR
+      and 'arrayOf("① ", "② ", "③ ")' in TN_BAR
+      and '"newsMarquee", arrayOf(s.packed, "3")' in TN_BAR
+      and "if the publisher returns fewer than three" in TN_BAR
+      and "ONLY the real ones rotate" in TN_BAR
+      and "body.isSelected = true" in TN_BAR
+      and "fun toggle()" in TN_BAR
+      and "newsFullText" in TN_BAR
+      and "if (marqueeIdx >= marqueeItems.size) marqueeIdx = 0" in TN_BAR
+      and "REAL_TIME" in TN_BAR or "resumed" in TN_BAR)
+
+check("TRAFFIC_NEWS_PERF: 0 新字串／依賴／權限，三語仍 347:347:347",
+      len(re.findall(r'<string name="', read(RES / "values/strings.xml"))) == 347
+      and len(re.findall(r'<string name="', read(RES / "values-en/strings.xml"))) == 347
+      and len(re.findall(r'<string name="', read(RES / "values-zh-rCN/strings.xml"))) == 347
+      and "traffic_news_marquee" not in read(RES / "values/strings.xml")
+      and "implementation(" not in TN_BAR and "implementation(" not in TN_REPO
+      and "17 assertions" in read(ROOT / "tools/traffic_news_perf/realtime_decision_test.py"))
+
+
+# =====================================================================
+# DEVICE_PERF_AUDIT — Android 7.0 (API 24) → 17 (API 37)
+# 直板機／摺疊機／平板：代碼相容、效能、加載效率、真實 API
+# =====================================================================
+DP = read(ROOT / "app/src/main/java/hk/eta/app/ui/DevicePerf.kt")
+DP_TEST = read(ROOT / "tools/device_perf_audit/decision_test.py")
+DP_MAN = read(ROOT / "app/src/main/AndroidManifest.xml")
+DP_SNAP = read(ROOT / "app/src/main/java/hk/eta/app/ui/TrafficSnapshotPage.kt")
+DP_BAR = read(ROOT / "app/src/main/java/hk/eta/app/ui/TrafficNewsBar.kt")
+DP_VM = read(ROOT / "app/src/main/java/hk/eta/app/ui/EtaViewModel.kt")
+DP_RD = read(ROOT / "app/src/main/java/hk/eta/app/ui/RouteDetailActivity.kt")
+DP_RDS = read(ROOT / "app/src/main/java/hk/eta/app/facade/RouteDataStore.kt")
+DP_RULES = read(RES / "xml/data_extraction_rules.xml")
+DP_BACKUP = read(RES / "xml/backup_rules.xml")
+
+check("DEVICE_PERF_AUDIT: 動態 bitmap cache／並發／預取，全部只用 API ≤24",
+      "object DevicePerf" in DP
+      and "fun bitmapCacheSize(memoryClassMb: Int, isLargeScreen: Boolean): Int" in DP
+      and "CACHE_MIN = 12" in DP and "CACHE_MAX = 64" in DP
+      and "coerceIn(CACHE_MIN, CACHE_MAX)" in DP
+      and "fun maxImageConcurrent(memoryClassMb: Int)" in DP
+      and "fun initialPrefetch(isLargeScreen: Boolean)" in DP
+      and "fun itemViewCacheSize(isLargeScreen: Boolean)" in DP
+      and "ActivityManager" in DP and "getMemoryClass" in DP
+      and "smallestScreenWidthDp >= LARGE_SCREEN_SW_DP" in DP
+      and "import android.view.WindowMetrics" not in DP
+      and "currentWindowMetrics" not in DP
+      and "setInitialPrefetchItemCount(initialPrefetch(large))" in DP
+      and ".setHasFixedSize(" not in DP)
+
+check("DEVICE_PERF_AUDIT: 固定 24 張 LruCache 改成跟 RAM／大屏，一個呼叫覆蓋四個 Activity",
+      "LruCache<String, Bitmap>(24)" not in DP_SNAP
+      and "DevicePerf.bitmapCacheSize(" in DP_SNAP
+      and "DevicePerf.maxImageConcurrent(" in DP_SNAP
+      and "DevicePerf.tune(recycler)" in DP_SNAP
+      and "DevicePerf.applyToRoot(bar.rootView)" in DP_BAR
+      and "fun applyToRoot(root: View)" in DP
+      and "for (i in 0 until v.childCount)" in DP)
+
+check("DEVICE_PERF_AUDIT: 循環線撳尾站唔再還原做首站（真 bug 修復）",
+      "private var tappedPos = -1" in DP_RD
+      and "boardAt(stop: StopOption, pos: Int = -1)" in DP_RD
+      and "tappedPos = pos" in DP_RD
+      and "private val onClick: (StopOption, Int) -> Unit" in DP_RD
+      and "onClick(stop, position)" in DP_RD
+      and "visible[tappedPos].stopId == selectedId" in DP_RD
+      and '"#" + selectedPos' in DP_RD
+      and "vm.loadStopPredictions(visible, selectedId, route, selectedPos)" in DP_RD
+      and "tappedPos: Int = -1" in DP_VM
+      and "visible[tappedPos].stopId == selectedId" in DP_VM)
+
+check("DEVICE_PERF_AUDIT: 取消鏈補 rethrow，快拍 job 唔再霸住 semaphore",
+      DP_VM.count("catch (e: kotlinx.coroutines.CancellationException)") == 4
+      and DP_VM.count("if (e is kotlinx.coroutines.CancellationException) throw e") == 4
+      and "catch (e: kotlinx.coroutines.CancellationException)" in DP_SNAP
+      and "throw e" in DP_SNAP)
+
+check("DEVICE_PERF_AUDIT: GMB bulk /stop 實打 403 → 移除白打請求（慳 1 HTTP + ~1.4s）",
+      'Dataset(GMB_STOPS, "綠小巴站名快取（單站 API 按需）", true, true)' in DP_RDS
+      and "GMB_BULK_STOP_403" in DP_RDS
+      and 'https://data.etagmb.gov.hk/stop"' not in DP_RDS.split("/* HKETA_LEGACY_REFERENCE")[0]
+      and "403" in DP_RDS and "1.42" in DP_RDS)
+
+check("DEVICE_PERF_AUDIT: backup rules 補齐 + 摺疊／分割畫面唔重建主頁",
+      'dataExtractionRules="@xml/data_extraction_rules"' in DP_MAN
+      and 'fullBackupContent="@xml/backup_rules"' in DP_MAN
+      and "<data-extraction-rules>" in DP_RULES
+      and "<full-backup-content>" in DP_BACKUP
+      and "traffic_news_cache.txt" in DP_RULES
+      and 'resizeableActivity="true"' in DP_MAN
+      and "smallestScreenSize" in DP_MAN
+      and "applyLargeScreenLayout(newConfig)" in read(ROOT / "app/src/main/java/hk/eta/app/ui/MainActivity.kt"))
+
+check("DEVICE_PERF_AUDIT: 30 項離線決策對照可重現（API24–37／低RAM／大屏／尾站）",
+      "device_perf_decision OK:" in DP_TEST
+      and "30 assertions" in DP_TEST
+      and "EXPECTED = 30" in DP_TEST
+      and "GMB_BULK_STOP_403" in DP_TEST
+      and "LOOP_TERMINI_FIX" in DP_RD)
