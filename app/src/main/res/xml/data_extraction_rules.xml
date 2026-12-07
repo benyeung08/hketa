@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  DEVICE_PERF / BACKUP_RULES — Android 12 (API 31+) device-to-device transfer
+  + cloud backup. API 24–30 ignores dataExtractionRules and uses
+  fullBackupContent below. Only transient caches are excluded; user
+  preferences (language, radius, favourites) are intentionally KEPT so a
+  restored foldable/tablet keeps the same settings.
+  Zero behaviour change on a running device.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="traffic_news_cache.txt" />
+        <exclude domain="file" path="official_fares_live.txt" />
+        <exclude domain="file" path="stop_eta_cache" />
+        <exclude domain="cache" path="." />
+        <exclude domain="external" path="updates/" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="traffic_news_cache.txt" />
+        <exclude domain="cache" path="." />
+    </device-transfer>
+</data-extraction-rules>

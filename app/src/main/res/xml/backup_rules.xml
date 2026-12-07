@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- API 24–30 full-backup rules; mirrors data_extraction_rules.xml. -->
+<full-backup-content>
+    <exclude domain="file" path="traffic_news_cache.txt" />
+    <exclude domain="file" path="official_fares_live.txt" />
+    <exclude domain="cache" path="." />
+    <exclude domain="external" path="updates/" />
+</full-backup-content>
