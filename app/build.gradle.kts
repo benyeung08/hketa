@@ -20,7 +20,7 @@ android {
     // not found in any of the following sources ... Google / MavenRepo /
     // Gradle Central Plugin Repository"。9.5.3 先係已發佈嘅穩定 artifact。
     // AGP 9.x 冇強制 minSdk 下限高過 21，低版本相容由 app 自己 guard。
-    // versionName 1.0.4 / versionCode 5 / 簽章鏈全部保持不變。
+    // V105_VERSION_BUMP: versionName 1.0.5 / versionCode 6；簽章鏈不變。
     compileSdk = 37
 
     defaultConfig {
@@ -29,8 +29,8 @@ android {
         targetSdk = 37
         // Bump these before tagging vX.Y.Z: the in-app updater compares
         // versionName with the GitHub Release tag_name.
-        versionCode = 5
-        versionName = "1.0.4"
+        versionCode = 6
+        versionName = "1.0.5"
     }
 
     /**
@@ -78,6 +78,29 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    /**
+     * FLIGHT_NATIVE_CPP — the HKIA flight-information API layer is now C++17.
+     * AGP 9.5's officially tested default NDK is 28.2.13676358 (AGP 9.5.0
+     * release notes); pinning it keeps local builds and CI identical.
+     * Four ABIs cover Android 7.0 (API 24) → Android 17 (API 37) phones,
+     * foldables, tablets and the 32/64-bit emulators. No third-party native
+     * TLS/JSON library is linked: HTTPS stays on the platform stack.
+     */
+    ndkVersion = "28.2.13676358"
+
+    defaultConfig {
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
     }
     // AGP_9_5_BUILTIN_KOTLIN: 舊版由 kotlin-android plugin 提供嘅
     // jvmTarget 區塊已移除。官方「遷移到內置 Kotlin」講明內置 Kotlin 嘅
