@@ -1,0 +1,1017 @@
+# 運輸署「交通快拍攝影機位置」官方 CSV 衍生清單
+# 來源 https://static.data.gov.hk/td/traffic-snapshot-images/code/Traffic_Camera_Locations_Tc.csv
+# 快照日期 2026-12-06 | 官方更新頻率 每兩分鐘 | UTF-16 TSV -> UTF-8
+# key|region|district|description|url
+H429F|香港島|南區|香港仔海傍道近魚市場 [H429F]|https://tdcctv.data.one.gov.hk/H429F.JPG
+H210F|香港島|灣仔區|香港仔隧道灣仔入口 [H210F]|https://tdcctv.data.one.gov.hk/H210F.JPG
+H421F|香港島|南區|香港仔隧道香港仔入口 [H421F]|https://tdcctv.data.one.gov.hk/H421F.JPG
+H422F2|香港島|南區|鴨利洲橋道近香港仔警署 [H422F2]|https://tdcctv.data.one.gov.hk/H422F2.JPG
+H904F|香港島|灣仔區|堅拿道天橋近告士打道 [H904F]|https://tdcctv.data.one.gov.hk/H904F.JPG
+H216F|香港島|灣仔區|堅拿道天橋近時代廣場 [H216F]|https://tdcctv.data.one.gov.hk/H216F.JPG
+H305F|香港島|灣仔區|高士威道近興發街 [H305F]|https://tdcctv.data.one.gov.hk/H305F.JPG
+H106F|香港島|中西區|干諾道中近交易廣場 [H106F]|https://tdcctv.data.one.gov.hk/H106F.JPG
+H110F|香港島|中西區|干諾道中近信德中心 [H110F]|https://tdcctv.data.one.gov.hk/H110F.JPG
+H138F|香港島|中西區|紅棉路近香港公園體育館 [H138F]|https://tdcctv.data.one.gov.hk/H138F.JPG
+H207F|香港島|灣仔區|海底隧道香港入口 [H207F]|https://tdcctv.data.one.gov.hk/H207F.JPG
+H204F|香港島|灣仔區|菲林明道近港灣道 [H204F]|https://tdcctv.data.one.gov.hk/H204F.JPG
+H222F|香港島|灣仔區|告士打道近新鴻基中心 [H222F]|https://tdcctv.data.one.gov.hk/H222F.JPG
+H215F|香港島|灣仔區|告士打道近灣仔交匯處 [H215F]|https://tdcctv.data.one.gov.hk/H215F.JPG
+H214F|香港島|灣仔區|夏慤道近紅十字會總部 [H214F]|https://tdcctv.data.one.gov.hk/H214F.JPG
+H201F|香港島|灣仔區|軒尼詩道近軍器廠街 [H201F]|https://tdcctv.data.one.gov.hk/H201F.JPG
+H802F|香港島|東區|東區走廊近海裕街 [H802F]|https://tdcctv.data.one.gov.hk/H802F.JPG
+H801F|香港島|東區|東區走廊近嘉華國際中心 [H801F]|https://tdcctv.data.one.gov.hk/H801F.JPG
+H803F|香港島|東區|東區走廊近鰂魚涌公園 [H803F]|https://tdcctv.data.one.gov.hk/H803F.JPG
+H307F|香港島|東區|英皇道近電廠街 [H307F]|https://tdcctv.data.one.gov.hk/H307F.JPG
+H903F|香港島|灣仔區|摩利臣山道近體育道 [H903F]|https://tdcctv.data.one.gov.hk/H903F.JPG
+H107F|香港島|中西區|畢打街 [H107F]|https://tdcctv.data.one.gov.hk/H107F.JPG
+H130F|香港島|中西區|薄扶林道近蒲飛路 [H130F]|https://tdcctv.data.one.gov.hk/H130F.JPG
+H132F2|香港島|中西區|薄扶林道近士美菲路 [H132F2]|https://tdcctv.data.one.gov.hk/H132F2.JPG
+H109F|香港島|中西區|皇后大道中近花園道 [H109F]|https://tdcctv.data.one.gov.hk/H109F.JPG
+H108F|香港島|中西區|皇后大道中近雪廠街 [H108F]|https://tdcctv.data.one.gov.hk/H108F.JPG
+H209F|香港島|灣仔區|皇后大道東近司徒拔道 [H209F]|https://tdcctv.data.one.gov.hk/H209F.JPG
+H422F1|香港島|南區|黃竹坑道近香港仔工業學校 [H422F1]|https://tdcctv.data.one.gov.hk/H422F1.JPG
+H401F|香港島|南區|黃竹坑道近香港仔隧道 [H401F]|https://tdcctv.data.one.gov.hk/H401F.JPG
+H203F|香港島|灣仔區|怡和街近軒尼詩道 [H203F]|https://tdcctv.data.one.gov.hk/H203F.JPG
+K202F|九龍|油尖旺區|亞皆老街近染布房街 [K202F]|https://tdcctv.data.one.gov.hk/K202F.JPG
+K209F|九龍|油尖旺區|界限街近大坑東道 [K209F]|https://tdcctv.data.one.gov.hk/K209F.JPG
+K104F|九龍|油尖旺區|廣東道近中港城 [K104F]|https://tdcctv.data.one.gov.hk/K104F.JPG
+K106F|九龍|油尖旺區|漆咸道近柯士甸道 [K106F]|https://tdcctv.data.one.gov.hk/K106F.JPG
+K109F|九龍|油尖旺區|漆咸道近公主道 [K109F]|https://tdcctv.data.one.gov.hk/K109F.JPG
+K221F|九龍|油尖旺區|櫻桃街近海泓道 [K221F]|https://tdcctv.data.one.gov.hk/K221F.JPG
+K305F|九龍|深水埗區|長沙灣道近光昌街 [K305F]|https://tdcctv.data.one.gov.hk/K305F.JPG
+K802F|九龍|深水埗區|呈祥道近明愛醫院 [K802F]|https://tdcctv.data.one.gov.hk/K802F.JPG
+TK110F|新界|西貢區|翠嶺路近寶順路 [TK110F]|https://tdcctv.data.one.gov.hk/TK110F.JPG
+K627F|九龍|觀塘區|清水灣道近飛鵝山道 [K627F]|https://tdcctv.data.one.gov.hk/K627F.JPG
+K107F|九龍|油尖旺區|海底隧道九龍入口 [K107F]|https://tdcctv.data.one.gov.hk/K107F.JPG
+K108F|九龍|油尖旺區|佐敦道近渡船街 [K108F]|https://tdcctv.data.one.gov.hk/K108F.JPG
+K613F|九龍|觀塘區|啟祥道近宏照道 [K613F]|https://tdcctv.data.one.gov.hk/K613F.JPG
+K404F|九龍|九龍城區|啟德隧道九龍城入口 [K404F]|https://tdcctv.data.one.gov.hk/K404F.JPG
+K325F|九龍|深水埗區|葵涌道近美孚新邨 [K325F]|https://tdcctv.data.one.gov.hk/K325F.JPG
+K814F|九龍|觀塘區|觀塘繞道近啟祥道 [K814F]|https://tdcctv.data.one.gov.hk/K814F.JPG
+K812F|九龍|觀塘區|觀塘繞道近麗港城 [K812F]|https://tdcctv.data.one.gov.hk/K812F.JPG
+K813F|九龍|觀塘區|觀塘繞道近勵業街 [K813F]|https://tdcctv.data.one.gov.hk/K813F.JPG
+K621F|九龍|觀塘區|觀塘道近龍翔道 [K621F]|https://tdcctv.data.one.gov.hk/K621F.JPG
+K809F2|九龍|觀塘區|觀塘道近九龍灣港鐵站 [K809F2]|https://tdcctv.data.one.gov.hk/K809F2.JPG
+K810F|九龍|觀塘區|觀塘道近牛頭角港鐵站 [K810F]|https://tdcctv.data.one.gov.hk/K810F.JPG
+K602F|九龍|觀塘區|鯉魚門道近茶果嶺道 [K602F]|https://tdcctv.data.one.gov.hk/K602F.JPG
+K804F|九龍|深水埗區|龍翔道近澤安邨 [K804F]|https://tdcctv.data.one.gov.hk/K804F.JPG
+K505F|九龍|黃大仙區|龍翔道/竹園道 [K505F]|https://tdcctv.data.one.gov.hk/K505F.JPG
+K614F|九龍|觀塘區|龍翔道/清水灣道 [K614F]|https://tdcctv.data.one.gov.hk/K614F.JPG
+K508F|九龍|黃大仙區|龍翔道/蒲崗村道 [K508F]|https://tdcctv.data.one.gov.hk/K508F.JPG
+K405F|九龍|九龍城區|馬頭圍道近農圃道 [K405F]|https://tdcctv.data.one.gov.hk/K405F.JPG
+K205F|九龍|油尖旺區|彌敦道近荔枝角道 [K205F]|https://tdcctv.data.one.gov.hk/K205F.JPG
+TK101F|新界|西貢區|寶琳北路近寶康路 [TK101F]|https://tdcctv.data.one.gov.hk/TK101F.JPG
+TK105F|新界|西貢區|寶順路近將軍澳游泳池 [TK105F]|https://tdcctv.data.one.gov.hk/TK105F.JPG
+K506F|九龍|九龍城區|太子道西天橋近世運公園 [K506F]|https://tdcctv.data.one.gov.hk/K506F.JPG
+K521F|九龍|黃大仙區|太子道東近新蒲崗 [K521F]|https://tdcctv.data.one.gov.hk/K521F.JPG
+K123F|九龍|油尖旺區|公主道近京士柏 [K123F]|https://tdcctv.data.one.gov.hk/K123F.JPG
+K409F|九龍|九龍城區|公主道/亞皆老街 [K409F]|https://tdcctv.data.one.gov.hk/K409F.JPG
+K408F|九龍|九龍城區|公主道/培正道 [K408F]|https://tdcctv.data.one.gov.hk/K408F.JPG
+K102F|九龍|油尖旺區|梳士巴利道近漆咸道 [K102F]|https://tdcctv.data.one.gov.hk/K102F.JPG
+K101F|九龍|油尖旺區|梳士巴利道近彌敦道 [K101F]|https://tdcctv.data.one.gov.hk/K101F.JPG
+K607F|九龍|觀塘區|秀茂坪道近協和街 [K607F]|https://tdcctv.data.one.gov.hk/K607F.JPG
+K811F|九龍|觀塘區|將軍澳道近翠屏南邨 [K811F]|https://tdcctv.data.one.gov.hk/K811F.JPG
+TK904F|新界|西貢區|將軍澳隧道將軍澳入口 [TK904F]|https://tdcctv.data.one.gov.hk/TK904F.JPG
+K111F|九龍|油尖旺區|窩打老道/渡船街 [K111F]|https://tdcctv.data.one.gov.hk/K111F.JPG
+K112F|九龍|油尖旺區|窩打老道近東方街 [K112F]|https://tdcctv.data.one.gov.hk/K112F.JPG
+K502F|九龍|九龍城區|窩打老道/歌和老街 [K502F]|https://tdcctv.data.one.gov.hk/K502F.JPG
+K816F|九龍|深水埗區|西九龍走廊近南昌邨 [K816F]|https://tdcctv.data.one.gov.hk/K816F.JPG
+K914F|九龍|深水埗區|西九龍公路近荔灣交匯處 [K914F]|https://tdcctv.data.one.gov.hk/K914F.JPG
+K911F|九龍|油尖旺區|西九龍公路油麻地北交匯處 [K911F]|https://tdcctv.data.one.gov.hk/K911F.JPG
+TW117F|新界|葵青區|青山公路近德士古道北 [TW117F]|https://tdcctv.data.one.gov.hk/TW117F.JPG
+TW109F|新界|葵青區|青山公路近和宜合道 [TW109F]|https://tdcctv.data.one.gov.hk/TW109F.JPG
+SM936F|新界|荃灣區|象鼻山路 [SM936F]|https://tdcctv.data.one.gov.hk/SM936F.JPG
+TC101F|新界|葵青區|長青橋 [TC101F]|https://tdcctv.data.one.gov.hk/TC101F.JPG
+TC302F|新界|葵青區|長青公路近金竹角 [TC302F]|https://tdcctv.data.one.gov.hk/TC302F.JPG
+TW102F|新界|葵青區|葵涌道近貨櫃碼頭 [TW102F]|https://tdcctv.data.one.gov.hk/TW102F.JPG
+TW108F|新界|葵青區|葵涌道近葵興港鐵站 [TW108F]|https://tdcctv.data.one.gov.hk/TW108F.JPG
+TW105F|新界|葵青區|葵青路近青衣大橋 [TW105F]|https://tdcctv.data.one.gov.hk/TW105F.JPG
+TW116F|新界|葵青區|德士古道天橋近沙咀道 [TW116F]|https://tdcctv.data.one.gov.hk/TW116F.JPG
+TC104F|九龍|深水埗區|青葵公路近四號貨櫃碼頭 [TC104F]|https://tdcctv.data.one.gov.hk/TC104F.JPG
+TW121F|新界|葵青區|青葵公路/長青隧道 [TW121F]|https://tdcctv.data.one.gov.hk/TW121F.JPG
+TW120F|新界|荃灣區|荃灣路近大涌道 [TW120F]|https://tdcctv.data.one.gov.hk/TW120F.JPG
+TW103F|新界|葵青區|荃灣路近荃青交匯處 [TW103F]|https://tdcctv.data.one.gov.hk/TW103F.JPG
+TW112F|新界|葵青區|和宜合道近梨樹路 [TW112F]|https://tdcctv.data.one.gov.hk/TW112F.JPG
+TI101F|新界|元朗區|青山公路近洪水橋 [TI101F]|https://tdcctv.data.one.gov.hk/TI101F.JPG
+YL111F|新界|元朗區|青山公路近博愛交匯處 [YL111F]|https://tdcctv.data.one.gov.hk/YL111F.JPG
+YL106F|新界|元朗區|青山公路近元朗 [YL106F]|https://tdcctv.data.one.gov.hk/YL106F.JPG
+YL101F|新界|元朗區|朗天路近朗屏路 [YL101F]|https://tdcctv.data.one.gov.hk/YL101F.JPG
+TC604F|新界|葵青區|汀九橋 [TC604F]|https://tdcctv.data.one.gov.hk/TC604F.JPG
+SW109F|新界|元朗區|元朗公路近洪天路 [SW109F]|https://tdcctv.data.one.gov.hk/SW109F.JPG
+SW113F|新界|元朗區|元朗公路近博愛交匯處 [SW113F]|https://tdcctv.data.one.gov.hk/SW113F.JPG
+SW112F|新界|元朗區|元朗公路近十八鄉 [SW112F]|https://tdcctv.data.one.gov.hk/SW112F.JPG
+SW111F|新界|元朗區|元朗公路近唐人新村交匯處 [SW111F]|https://tdcctv.data.one.gov.hk/SW111F.JPG
+BC702F|新界|元朗區|青山公路近米埔 [BC702F]|https://tdcctv.data.one.gov.hk/BC702F.JPG
+FH711F|新界|大埔區|粉嶺公路近康樂園 [FH711F]|https://tdcctv.data.one.gov.hk/FH711F.JPG
+TP113F|新界|大埔區|粉嶺公路近康樂園路 [TP113F]|https://tdcctv.data.one.gov.hk/TP113F.JPG
+FH104F|新界|北區|粉嶺公路近古洞 [FH104F]|https://tdcctv.data.one.gov.hk/FH104F.JPG
+FH107F|新界|北區|粉嶺公路近百和路 [FH107F]|https://tdcctv.data.one.gov.hk/FH107F.JPG
+FH106F|新界|北區|粉嶺公路上水迴旋處 [FH106F]|https://tdcctv.data.one.gov.hk/FH106F.JPG
+NH101F|新界|北區|馬會道近粉嶺公路 [NH101F]|https://tdcctv.data.one.gov.hk/NH101F.JPG
+NH109F|新界|北區|馬會道近馬適路 [NH109F]|https://tdcctv.data.one.gov.hk/NH109F.JPG
+TP114F|新界|大埔區|南運路近廣福道 [TP114F]|https://tdcctv.data.one.gov.hk/TP114F.JPG
+BC103F|新界|元朗區|新深路迴旋處 [BC103F]|https://tdcctv.data.one.gov.hk/BC103F.JPG
+BC101F|新界|元朗區|新田公路近錦繡花園 [BC101F]|https://tdcctv.data.one.gov.hk/BC101F.JPG
+BC102F|新界|元朗區|新田公路近米埔 [BC102F]|https://tdcctv.data.one.gov.hk/BC102F.JPG
+NH113F|新界|北區|新運路近龍琛路 [NH113F]|https://tdcctv.data.one.gov.hk/NH113F.JPG
+NH115F|新界|北區|沙頭角公路近馬適路 [NH115F]|https://tdcctv.data.one.gov.hk/NH115F.JPG
+TP105F|新界|大埔區|大埔太和路近南運路 [TP105F]|https://tdcctv.data.one.gov.hk/TP105F.JPG
+TP112F|新界|大埔區|大埔太和路近大埔公路-大窩 [TP112F]|https://tdcctv.data.one.gov.hk/TP112F.JPG
+TP102F|新界|大埔區|完善路近汀角路 [TP102F]|https://tdcctv.data.one.gov.hk/TP102F.JPG
+ST115F|新界|沙田區|火炭路 [ST115F]|https://tdcctv.data.one.gov.hk/ST115F.JPG
+ST725F|新界|沙田區|獅子山隧道公路近新田圍邨 [ST725F]|https://tdcctv.data.one.gov.hk/ST725F.JPG
+ST731F|新界|沙田區|馬鞍山繞道近恆安邨 [ST731F]|https://tdcctv.data.one.gov.hk/ST731F.JPG
+ST732F|新界|沙田區|馬鞍山繞道近耀安邨 [ST732F]|https://tdcctv.data.one.gov.hk/ST732F.JPG
+ST112F|新界|沙田區|美田路近車公廟路迴旋處 [ST112F]|https://tdcctv.data.one.gov.hk/ST112F.JPG
+ST117F|新界|沙田區|西沙路近馬鞍山運動場 [ST117F]|https://tdcctv.data.one.gov.hk/ST117F.JPG
+ST119F|新界|沙田區|西沙路/錦英路 [ST119F]|https://tdcctv.data.one.gov.hk/ST119F.JPG
+ST715F|新界|沙田區|沙瀝公路近威爾斯親王醫院 [ST715F]|https://tdcctv.data.one.gov.hk/ST715F.JPG
+ST106F|新界|沙田區|沙田圍路/沙瀝公路 [ST106F]|https://tdcctv.data.one.gov.hk/ST106F.JPG
+ST721F|新界|沙田區|沙田路近圓州角公園 [ST721F]|https://tdcctv.data.one.gov.hk/ST721F.JPG
+SM933F|新界|沙田區|城門隧道公路 [SM933F]|https://tdcctv.data.one.gov.hk/SM933F.JPG
+SM934F|新界|沙田區|城門隧道沙田入口 [SM934F]|https://tdcctv.data.one.gov.hk/SM934F.JPG
+ST109F|新界|沙田區|大涌橋路近濱景花園 [ST109F]|https://tdcctv.data.one.gov.hk/ST109F.JPG
+ST114F|新界|沙田區|大埔公路沙田段 [ST114F]|https://tdcctv.data.one.gov.hk/ST114F.JPG
+ST703F|新界|沙田區|大埔公路近港鐵馬場站 [ST703F]|https://tdcctv.data.one.gov.hk/ST703F.JPG
+ST712F1|新界|沙田區|大老山公路近沙田醫院 [ST712F1]|https://tdcctv.data.one.gov.hk/ST712F1.JPG
+ST714F|新界|沙田區|大老山公路近大石鼓 [ST714F]|https://tdcctv.data.one.gov.hk/ST714F.JPG
+TH110F|新界|大埔區|吐露港公路近香港科學園 [TH110F]|https://tdcctv.data.one.gov.hk/TH110F.JPG
+TH114F|新界|大埔區|吐露港公路近元洲仔交匯處 [TH114F]|https://tdcctv.data.one.gov.hk/TH114F.JPG
+TH101F|新界|沙田區|吐露港公路近馬料水交匯處 [TH101F]|https://tdcctv.data.one.gov.hk/TH101F.JPG
+TH703F|新界|大埔區|吐露港公路近馬窩 [TH703F]|https://tdcctv.data.one.gov.hk/TH703F.JPG
+TH701F|新界|大埔區|吐露港公路近梅樹坑 [TH701F]|https://tdcctv.data.one.gov.hk/TH701F.JPG
+ST701F|新界|沙田區|吐露港公路近沙田污水處理廠 [ST701F]|https://tdcctv.data.one.gov.hk/ST701F.JPG
+FH706F|新界|北區|粉嶺公路近港鐵粉嶺站 [FH706F]|https://tdcctv.data.one.gov.hk/FH706F.JPG
+ST922F|新界|沙田區|獅子山隧道公路近紅梅谷路 [ST922F]|https://tdcctv.data.one.gov.hk/ST922F.JPG
+SW103F|新界|元朗區|港深西部公路近青磚圍 [SW103F]|https://tdcctv.data.one.gov.hk/SW103F.JPG
+SW108F|新界|元朗區|元朗公路近丹桂村 [SW108F]|https://tdcctv.data.one.gov.hk/SW108F.JPG
+TL102F|新界|元朗區|大欖隧道元朗入口 [TL102F]|https://tdcctv.data.one.gov.hk/TL102F.JPG
+TL103F|新界|荃灣區|大欖隧道汀九入口 [TL103F]|https://tdcctv.data.one.gov.hk/TL103F.JPG
+TS102F|新界|葵青區|南灣隧道昂船洲大橋入口 [TS102F]|https://tdcctv.data.one.gov.hk/TS102F.JPG
+TS104F|新界|葵青區|青沙公路近荔枝角 [TS104F]|https://tdcctv.data.one.gov.hk/TS104F.JPG
+TS105F|新界|沙田區|沙田嶺隧道沙田入口 [TS105F]|https://tdcctv.data.one.gov.hk/TS105F.JPG
+TW701F|新界|荃灣區|象鼻山路近美環街 [TW701F]|https://tdcctv.data.one.gov.hk/TW701F.JPG
+H702F|香港島|中西區|西區海底隧道香港入口 [H702F]|https://tdcctv.data.one.gov.hk/H702F.JPG
+H703F|香港島|中西區|干諾道西 [H703F]|https://tdcctv.data.one.gov.hk/H703F.JPG
+K901F|九龍|油尖旺區|西區海底隧道九龍入口 [K901F]|https://tdcctv.data.one.gov.hk/K901F.JPG
+K931F|九龍|黃大仙區|大老山隧道九龍入口 [K931F]|https://tdcctv.data.one.gov.hk/K931F.JPG
+K952F|九龍|觀塘區|東區海底隧道九龍入口 [K952F]|https://tdcctv.data.one.gov.hk/K952F.JPG
+ST942F|新界|沙田區|大老山隧道沙田入口 [ST942F]|https://tdcctv.data.one.gov.hk/ST942F.JPG
+K121F|九龍|油尖旺區|廣東道近梳士巴利道 [K121F]|https://tdcctv.data.one.gov.hk/K121F.JPG
+TL101F|新界|元朗區|青朗公路近高埔新村 [TL101F]|https://tdcctv.data.one.gov.hk/TL101F.JPG
+TS101F|新界|葵青區|南灣隧道西草灣入口 [TS101F]|https://tdcctv.data.one.gov.hk/TS101F.JPG
+CW103F|香港島|中西區|中環及灣仔繞道中環入口 [CW103F]|https://tdcctv.data.one.gov.hk/CW103F.JPG
+CW803F|香港島|東區|中環及灣仔繞道城市花園入口 [CW803F]|https://tdcctv.data.one.gov.hk/CW803F.JPG
+HH001F|新界|大埔區|香園圍公路近粉嶺公路交滙處 [HH001F]|https://tdcctv.data.one.gov.hk/HH001F.JPG
+HH002F|新界|北區|香園圍公路近長山隧道北出入口 [HH002F]|https://tdcctv.data.one.gov.hk/HH002F.JPG
+HH003F|新界|北區|香園圍公路近坪洋交滙處 [HH003F]|https://tdcctv.data.one.gov.hk/HH003F.JPG
+HH004F|新界|北區|香園圍公路近蓮麻坑路交滙處 [HH004F]|https://tdcctv.data.one.gov.hk/HH004F.JPG
+TC560F|新界|葵青區|青馬大橋 [TC560F]|https://tdcctv.data.one.gov.hk/TC560F.JPG
+TC551F|新界|荃灣區|汲水門橋 [TC551F]|https://tdcctv.data.one.gov.hk/TC551F.JPG
+TC573F|新界|荃灣區|青嶼幹線近收費廣場 [TC573F]|https://tdcctv.data.one.gov.hk/TC573F.JPG
+NL121F|新界|荃灣區|北大嶼山公路近欣澳 [NL121F]|https://tdcctv.data.one.gov.hk/NL121F.JPG
+NL124F|新界|離島區|北大嶼山公路近小蠔灣 [NL124F]|https://tdcctv.data.one.gov.hk/NL124F.JPG
+NL206F|新界|離島區|順朗路近北大嶼山公路 [NL206F]|https://tdcctv.data.one.gov.hk/NL206F.JPG
+NL126F|新界|離島區|北大嶼山公路近白芒 [NL126F]|https://tdcctv.data.one.gov.hk/NL126F.JPG
+NL128F|新界|離島區|北大嶼山公路近東涌 [NL128F]|https://tdcctv.data.one.gov.hk/NL128F.JPG
+NL022F|新界|離島區|東榮路 [NL022F]|https://tdcctv.data.one.gov.hk/NL022F.JPG
+PB106F|新界|荃灣區|竹篙灣公路 [PB106F]|https://tdcctv.data.one.gov.hk/PB106F.JPG
+TR101F|新界|荃灣區|屯門公路-柴灣角 [TR101F]|https://tdcctv.data.one.gov.hk/TR101F.JPG
+TR103F|新界|荃灣區|屯門公路-油柑頭段 [TR103F]|https://tdcctv.data.one.gov.hk/TR103F.JPG
+TR105F|新界|荃灣區|屯門公路-汀九段 [TR105F]|https://tdcctv.data.one.gov.hk/TR105F.JPG
+TC612F|新界|荃灣區|屯門公路至汀九橋 [TC612F]|https://tdcctv.data.one.gov.hk/TC612F.JPG
+TR107F|新界|荃灣區|屯門公路-深井段 [TR107F]|https://tdcctv.data.one.gov.hk/TR107F.JPG
+TR108F|新界|荃灣區|屯門公路-深井交匯處 [TR108F]|https://tdcctv.data.one.gov.hk/TR108F.JPG
+TR111F|新界|荃灣區|屯門公路 -近青龍頭 [TR111F]|https://tdcctv.data.one.gov.hk/TR111F.JPG
+TR114F|新界|屯門區|屯門公路-大欖角段 [TR114F]|https://tdcctv.data.one.gov.hk/TR114F.JPG
+TR116F|新界|屯門區|屯門公路-小欖段 [TR116F]|https://tdcctv.data.one.gov.hk/TR116F.JPG
+TR119F|新界|屯門區|屯門公路-三聖墟 [TR119F]|https://tdcctv.data.one.gov.hk/TR119F.JPG
+TR704F|新界|屯門區|屯門公路近青賢街 [TR704F]|https://tdcctv.data.one.gov.hk/TR704F.JPG
+TR706F|新界|屯門區|屯門公路近港鐵兆康站 [TR706F]|https://tdcctv.data.one.gov.hk/TR706F.JPG
+RT116F|新界|屯門區|皇珠路近屯門鄉事會路 [RT116F]|https://tdcctv.data.one.gov.hk/RT116F.JPG
+TM103F|新界|屯門區|龍門路近屯門康樂體育中心 [TM103F]|https://tdcctv.data.one.gov.hk/TM103F.JPG
+RT115F|新界|屯門區|龍門路近湖翠路 [RT115F]|https://tdcctv.data.one.gov.hk/RT115F.JPG
+TM101F|新界|屯門區|湖翠路近湖景路 [TM101F]|https://tdcctv.data.one.gov.hk/TM101F.JPG
+TM118F|新界|屯門區|杯渡路近屯門公園 [TM118F]|https://tdcctv.data.one.gov.hk/TM118F.JPG
+TC001F|新界|離島區|屯門-赤鱲角隧道南面入口 [TC001F]|https://tdcctv.data.one.gov.hk/TC001F.JPG
+TC002F|新界|屯門區|龍門路迴旋處近屯門至赤鱲角連接路 [TC002F]|https://tdcctv.data.one.gov.hk/TC002F.JPG
+TC003F|新界|屯門區|屯門-赤鱲角隧道北面入口 [TC003F]|https://tdcctv.data.one.gov.hk/TC003F.JPG
+K701F|九龍|觀塘區|將軍澳藍田隧道 (藍田入口) [K701F]|https://tdcctv.data.one.gov.hk/K701F.JPG
+K702F|九龍|觀塘區|將藍隧道茶果嶺道迴旋處 [K702F]|https://tdcctv.data.one.gov.hk/K702F.JPG
+TK701F|新界|西貢區|跨灣大橋近日出康城 [TK701F]|https://tdcctv.data.one.gov.hk/TK701F.JPG
+FH707F|新界|北區|粉嶺公路-和合石交匯處 [FH707F]|https://tdcctv.data.one.gov.hk/FH707F.JPG
+TK702F|新界|西貢區|將藍公路近調景嶺 [TK702F]|https://tdcctv.data.one.gov.hk/TK702F.JPG
+NL131F|新界|離島區|港珠澳大橋香港口岸入境客車通關廣場 [NL131F]|https://tdcctv.data.one.gov.hk/NL131F.JPG
+NL184F|新界|離島區|港珠澳大橋香港口岸出境客車通關廣場 [NL184F]|https://tdcctv.data.one.gov.hk/NL184F.JPG
+CK001F|九龍|油尖旺區|中九龍繞道(油麻地段) 油麻地交匯處 [CK001F]|https://tdcctv.data.one.gov.hk/CK001F.JPG
+CK002F|九龍|九龍城區|中九龍繞道(油麻地段) 啟德交匯處 [CK002F]|https://tdcctv.data.one.gov.hk/CK002F.JPG
+ST748F|新界|沙田區|大埔公路(沙田段)北行近沙田港鐵站 [ST748F]|https://tdcctv.data.one.gov.hk/ST748F.JPG
+ST750F|新界|沙田區|大埔公路(沙田段)南行近連城廣場 [ST750F]|https://tdcctv.data.one.gov.hk/ST750F.JPG
+FH708F|新界|北區|粉嶺公路-粉嶺公路轉車站 [FH708F]|https://tdcctv.data.one.gov.hk/FH708F.JPG
+AID01101|香港島|南區|香港仔海旁道近福群大樓 - 東行 [AID01101]|https://tdcctv.data.one.gov.hk/AID01101.JPG
+AID01102|香港島|南區|香港仔海旁道近海暉大廈 - 東行 [AID01102]|https://tdcctv.data.one.gov.hk/AID01102.JPG
+AID01103|香港島|南區|黃竹坑道近香港仔工業學校 - 東行 [AID01103]|https://tdcctv.data.one.gov.hk/AID01103.JPG
+AID01104|香港島|南區|黃竹坑道行車天橋近安盛匯 - 東行 [AID01104]|https://tdcctv.data.one.gov.hk/AID01104.JPG
+AID01105|香港島|南區|黃竹坑道行車天橋近本利發工業大廈 - 東行 [AID01105]|https://tdcctv.data.one.gov.hk/AID01105.JPG
+AID01106|香港島|南區|黃竹坑道近香港醫學專科學院 - 東行 [AID01106]|https://tdcctv.data.one.gov.hk/AID01106.JPG
+AID01107|香港島|南區|香港仔隧道近黃竹坑醫院 - 東行 [AID01107]|https://tdcctv.data.one.gov.hk/AID01107.JPG
+AID01108|香港島|灣仔區|黃泥涌峽天橋近馬場 - 北行 [AID01108]|https://tdcctv.data.one.gov.hk/AID01108.JPG
+AID01109|香港島|灣仔區|堅拿道天橋近木球會 - 北行 [AID01109]|https://tdcctv.data.one.gov.hk/AID01109.JPG
+AID01110|香港島|灣仔區|堅拿道天橋近灣仔消防局 - 北行 [AID01110]|https://tdcctv.data.one.gov.hk/AID01110.JPG
+AID01111|九龍|九龍城區|康莊道近香港理工大學 - 北行（1）[AID01111]|https://tdcctv.data.one.gov.hk/AID01111.JPG
+AID01112|九龍|九龍城區|康莊道近香港理工大學 - 北行（2）[AID01112]|https://tdcctv.data.one.gov.hk/AID01112.JPG
+AID01114|九龍|九龍城區|公主道近愛民邨 - 北行 [AID01114]|https://tdcctv.data.one.gov.hk/AID01114.JPG
+AID01115|九龍|九龍城區|公主道近余振強紀念中學 - 北行 [AID01115]|https://tdcctv.data.one.gov.hk/AID01115.JPG
+AID01116|九龍|九龍城區|公主道近聖約翰救傷隊九龍救護站 - 北行 [AID01116]|https://tdcctv.data.one.gov.hk/AID01116.JPG
+AID01117|九龍|九龍城區|窩打老道近聖佐治大廈 - 北行 [AID01117]|https://tdcctv.data.one.gov.hk/AID01117.JPG
+AID01118|九龍|九龍城區|窩打老道近九龍塘會 - 北行 [AID01118]|https://tdcctv.data.one.gov.hk/AID01118.JPG
+AID01120|九龍|九龍城區|窩打老道近九龍東軍營(1)- 北行 [AID01120]|https://tdcctv.data.one.gov.hk/AID01120.JPG
+AID01121|九龍|九龍城區|窩打老道近九龍東軍營(2) - 北行 [AID01121]|https://tdcctv.data.one.gov.hk/AID01121.JPG
+AID01123|九龍|九龍城區|獅子山隧道公路近九龍入口 - 北行 [AID01123]|https://tdcctv.data.one.gov.hk/AID01123.JPG
+AID01124|新界|沙田區|獅子山隧道公路近收費廣場 - 北行 [AID01124]|https://tdcctv.data.one.gov.hk/AID01124.JPG
+AID01125|新界|沙田區|獅子山隧道公路近世界花園 - 北行 [AID01125]|https://tdcctv.data.one.gov.hk/AID01125.JPG
+AID01126|新界|沙田區|獅子山隧道公路近隔田村 - 北行 (1) [AID01126]|https://tdcctv.data.one.gov.hk/AID01126.JPG
+AID01127|新界|沙田區|獅子山隧道公路近隔田村 - 北行 (2) [AID01127]|https://tdcctv.data.one.gov.hk/AID01127.JPG
+AID01128|新界|沙田區|獅子山隧道公路近豐盛苑 - 北行 [AID01128]|https://tdcctv.data.one.gov.hk/AID01128.JPG
+AID01129|新界|沙田區|沙田路近博康邨 - 北行 [AID01129]|https://tdcctv.data.one.gov.hk/AID01129.JPG
+AID01130|新界|沙田區|沙田路近基督書院 - 北行 [AID01130]|https://tdcctv.data.one.gov.hk/AID01130.JPG
+AID01131|新界|沙田區|沙田路近沙田圍新村 - 北行 [AID01131]|https://tdcctv.data.one.gov.hk/AID01131.JPG
+AID01132|新界|沙田區|沙田路近威爾斯親王醫院 - 北行 [AID01132]|https://tdcctv.data.one.gov.hk/AID01132.JPG
+AID01134|新界|沙田區|沙田路近城門河 - 北行 [AID01134]|https://tdcctv.data.one.gov.hk/AID01134.JPG
+AID01135|新界|沙田區|沙田路近香港專業教育學院(沙田分校) - 北行 [AID01135]|https://tdcctv.data.one.gov.hk/AID01135.JPG
+AID01136|新界|沙田區|沙田路近火炭鐵路大樓 - 北行 [AID01136]|https://tdcctv.data.one.gov.hk/AID01136.JPG
+AID01201|九龍|黃大仙區|獅子山隧道公路近九龍出口 - 南行 [AID01201]|https://tdcctv.data.one.gov.hk/AID01201.JPG
+AID01203|九龍|九龍城區|窩打老道近聯合道 - 南行 [AID01203]|https://tdcctv.data.one.gov.hk/AID01203.JPG
+AID01204|九龍|九龍城區|窩打老道近九龍東軍營 - 南行 [AID01204]|https://tdcctv.data.one.gov.hk/AID01204.JPG
+AID01206|九龍|九龍城區|窩打老道近九龍塘會 - 南行 [AID01206]|https://tdcctv.data.one.gov.hk/AID01206.JPG
+AID01207|九龍|九龍城區|窩打老道近聖佐治大廈 - 南行 [AID01207]|https://tdcctv.data.one.gov.hk/AID01207.JPG
+AID01208|九龍|九龍城區|公主道近聖約翰救傷隊九龍救護站 - 南行 [AID01208]|https://tdcctv.data.one.gov.hk/AID01208.JPG
+AID01209|九龍|九龍城區|公主道近余振強紀念中學 - 南行 [AID01209]|https://tdcctv.data.one.gov.hk/AID01209.JPG
+AID01210|九龍|九龍城區|公主道近愛民邨 - 南行 [AID01210]|https://tdcctv.data.one.gov.hk/AID01210.JPG
+AID01211|九龍|九龍城區|公主道近愛民邨 - 南行(2) [AID01211]|https://tdcctv.data.one.gov.hk/AID01211.JPG
+AID01212|九龍|九龍城區|公主道近京士柏道花園 - 南行 [AID01212]|https://tdcctv.data.one.gov.hk/AID01212.JPG
+AID01213|九龍|九龍城區|康莊道近香港理工大學 - 南行 [AID01213]|https://tdcctv.data.one.gov.hk/AID01213.JPG
+AID01214|香港島|灣仔區|堅拿道天橋近伊利莎伯大廈 - 南行 [AID01214]|https://tdcctv.data.one.gov.hk/AID01214.JPG
+AID01215|香港島|灣仔區|堅拿道天橋近永德大廈 - 南行 [AID01215]|https://tdcctv.data.one.gov.hk/AID01215.JPG
+AID01216|香港島|灣仔區|黃泥涌峽天橋近馬場 - 南行 [AID01216]|https://tdcctv.data.one.gov.hk/AID01216.JPG
+AID01217|香港島|南區|香港仔隧道近收費廣場 - 西行 [AID01217]|https://tdcctv.data.one.gov.hk/AID01217.JPG
+AID01218|香港島|南區|黃竹坑道近黃竹坑體育館 - 西行 [AID01218]|https://tdcctv.data.one.gov.hk/AID01218.JPG
+AID01219|香港島|南區|黃竹坑道行車近黃竹坑遊樂場 - 西行 [AID01219]|https://tdcctv.data.one.gov.hk/AID01219.JPG
+AID01220|香港島|南區|黃竹坑道行車天橋近長德工業大廈 - 西行 [AID01220]|https://tdcctv.data.one.gov.hk/AID01220.JPG
+AID01221|香港島|南區|黃竹坑道近香港仔警署 - 西行 [AID01221]|https://tdcctv.data.one.gov.hk/AID01221.JPG
+AID01222|香港島|南區|香港仔海旁道近逸港居 - 西行 [AID01222]|https://tdcctv.data.one.gov.hk/AID01222.JPG
+AID01223|香港島|南區|香港仔海旁道近香港仔巴士總站 - 西行 [AID01223]|https://tdcctv.data.one.gov.hk/AID01223.JPG
+AID02104|九龍|觀塘區|觀塘繞道近匯景花園 - 西行 [AID02104]|https://tdcctv.data.one.gov.hk/AID02104.JPG
+AID02105|九龍|觀塘區|觀塘繞道近裁判法院 - 西行 [AID02105]|https://tdcctv.data.one.gov.hk/AID02105.JPG
+AID02106|九龍|觀塘區|觀塘繞道近麗港城 - 西行 [AID02106]|https://tdcctv.data.one.gov.hk/AID02106.JPG
+AID02107|九龍|觀塘區|觀塘繞道近宏利金融中心 - 西行 [AID02107]|https://tdcctv.data.one.gov.hk/AID02107.JPG
+AID02108|九龍|觀塘區|觀塘繞道近觀塘碼頭 - 北行 [AID02108]|https://tdcctv.data.one.gov.hk/AID02108.JPG
+AID02109|九龍|觀塘區|觀塘繞道近九龍麵粉廠 - 北行 [AID02109]|https://tdcctv.data.one.gov.hk/AID02109.JPG
+AID02110|九龍|觀塘區|觀塘繞道近綠景 - 北行 [AID02110]|https://tdcctv.data.one.gov.hk/AID02110.JPG
+AID02111|九龍|觀塘區|觀塘繞道近九龍貨倉 - 北行 [AID02111]|https://tdcctv.data.one.gov.hk/AID02111.JPG
+AID02112|九龍|觀塘區|觀塘繞道近啟德消防局 - 北行 [AID02112]|https://tdcctv.data.one.gov.hk/AID02112.JPG
+AID02113|九龍|觀塘區|觀塘繞道近企業廣場五期 - 北行 [AID02113]|https://tdcctv.data.one.gov.hk/AID02113.JPG
+AID02114|九龍|觀塘區|觀塘繞道近九龍灣展貿 - 北行 [AID02114]|https://tdcctv.data.one.gov.hk/AID02114.JPG
+AID02115|九龍|觀塘區|觀塘繞道近九龍灣公園 - 北行 [AID02115]|https://tdcctv.data.one.gov.hk/AID02115.JPG
+AID02116|九龍|觀塘區|觀塘繞道近彩虹邨 - 北行 [AID02116]|https://tdcctv.data.one.gov.hk/AID02116.JPG
+AID02117|九龍|黃大仙區|大老山公路近志蓮淨院 - 北行 [AID02117]|https://tdcctv.data.one.gov.hk/AID02117.JPG
+AID02118|新界|沙田區|大老山隧道近收費廣場 - 北行 [AID02118]|https://tdcctv.data.one.gov.hk/AID02118.JPG
+AID02119|新界|沙田區|大老山公路近駕駛學院 - 北行 [AID02119]|https://tdcctv.data.one.gov.hk/AID02119.JPG
+AID02120|新界|沙田區|大老山公路近浸會大學 (石門) - 北行 [AID02120]|https://tdcctv.data.one.gov.hk/AID02120.JPG
+AID02121|新界|沙田區|大老山公路近安心街 - 北行 [AID02121]|https://tdcctv.data.one.gov.hk/AID02121.JPG
+AID02122|新界|沙田區|大老山公路近划艇中心 - 北行 [AID02122]|https://tdcctv.data.one.gov.hk/AID02122.JPG
+AID02123|新界|沙田區|大老山公路近沙田醫院 - 北行 [AID02123]|https://tdcctv.data.one.gov.hk/AID02123.JPG
+AID02124|新界|沙田區|大老山公路近亞公角運動場 - 北行 [AID02124]|https://tdcctv.data.one.gov.hk/AID02124.JPG
+AID02125|新界|沙田區|大老山公路近大水坑單車公園 - 北行 [AID02125]|https://tdcctv.data.one.gov.hk/AID02125.JPG
+AID02126|新界|沙田區|大老山公路近水警北分區基地 - 北行 [AID02126]|https://tdcctv.data.one.gov.hk/AID02126.JPG
+AID02127|新界|沙田區|大老山公路近沙田凱悅酒店 - 北行 [AID02127]|https://tdcctv.data.one.gov.hk/AID02127.JPG
+AID02201|九龍|黃大仙區|大老山公路近志蓮淨院 - 南行 [AID02201]|https://tdcctv.data.one.gov.hk/AID02201.JPG
+AID02202|九龍|黃大仙區|大老山公路近彩虹邨 - 南行 [AID02202]|https://tdcctv.data.one.gov.hk/AID02202.JPG
+AID02203|九龍|觀塘區|觀塘繞道近啟晴邨 - 南行 [AID02203]|https://tdcctv.data.one.gov.hk/AID02203.JPG
+AID02204|九龍|觀塘區|觀塘繞道近宏天廣場 - 南行 [AID02204]|https://tdcctv.data.one.gov.hk/AID02204.JPG
+AID02205|九龍|觀塘區|觀塘繞道近九龍灣展貿 - 南行 [AID02205]|https://tdcctv.data.one.gov.hk/AID02205.JPG
+AID02206|九龍|觀塘區|觀塘繞道近企業廣場五期 - 南行 [AID02206]|https://tdcctv.data.one.gov.hk/AID02206.JPG
+AID02207|九龍|觀塘區|觀塘繞道近九龍灣驗車中心 - 南行 [AID02207]|https://tdcctv.data.one.gov.hk/AID02207.JPG
+AID02208|九龍|觀塘區|觀塘繞道近九龍貨倉 - 南行 [AID02208]|https://tdcctv.data.one.gov.hk/AID02208.JPG
+AID02209|九龍|觀塘區|觀塘繞道近萬兆豐中心 - 南行 [AID02209]|https://tdcctv.data.one.gov.hk/AID02209.JPG
+AID02210|九龍|觀塘區|觀塘繞道近九龍麵粉廠 - 南行 [AID02210]|https://tdcctv.data.one.gov.hk/AID02210.JPG
+AID02211|九龍|觀塘區|觀塘繞道近觀塘碼頭 - 東行 [AID02211]|https://tdcctv.data.one.gov.hk/AID02211.JPG
+AID02212|九龍|觀塘區|觀塘繞道近觀塘污水處理廠 - 東行 [AID02212]|https://tdcctv.data.one.gov.hk/AID02212.JPG
+AID02213|九龍|觀塘區|觀塘繞道近宏利金融中心 - 東行 [AID02213]|https://tdcctv.data.one.gov.hk/AID02213.JPG
+AID02214|九龍|觀塘區|觀塘繞道近日升中心 - 東行 [AID02214]|https://tdcctv.data.one.gov.hk/AID02214.JPG
+AID02215|九龍|觀塘區|觀塘繞道近匯景花園 - 東行 [AID02215]|https://tdcctv.data.one.gov.hk/AID02215.JPG
+AID03101|香港島|中西區|干諾道西天橋近電車廠 - 東行 [AID03101]|https://tdcctv.data.one.gov.hk/AID03101.JPG
+AID03102|香港島|中西區|干諾道西近西區副食品批發市場 - 東行 [AID03102]|https://tdcctv.data.one.gov.hk/AID03102.JPG
+AID03103|香港島|中西區|干諾道西近中山紀念公園 - 西行 (1) [AID03103]|https://tdcctv.data.one.gov.hk/AID03103.JPG
+AID03104|香港島|中西區|干諾道西近中山紀念公園 - 西行 (2) [AID03104]|https://tdcctv.data.one.gov.hk/AID03104.JPG
+AID03106|九龍|油尖旺區|西九龍公路近百周年變電站 - 北行 [AID03106]|https://tdcctv.data.one.gov.hk/AID03106.JPG
+AID03107|九龍|油尖旺區|西九龍公路近奧海公園 - 北行 [AID03107]|https://tdcctv.data.one.gov.hk/AID03107.JPG
+AID03108|九龍|油尖旺區|西九龍公路近港鐵奧運站 - 北行 (1) [AID03108]|https://tdcctv.data.one.gov.hk/AID03108.JPG
+AID03109|九龍|油尖旺區|西九龍公路近港鐵奧運站 - 北行 (2) [AID03109]|https://tdcctv.data.one.gov.hk/AID03109.JPG
+AID03110|九龍|深水埗區|西九龍公路近大角咀變電站 - 北行 [AID03110]|https://tdcctv.data.one.gov.hk/AID03110.JPG
+AID03111|九龍|深水埗區|西九龍公路近港鐵南昌站 - 北行 [AID03111]|https://tdcctv.data.one.gov.hk/AID03111.JPG
+AID03112|九龍|深水埗區|西九龍公路近興華街西 - 北行 [AID03112]|https://tdcctv.data.one.gov.hk/AID03112.JPG
+AID03113|九龍|深水埗區|西九龍公路近聖公會聖安德烈小學 - 北行 [AID03113]|https://tdcctv.data.one.gov.hk/AID03113.JPG
+AID03114|九龍|深水埗區|西九龍公路近青沙公路 - 北行 [AID03114]|https://tdcctv.data.one.gov.hk/AID03114.JPG
+AID03115|新界|荃灣區|青朗公路近帝景軒 - 北行 [AID03115]|https://tdcctv.data.one.gov.hk/AID03115.JPG
+AID03116|新界|荃灣區|青朗公路近大欖隧道九龍入口 - 北行 [AID03116]|https://tdcctv.data.one.gov.hk/AID03116.JPG
+AID03117|新界|元朗區|青朗公路近港鐵八鄉維修中心 - 北行 (1) [AID03117]|https://tdcctv.data.one.gov.hk/AID03117.JPG
+AID03118|新界|元朗區|青朗公路近港鐵八鄉維修中心 - 北行 (2) [AID03118]|https://tdcctv.data.one.gov.hk/AID03118.JPG
+AID03119|新界|元朗區|青朗公路近港鐵錦上路站 - 北行 (1) [AID03119]|https://tdcctv.data.one.gov.hk/AID03119.JPG
+AID03120|新界|元朗區|青朗公路近港鐵錦上路站 - 北行 (2) [AID03120]|https://tdcctv.data.one.gov.hk/AID03120.JPG
+AID03121|新界|元朗區|青朗公路近錦田公路 - 北行 (1) [AID03121]|https://tdcctv.data.one.gov.hk/AID03121.JPG
+AID03122|新界|元朗區|青朗公路近錦田公路 - 北行 (2) [AID03122]|https://tdcctv.data.one.gov.hk/AID03122.JPG
+AID03123|新界|元朗區|青朗公路近錦田公路 - 北行 (3) [AID03123]|https://tdcctv.data.one.gov.hk/AID03123.JPG
+AID03124|新界|元朗區|青朗公路近青山公路元朗段 - 北行 (1) [AID03124]|https://tdcctv.data.one.gov.hk/AID03124.JPG
+AID03125|新界|元朗區|青朗公路近青山公路元朗段 - 北行 (2) [AID03125]|https://tdcctv.data.one.gov.hk/AID03125.JPG
+AID03201|新界|荃灣區|青朗公路近大欖隧道九龍出口 - 南行 [AID03201]|https://tdcctv.data.one.gov.hk/AID03201.JPG
+AID03202|新界|葵青區|青葵公路近華潤國際物流中心 - 南行 [AID03202]|https://tdcctv.data.one.gov.hk/AID03202.JPG
+AID03203|九龍|深水埗區|西九龍公路近海麗邨 - 南行 [AID03203]|https://tdcctv.data.one.gov.hk/AID03203.JPG
+AID03204|九龍|深水埗區|西九龍公路近興華街 - 南行 [AID03204]|https://tdcctv.data.one.gov.hk/AID03204.JPG
+AID03205|九龍|深水埗區|西九龍公路近港鐵南昌站 - 南行 [AID03205]|https://tdcctv.data.one.gov.hk/AID03205.JPG
+AID03206|九龍|深水埗區|西九龍公路近大角咀變電站 - 南行 [AID03206]|https://tdcctv.data.one.gov.hk/AID03206.JPG
+AID03207|九龍|油尖旺區|西九龍公路近奧海城海濱公園 - 南行 [AID03207]|https://tdcctv.data.one.gov.hk/AID03207.JPG
+AID03208|九龍|油尖旺區|西九龍公路近港鐵奧運站 - 南行 [AID03208]|https://tdcctv.data.one.gov.hk/AID03208.JPG
+AID03209|九龍|油尖旺區|西九龍公路近海輝道海濱公園 - 南行 [AID03209]|https://tdcctv.data.one.gov.hk/AID03209.JPG
+AID03210|九龍|油尖旺區|西九龍公路近奧海公園 - 南行 [AID03210]|https://tdcctv.data.one.gov.hk/AID03210.JPG
+AID03211|九龍|油尖旺區|西九龍公路近百周年變電站 - 南行 [AID03211]|https://tdcctv.data.one.gov.hk/AID03211.JPG
+AID04101|香港島|中西區|城西道近堅尼地城游泳池 - 東行 [AID04101]|https://tdcctv.data.one.gov.hk/AID04101.JPG
+AID04102|香港島|中西區|干諾道西天橋近匯港中心 - 東行 [AID04102]|https://tdcctv.data.one.gov.hk/AID04102.JPG
+AID04103|香港島|中西區|干諾道西天橋近西港中心 - 東行 [AID04103]|https://tdcctv.data.one.gov.hk/AID04103.JPG
+AID04104|香港島|中西區|干諾道西天橋近中山紀念公園 - 東行 [AID04104]|https://tdcctv.data.one.gov.hk/AID04104.JPG
+AID04105|香港島|中西區|干諾道西天橋近中區警署 - 東行 [AID04105]|https://tdcctv.data.one.gov.hk/AID04105.JPG
+AID04106|香港島|東區|東區走廊近和富中心 - 東行 [AID04106]|https://tdcctv.data.one.gov.hk/AID04106.JPG
+AID04107|香港島|東區|東區走廊近北角渡輪碼頭 - 東行 [AID04107]|https://tdcctv.data.one.gov.hk/AID04107.JPG
+AID04108|香港島|東區|東區走廊近廉政公署總部大樓 - 東行 [AID04108]|https://tdcctv.data.one.gov.hk/AID04108.JPG
+AID04109|香港島|東區|東區走廊近北角政府合署 - 東行 [AID04109]|https://tdcctv.data.one.gov.hk/AID04109.JPG
+AID04110|香港島|東區|東區走廊近鰂魚涌公園二期 - 東行 [AID04110]|https://tdcctv.data.one.gov.hk/AID04110.JPG
+AID04111|香港島|東區|東區走廊近鰂魚涌公園一期 - 東行 [AID04111]|https://tdcctv.data.one.gov.hk/AID04111.JPG
+AID04112|香港島|東區|東區走廊近太古城 - 東行 [AID04112]|https://tdcctv.data.one.gov.hk/AID04112.JPG
+AID04113|香港島|東區|東區走廊近太安樓 - 東行 [AID04113]|https://tdcctv.data.one.gov.hk/AID04113.JPG
+AID04114|香港島|東區|東區走廊近聖馬可中學 - 東行 [AID04114]|https://tdcctv.data.one.gov.hk/AID04114.JPG
+AID04115|香港島|東區|東區走廊近愛蝶灣 - 東行 [AID04115]|https://tdcctv.data.one.gov.hk/AID04115.JPG
+AID04116|香港島|東區|東區走廊近杏花邨 - 南行 (1) [AID04116]|https://tdcctv.data.one.gov.hk/AID04116.JPG
+AID04117|香港島|東區|東區走廊近杏花邨 - 南行 (2) [AID04117]|https://tdcctv.data.one.gov.hk/AID04117.JPG
+AID04118|香港島|東區|東區走廊近杏花邨 - 南行 (3) [AID04118]|https://tdcctv.data.one.gov.hk/AID04118.JPG
+AID04119|香港島|東區|東區走廊近專業教育學院 - 南行 [AID04119]|https://tdcctv.data.one.gov.hk/AID04119.JPG
+AID04120|香港島|東區|東區走廊近柴灣公園 - 南行 [AID04120]|https://tdcctv.data.one.gov.hk/AID04120.JPG
+AID04121|香港島|東區|東區走廊近廉政公署總部大樓 - 東行 [AID04121]|https://tdcctv.data.one.gov.hk/AID04121.JPG
+AID04122|香港島|東區|東區走廊近北角政府合署 - 東行 [AID04122]|https://tdcctv.data.one.gov.hk/AID04122.JPG
+AID04201|香港島|東區|東區走廊近柴灣地鐵站 - 北行 [AID04201]|https://tdcctv.data.one.gov.hk/AID04201.JPG
+AID04202|香港島|東區|東區走廊近東區醫院 - 北行 [AID04202]|https://tdcctv.data.one.gov.hk/AID04202.JPG
+AID04203|香港島|東區|東區走廊近專業教育學院 - 北行 [AID04203]|https://tdcctv.data.one.gov.hk/AID04203.JPG
+AID04204|香港島|東區|東區走廊近杏花邨 - 北行 (1) [AID04204]|https://tdcctv.data.one.gov.hk/AID04204.JPG
+AID04205|香港島|東區|東區走廊近杏花邨 - 北行 (2) [AID04205]|https://tdcctv.data.one.gov.hk/AID04205.JPG
+AID04206|香港島|東區|東區走廊近香港海防博物館 - 北行 [AID04206]|https://tdcctv.data.one.gov.hk/AID04206.JPG
+AID04207|香港島|東區|東區走廊近愛蝶灣 - 西行 [AID04207]|https://tdcctv.data.one.gov.hk/AID04207.JPG
+AID04208|香港島|東區|東區走廊近愛東邨 - 西行 [AID04208]|https://tdcctv.data.one.gov.hk/AID04208.JPG
+AID04209|香港島|東區|東區走廊近太安樓 - 西行 [AID04209]|https://tdcctv.data.one.gov.hk/AID04209.JPG
+AID04210|香港島|東區|東區走廊近太古城 - 西行 (1) [AID04210]|https://tdcctv.data.one.gov.hk/AID04210.JPG
+AID04211|香港島|東區|東區走廊近太古城 - 西行 (2) [AID04211]|https://tdcctv.data.one.gov.hk/AID04211.JPG
+AID04212|香港島|東區|東區走廊近鰂魚涌公園一期 - 西行 (1) [AID04212]|https://tdcctv.data.one.gov.hk/AID04212.JPG
+AID04213|香港島|東區|東區走廊近鰂魚涌公園一期 - 西行 (2) [AID04213]|https://tdcctv.data.one.gov.hk/AID04213.JPG
+AID04214|香港島|東區|東區走廊近鰂魚涌公園二期 - 西行 [AID04214]|https://tdcctv.data.one.gov.hk/AID04214.JPG
+AID04215|香港島|東區|東區走廊近北角政府合署 - 西行 [AID04215]|https://tdcctv.data.one.gov.hk/AID04215.JPG
+AID04216|香港島|東區|東區走廊近渡輪碼頭 - 西行 [AID04216]|https://tdcctv.data.one.gov.hk/AID04216.JPG
+AID04217|香港島|東區|東區走廊近凱悅酒店 - 西行 [AID04217]|https://tdcctv.data.one.gov.hk/AID04217.JPG
+AID04218|香港島|中西區|干諾道西天橋近信德中心 - 西行 [AID04218]|https://tdcctv.data.one.gov.hk/AID04218.JPG
+AID04219|香港島|中西區|干諾道西天橋近上環消防局 - 西行 [AID04219]|https://tdcctv.data.one.gov.hk/AID04219.JPG
+AID04220|香港島|中西區|干諾道西天橋近中山紀念公園 - 西行 [AID04220]|https://tdcctv.data.one.gov.hk/AID04220.JPG
+AID04221|香港島|中西區|干諾道西天橋近萬怡酒店 - 西行 [AID04221]|https://tdcctv.data.one.gov.hk/AID04221.JPG
+AID04222|香港島|東區|東區走廊近東區海底隧道 - 西行 [AID04222]|https://tdcctv.data.one.gov.hk/AID04222.JPG
+AID05101|九龍|觀塘區|啟福道近觀塘官立小學 - 西行 [AID05101]|https://tdcctv.data.one.gov.hk/AID05101.JPG
+AID05102|九龍|觀塘區|啟福道近牛頭角賽馬會診所 - 西行 [AID05102]|https://tdcctv.data.one.gov.hk/AID05102.JPG
+AID05103|九龍|觀塘區|啟福道近九龍灣驗車中心 - 西行 [AID05103]|https://tdcctv.data.one.gov.hk/AID05103.JPG
+AID05104|九龍|觀塘區|啟福道近九龍灣車輛扣留及驗車中心 - 西行 [AID05104]|https://tdcctv.data.one.gov.hk/AID05104.JPG
+AID05109|九龍|九龍城區|漆咸道北近港鐵何文田站 - 西行 [AID05109]|https://tdcctv.data.one.gov.hk/AID05109.JPG
+AID05110|九龍|油尖旺區|加士居道近槍會山軍營 - 西行 [AID05110]|https://tdcctv.data.one.gov.hk/AID05110.JPG
+AID05111|九龍|油尖旺區|加士居道近拔萃女書院 - 西行 [AID05111]|https://tdcctv.data.one.gov.hk/AID05111.JPG
+AID05113|九龍|油尖旺區|加士居道天橋近駿發花園 - 北行 [AID05113]|https://tdcctv.data.one.gov.hk/AID05113.JPG
+AID05114|九龍|油尖旺區|渡船街近櫻桃街公園 - 北行 [AID05114]|https://tdcctv.data.one.gov.hk/AID05114.JPG
+AID05115|九龍|油尖旺區|西九龍走廊西近櫻桃街公園 - 北行 (1) [AID05115]|https://tdcctv.data.one.gov.hk/AID05115.JPG
+AID05116|九龍|油尖旺區|西九龍走廊西近櫻桃街公園 - 北行 (2) [AID05116]|https://tdcctv.data.one.gov.hk/AID05116.JPG
+AID05117|九龍|油尖旺區|西九龍走廊西近福全街 - 北行 [AID05117]|https://tdcctv.data.one.gov.hk/AID05117.JPG
+AID05118|九龍|深水埗區|西九龍走廊近通州街公園 - 北行 [AID05118]|https://tdcctv.data.one.gov.hk/AID05118.JPG
+AID05119|九龍|深水埗區|西九龍走廊近欽州街西 - 北行 [AID05119]|https://tdcctv.data.one.gov.hk/AID05119.JPG
+AID05120|九龍|深水埗區|西九龍走廊近西九龍法院大樓 - 北行 [AID05120]|https://tdcctv.data.one.gov.hk/AID05120.JPG
+AID05121|九龍|深水埗區|西九龍走廊近荔枝角港鐵站 - 北行 [AID05121]|https://tdcctv.data.one.gov.hk/AID05121.JPG
+AID05122|九龍|深水埗區|葵涌道近荔枝角消防局 - 北行 [AID05122]|https://tdcctv.data.one.gov.hk/AID05122.JPG
+AID05123|九龍|深水埗區|葵涌道近地利亞修女紀念學校(吉利徑) - 北行 [AID05123]|https://tdcctv.data.one.gov.hk/AID05123.JPG
+AID05124|九龍|深水埗區|葵涌道近葵涌交匯處 - 北行 [AID05124]|https://tdcctv.data.one.gov.hk/AID05124.JPG
+AID05125|新界|葵青區|葵涌道近匡智張玉瓊晨輝學校 - 北行 [AID05125]|https://tdcctv.data.one.gov.hk/AID05125.JPG
+AID05126|新界|葵青區|葵涌道近港鐵荔景站 - 北行 [AID05126]|https://tdcctv.data.one.gov.hk/AID05126.JPG
+AID05127|新界|葵青區|葵涌道近荔景邨 - 北行 [AID05127]|https://tdcctv.data.one.gov.hk/AID05127.JPG
+AID05128|新界|葵青區|荃灣路近葵涌公園 - 北行 [AID05128]|https://tdcctv.data.one.gov.hk/AID05128.JPG
+AID05129|新界|葵青區|荃灣路近永健工業大廈 - 北行 [AID05129]|https://tdcctv.data.one.gov.hk/AID05129.JPG
+AID05130|新界|葵青區|荃灣路近永基路五人足球場 - 北行 [AID05130]|https://tdcctv.data.one.gov.hk/AID05130.JPG
+AID05131|新界|荃灣區|荃灣路近荃灣駕駛考試中心 - 北行 [AID05131]|https://tdcctv.data.one.gov.hk/AID05131.JPG
+AID05132|新界|荃灣區|荃灣路近荃灣體育館 - 北行 [AID05132]|https://tdcctv.data.one.gov.hk/AID05132.JPG
+AID05133|新界|荃灣區|荃灣路近港鐵荃灣西站 - 北行 [AID05133]|https://tdcctv.data.one.gov.hk/AID05133.JPG
+AID05134|新界|荃灣區|荃灣路近海盛花園 - 北行 [AID05134]|https://tdcctv.data.one.gov.hk/AID05134.JPG
+AID05135|新界|荃灣區|荃灣路近江南工業大廈 - 西行 [AID05135]|https://tdcctv.data.one.gov.hk/AID05135.JPG
+AID05201|新界|荃灣區|屯門公路近麗城花園一期停車場 - 東行 [AID05201]|https://tdcctv.data.one.gov.hk/AID05201.JPG
+AID05202|新界|荃灣區|荃灣路近海盛花園 - 南行 [AID05202]|https://tdcctv.data.one.gov.hk/AID05202.JPG
+AID05203|新界|荃灣區|荃灣路近港鐵荃灣西站 - 南行 [AID05203]|https://tdcctv.data.one.gov.hk/AID05203.JPG
+AID05204|新界|荃灣區|荃灣路近荃灣體育館 - 南行 [AID05204]|https://tdcctv.data.one.gov.hk/AID05204.JPG
+AID05205|新界|葵青區|荃灣路近永基路五人足球場 - 南行 (1) [AID05205]|https://tdcctv.data.one.gov.hk/AID05205.JPG
+AID05206|新界|葵青區|荃灣路近永基路五人足球場 - 南行 (2) [AID05206]|https://tdcctv.data.one.gov.hk/AID05206.JPG
+AID05207|新界|葵青區|荃灣路近葵涌公園 - 南行 [AID05207]|https://tdcctv.data.one.gov.hk/AID05207.JPG
+AID05208|新界|葵青區|荃灣路近葵順街遊樂場 - 南行 [AID05208]|https://tdcctv.data.one.gov.hk/AID05208.JPG
+AID05209|新界|葵青區|葵涌道近港鐵荔景站 - 南行 (1) [AID05209]|https://tdcctv.data.one.gov.hk/AID05209.JPG
+AID05210|新界|葵青區|葵涌道近港鐵荔景站 - 南行 (2) [AID05210]|https://tdcctv.data.one.gov.hk/AID05210.JPG
+AID05211|新界|葵青區|葵涌道近匡智張玉瓊晨輝學校 - 南行 [AID05211]|https://tdcctv.data.one.gov.hk/AID05211.JPG
+AID05212|九龍|深水埗區|葵涌道近港鐵美孚站 - 南行 [AID05212]|https://tdcctv.data.one.gov.hk/AID05212.JPG
+AID05213|九龍|深水埗區|葵涌道近地利亞修女紀念學校(吉利徑) - 南行 [AID05213]|https://tdcctv.data.one.gov.hk/AID05213.JPG
+AID05214|九龍|深水埗區|葵涌道近荔枝角消防局 - 南行 [AID05214]|https://tdcctv.data.one.gov.hk/AID05214.JPG
+AID05215|九龍|深水埗區|荔枝角道近永新工業大廈 - 南行 [AID05215]|https://tdcctv.data.one.gov.hk/AID05215.JPG
+AID05216|九龍|深水埗區|西九龍走廊近宇晴軒 - 南行[AID05216]|https://tdcctv.data.one.gov.hk/AID05216.JPG
+AID05217|九龍|深水埗區|西九龍走廊近西九龍法院大樓 - 南行 [AID05217]|https://tdcctv.data.one.gov.hk/AID05217.JPG
+AID05218|九龍|深水埗區|西九龍走廊近通州街公園 - 南行 [AID05218]|https://tdcctv.data.one.gov.hk/AID05218.JPG
+AID05219|九龍|油尖旺區|西九龍走廊近詩歌舞遊樂場 -南行[AID05219]|https://tdcctv.data.one.gov.hk/AID05219.JPG
+AID05220|九龍|油尖旺區|西九龍走廊近福強工業大廈 - 南行 [AID05220]|https://tdcctv.data.one.gov.hk/AID05220.JPG
+AID05221|九龍|油尖旺區|西九龍走廊近櫻桃街公園 - 南行 (1) [AID05221]|https://tdcctv.data.one.gov.hk/AID05221.JPG
+AID05222|九龍|油尖旺區|西九龍走廊近櫻桃街公園 - 南行 (2) [AID05222]|https://tdcctv.data.one.gov.hk/AID05222.JPG
+AID05223|九龍|油尖旺區|西九龍走廊近駿發花園 - 南行 [AID05223]|https://tdcctv.data.one.gov.hk/AID05223.JPG
+AID05224|九龍|油尖旺區|加士居道近循道中學 - 東行 [AID05224]|https://tdcctv.data.one.gov.hk/AID05224.JPG
+AID05225|九龍|油尖旺區|加士居道近拔萃女書院 - 東行 [AID05225]|https://tdcctv.data.one.gov.hk/AID05225.JPG
+AID05226|九龍|油尖旺區|加士居道近槍會山軍營 - 東行 [AID05226]|https://tdcctv.data.one.gov.hk/AID05226.JPG
+AID05227|九龍|九龍城區|漆咸道北近港鐵何文田站 - 東行 [AID05227]|https://tdcctv.data.one.gov.hk/AID05227.JPG
+AID05232|九龍|觀塘區|啟福道近億京中心 - 東行 [AID05232]|https://tdcctv.data.one.gov.hk/AID05232.JPG
+AID05233|九龍|觀塘區|啟福道近九龍灣車輛扣留及驗車中心 - 東行 [AID05233]|https://tdcctv.data.one.gov.hk/AID05233.JPG
+AID05234|九龍|觀塘區|啟福道近九龍灣驗車中心 - 東行 [AID05234]|https://tdcctv.data.one.gov.hk/AID05234.JPG
+AID05235|九龍|觀塘區|啟福道近觀塘道休憩處 - 東行 [AID05235]|https://tdcctv.data.one.gov.hk/AID05235.JPG
+AID07101|新界|西貢區|環保大道近蓬萊路 - 西行 [AID07101]|https://tdcctv.data.one.gov.hk/AID07101.JPG
+AID07102|新界|西貢區|環保大道近香港單車館 - 西行 [AID07102]|https://tdcctv.data.one.gov.hk/AID07102.JPG
+AID07103|新界|西貢區|將軍澳隧道公路近將軍澳電話機房 - 西行 [AID07103]|https://tdcctv.data.one.gov.hk/AID07103.JPG
+AID07104|新界|西貢區|將軍澳隧道公路近將軍澳隧道入口 - 西行 [AID07104]|https://tdcctv.data.one.gov.hk/AID07104.JPG
+AID07107|九龍|觀塘區|將軍澳道近油塘電話機房 - 西行 [AID07107]|https://tdcctv.data.one.gov.hk/AID07107.JPG
+AID07110|九龍|觀塘區|觀塘道近勵業街 - 西行 [AID07110]|https://tdcctv.data.one.gov.hk/AID07110.JPG
+AID07112|九龍|觀塘區|觀塘道近福淘街 - 西行 [AID07112]|https://tdcctv.data.one.gov.hk/AID07112.JPG
+AID07114|九龍|觀塘區|觀塘道近彩石裡 - 西行 [AID07114]|https://tdcctv.data.one.gov.hk/AID07114.JPG
+AID07115|九龍|觀塘區|龍翔道近坪石邨 - 西行 [AID07115]|https://tdcctv.data.one.gov.hk/AID07115.JPG
+AID07117|九龍|黃大仙區|龍翔道近鑽石山港鐡站 - 西行 [AID07117]|https://tdcctv.data.one.gov.hk/AID07117.JPG
+AID07120|九龍|黃大仙區|龍翔道近天馬苑 - 西行 [AID07120]|https://tdcctv.data.one.gov.hk/AID07120.JPG
+AID07121|九龍|九龍城區|龍翔道近香港電臺 - 西行 [AID07121]|https://tdcctv.data.one.gov.hk/AID07121.JPG
+AID07122|九龍|九龍城區|龍翔道近龍翔道公園 - 西行 [AID07122]|https://tdcctv.data.one.gov.hk/AID07122.JPG
+AID07123|九龍|九龍城區|龍翔道近碧華閣 - 西行 [AID07123]|https://tdcctv.data.one.gov.hk/AID07123.JPG
+AID07124|九龍|深水埗區|龍翔道近觀景台 - 西行 [AID07124]|https://tdcctv.data.one.gov.hk/AID07124.JPG
+AID07125|九龍|深水埗區|龍翔道近畢架山花園 - 西行 (1) [AID07125]|https://tdcctv.data.one.gov.hk/AID07125.JPG
+AID07126|九龍|深水埗區|龍翔道近畢架山花園 - 西行 (2) [AID07126]|https://tdcctv.data.one.gov.hk/AID07126.JPG
+AID07127|九龍|深水埗區|龍翔道近大窩坪 - 西行 [AID07127]|https://tdcctv.data.one.gov.hk/AID07127.JPG
+AID07128|九龍|深水埗區|龍翔道近呈祥道 - 西行 [AID07128]|https://tdcctv.data.one.gov.hk/AID07128.JPG
+AID07129|九龍|深水埗區|龍翔道近爾登豪庭 - 西行 [AID07129]|https://tdcctv.data.one.gov.hk/AID07129.JPG
+AID07130|九龍|深水埗區|呈祥道近明愛醫院 - 西行 [AID07130]|https://tdcctv.data.one.gov.hk/AID07130.JPG
+AID07131|九龍|深水埗區|呈祥道近龍翔工業大廈 - 西行 [AID07131]|https://tdcctv.data.one.gov.hk/AID07131.JPG
+AID07132|九龍|深水埗區|呈祥道近中華電力 - 西行 [AID07132]|https://tdcctv.data.one.gov.hk/AID07132.JPG
+AID07133|九龍|深水埗區|呈祥道近荔枝角公園體育館 - 西行 [AID07133]|https://tdcctv.data.one.gov.hk/AID07133.JPG
+AID07134|九龍|深水埗區|呈祥道近清麗苑 - 西行 [AID07134]|https://tdcctv.data.one.gov.hk/AID07134.JPG
+AID07201|九龍|深水埗區|呈祥道近清麗苑 - 東行 [AID07201]|https://tdcctv.data.one.gov.hk/AID07201.JPG
+AID07202|九龍|深水埗區|呈祥道近中華電力 - 東行 [AID07202]|https://tdcctv.data.one.gov.hk/AID07202.JPG
+AID07203|九龍|深水埗區|呈祥道近國際學校 - 東行 [AID07203]|https://tdcctv.data.one.gov.hk/AID07203.JPG
+AID07204|九龍|深水埗區|呈祥道近龍翔工業大廈 - 東行 [AID07204]|https://tdcctv.data.one.gov.hk/AID07204.JPG
+AID07205|九龍|深水埗區|呈祥道近明愛醫院 - 東行 [AID07205]|https://tdcctv.data.one.gov.hk/AID07205.JPG
+AID07206|九龍|深水埗區|龍翔道近爾登豪庭 - 東行 [AID07206]|https://tdcctv.data.one.gov.hk/AID07206.JPG
+AID07207|九龍|深水埗區|龍翔道近大窩坪 - 東行 [AID07207]|https://tdcctv.data.one.gov.hk/AID07207.JPG
+AID07209|九龍|深水埗區|龍翔道近畢架山花園 -東行 (2) [AID07209]|https://tdcctv.data.one.gov.hk/AID07209.JPG
+AID07210|九龍|九龍城區|龍翔道近觀景台 - 東行 [AID07210]|https://tdcctv.data.one.gov.hk/AID07210.JPG
+AID07211|九龍|九龍城區|龍翔道近碧華閣 - 東行 [AID07211]|https://tdcctv.data.one.gov.hk/AID07211.JPG
+AID07213|九龍|黃大仙區|龍翔道近尚禦 - 東行 [AID07213]|https://tdcctv.data.one.gov.hk/AID07213.JPG
+AID07219|九龍|觀塘區|觀塘道近彩石裡 - 東行 [AID07219]|https://tdcctv.data.one.gov.hk/AID07219.JPG
+AID07220|九龍|觀塘區|觀塘道近啟泰苑 - 東行 [AID07220]|https://tdcctv.data.one.gov.hk/AID07220.JPG
+AID07221|九龍|觀塘區|觀塘道近牛頭角下邨 - 東行 [AID07221]|https://tdcctv.data.one.gov.hk/AID07221.JPG
+AID07222|九龍|觀塘區|觀塘道近常怡道 - 東行 [AID07222]|https://tdcctv.data.one.gov.hk/AID07222.JPG
+AID07224|九龍|觀塘區|觀塘道近觀塘道休憩花園 - 東行 [AID07224]|https://tdcctv.data.one.gov.hk/AID07224.JPG
+AID07225|九龍|觀塘區|觀塘道近康寧道 - 東行 [AID07225]|https://tdcctv.data.one.gov.hk/AID07225.JPG
+AID07227|九龍|觀塘區|將軍澳道近觀塘游泳池 - 東行 [AID07227]|https://tdcctv.data.one.gov.hk/AID07227.JPG
+AID07228|九龍|觀塘區|將軍澳道近翠屏南邨 - 東行 [AID07228]|https://tdcctv.data.one.gov.hk/AID07228.JPG
+AID07229|新界|西貢區|將軍澳隧道公路近將軍澳隧道入口 - 東行 [AID07229]|https://tdcctv.data.one.gov.hk/AID07229.JPG
+AID07230|新界|西貢區|將軍澳隧道公路近寶康公園 - 東行 [AID07230]|https://tdcctv.data.one.gov.hk/AID07230.JPG
+AID07231|新界|西貢區|環保大道近將軍澳隧道公路 - 東行 [AID07231]|https://tdcctv.data.one.gov.hk/AID07231.JPG
+AID07232|新界|西貢區|環保大道近昭信路 - 東行 [AID07232]|https://tdcctv.data.one.gov.hk/AID07232.JPG
+AID08101|新界|荃灣區|北大嶼山公路近欣澳灣 - 西行 (1) [AID08101]|https://tdcctv.data.one.gov.hk/AID08101.JPG
+AID08102|新界|荃灣區|北大嶼山公路近欣澳灣 - 西行 (2) [AID08102]|https://tdcctv.data.one.gov.hk/AID08102.JPG
+AID08103|新界|荃灣區|北大嶼山公路近欣澳石灘 - 西行 [AID08103]|https://tdcctv.data.one.gov.hk/AID08103.JPG
+AID08104|新界|荃灣區|北大嶼山公路深水角配電站 - 西行 (1) [AID08104]|https://tdcctv.data.one.gov.hk/AID08104.JPG
+AID08105|新界|荃灣區|北大嶼山公路深水角配電站 - 西行 (2) [AID08105]|https://tdcctv.data.one.gov.hk/AID08105.JPG
+AID08106|新界|荃灣區|北大嶼山公路深水角配電站 - 西行 (3) [AID08106]|https://tdcctv.data.one.gov.hk/AID08106.JPG
+AID08107|新界|荃灣區|北大嶼山公路近東葉坑 - 西行 [AID08107]|https://tdcctv.data.one.gov.hk/AID08107.JPG
+AID08108|新界|荃灣區|北大嶼山公路近警察車輛扣留中心 - 西行 [AID08108]|https://tdcctv.data.one.gov.hk/AID08108.JPG
+AID08109|新界|離島區|北大嶼山公路近小蠔灣污水處理廠 - 西行 [AID08109]|https://tdcctv.data.one.gov.hk/AID08109.JPG
+AID08110|新界|離島區|北大嶼山公路近小蠔灣政府維修廠 - 西行 [AID08110]|https://tdcctv.data.one.gov.hk/AID08110.JPG
+AID08111|新界|離島區|北大嶼山公路近港鐵小蠔灣車廠 - 西行 (2) [AID08111]|https://tdcctv.data.one.gov.hk/AID08111.JPG
+AID08112|新界|離島區|北大嶼山公路近大蠔灣 - 西行 (1) [AID08112]|https://tdcctv.data.one.gov.hk/AID08112.JPG
+AID08113|新界|離島區|北大嶼山公路近大蠔灣 - 西行 (2) [AID08113]|https://tdcctv.data.one.gov.hk/AID08113.JPG
+AID08114|新界|離島區|北大嶼山公路近大蠔灣 - 西行 (3) [AID08114]|https://tdcctv.data.one.gov.hk/AID08114.JPG
+AID08115|新界|離島區|北大嶼山公路近大蠔灣 - 西行 (4) [AID08115]|https://tdcctv.data.one.gov.hk/AID08115.JPG
+AID08116|新界|離島區|北大嶼山公路近大蠔灣 - 西行 (5) [AID08116]|https://tdcctv.data.one.gov.hk/AID08116.JPG
+AID08117|新界|離島區|北大嶼山公路近迎東邨 - 西行 (1) [AID08117]|https://tdcctv.data.one.gov.hk/AID08117.JPG
+AID08118|新界|離島區|北大嶼山公路近迎東邨 - 西行 (2) [AID08118]|https://tdcctv.data.one.gov.hk/AID08118.JPG
+AID08119|新界|離島區|北大嶼山公路近映灣園1期 - 西行 [AID08119]|https://tdcctv.data.one.gov.hk/AID08119.JPG
+AID08120|新界|離島區|北大嶼山公路近映灣園3期 - 西行 [AID08120]|https://tdcctv.data.one.gov.hk/AID08120.JPG
+AID08121|新界|離島區|北大嶼山公路近東涌(北) - 西行 (1) [AID08121]|https://tdcctv.data.one.gov.hk/AID08121.JPG
+AID08122|新界|離島區|北大嶼山公路近東涌(北) - 西行 (2) [AID08122]|https://tdcctv.data.one.gov.hk/AID08122.JPG
+AID08201|新界|離島區|北大嶼山公路近東涌(北) - 東行 (1) [AID08201]|https://tdcctv.data.one.gov.hk/AID08201.JPG
+AID08202|新界|離島區|北大嶼山公路近東涌(北) - 東行(2) [AID08202]|https://tdcctv.data.one.gov.hk/AID08202.JPG
+AID08203|新界|離島區|北大嶼山公路近東涌(北) - 東行(3) [AID08203]|https://tdcctv.data.one.gov.hk/AID08203.JPG
+AID08204|新界|離島區|北大嶼山公路近映灣園1期 - 東行 [AID08204]|https://tdcctv.data.one.gov.hk/AID08204.JPG
+AID08205|新界|離島區|北大嶼山公路近映灣園3期 - 東行 [AID08205]|https://tdcctv.data.one.gov.hk/AID08205.JPG
+AID08206|新界|離島區|北大嶼山公路近迎東邨 - 東行 (1) [AID08206]|https://tdcctv.data.one.gov.hk/AID08206.JPG
+AID08207|新界|離島區|北大嶼山公路近迎東邨 - 東行 (2) [AID08207]|https://tdcctv.data.one.gov.hk/AID08207.JPG
+AID08208|新界|離島區|北大嶼山公路近大蠔灣 - 東行 (1) [AID08208]|https://tdcctv.data.one.gov.hk/AID08208.JPG
+AID08209|新界|離島區|北大嶼山公路近大蠔灣 - 東行 (2) [AID08209]|https://tdcctv.data.one.gov.hk/AID08209.JPG
+AID08210|新界|離島區|北大嶼山公路近大蠔灣 - 東行 (3) [AID08210]|https://tdcctv.data.one.gov.hk/AID08210.JPG
+AID08211|新界|離島區|北大嶼山公路近大蠔灣 - 東行 (4) [AID08211]|https://tdcctv.data.one.gov.hk/AID08211.JPG
+AID08212|新界|離島區|北大嶼山公路近大蠔灣 - 東行 (5) [AID08212]|https://tdcctv.data.one.gov.hk/AID08212.JPG
+AID08213|新界|離島區|北大嶼山公路近港鐵小蠔灣車廠 - 東行 (1) [AID08213]|https://tdcctv.data.one.gov.hk/AID08213.JPG
+AID08214|新界|離島區|北大嶼山公路近港鐵小蠔灣車廠 - 東行 (2) [AID08214]|https://tdcctv.data.one.gov.hk/AID08214.JPG
+AID08215|新界|離島區|北大嶼山公路近港鐵小蠔灣車廠 - 東行 (3) [AID08215]|https://tdcctv.data.one.gov.hk/AID08215.JPG
+AID08216|新界|離島區|北大嶼山公路近小蠔灣污水處理廠 - 東行 [AID08216]|https://tdcctv.data.one.gov.hk/AID08216.JPG
+AID08217|新界|荃灣區|北大嶼山廢物轉運站 - 東行 [AID08217]|https://tdcctv.data.one.gov.hk/AID08217.JPG
+AID08218|新界|荃灣區|北大嶼山公路近東葉坑 - 東行 (1) [AID08218]|https://tdcctv.data.one.gov.hk/AID08218.JPG
+AID08219|新界|荃灣區|北大嶼山公路近東葉坑 - 東行 (2) [AID08219]|https://tdcctv.data.one.gov.hk/AID08219.JPG
+AID08220|新界|荃灣區|北大嶼山公路近東葉坑 - 東行 (3) [AID08220]|https://tdcctv.data.one.gov.hk/AID08220.JPG
+AID08221|新界|荃灣區|北大嶼山公路近打棚埔 - 東行 [AID08221]|https://tdcctv.data.one.gov.hk/AID08221.JPG
+AID08222|新界|荃灣區|北大嶼山公路近欣澳灣 - 東行 (1) [AID08222]|https://tdcctv.data.one.gov.hk/AID08222.JPG
+AID08223|新界|荃灣區|北大嶼山公路近欣澳灣 - 東行 (2) [AID08223]|https://tdcctv.data.one.gov.hk/AID08223.JPG
+AID09101|新界|荃灣區|屯門公路近荃灣路 - 東行 [AID09101]|https://tdcctv.data.one.gov.hk/AID09101.JPG
+AID09102|新界|荃灣區|屯門公路近柴灣角熟食市場 - 東行 [AID09102]|https://tdcctv.data.one.gov.hk/AID09102.JPG
+AID09103|新界|荃灣區|象鼻山路近南豐紗廠 - 東行 [AID09103]|https://tdcctv.data.one.gov.hk/AID09103.JPG
+AID09104|新界|荃灣區|象鼻山路近愉景新城 - 東行 [AID09104]|https://tdcctv.data.one.gov.hk/AID09206.JPG
+AID09105|新界|荃灣區|象鼻山路近荃錦交匯處 - 東行 [AID09105]|https://tdcctv.data.one.gov.hk/AID09105.JPG
+AID09106|新界|荃灣區|象鼻山路近石圍角邨 - 東行 [AID09106]|https://tdcctv.data.one.gov.hk/AID09106.JPG
+AID09107|新界|荃灣區|象鼻山路近路德會呂明才中學 - 東行 [AID09107]|https://tdcctv.data.one.gov.hk/AID09107.JPG
+AID09108|新界|荃灣區|象鼻山路近和宜合道交匯處 - 東行 [AID09108]|https://tdcctv.data.one.gov.hk/AID09108.JPG
+AID09109|新界|荃灣區|象鼻山路近可風中學 - 東行 [AID09109]|https://tdcctv.data.one.gov.hk/AID09109.JPG
+AID09110|新界|荃灣區|城門隧道公路近沙田入口 - 東行 [AID09110]|https://tdcctv.data.one.gov.hk/AID09110.JPG
+AID09111|新界|沙田區|城門隧道公路近普光明寺 - 東行 [AID09111]|https://tdcctv.data.one.gov.hk/AID09111.JPG
+AID09112|新界|沙田區|城門隧道公路近美田路 - 東行 [AID09112]|https://tdcctv.data.one.gov.hk/AID09112.JPG
+AID09113|新界|沙田區|城門隧道公路近松嶺路 - 東行 [AID09113]|https://tdcctv.data.one.gov.hk/AID09113.JPG
+AID09114|新界|沙田區|城門隧道公路近香港文化博物館 - 東行 [AID09114]|https://tdcctv.data.one.gov.hk/AID09114.JPG
+AID09118|新界|沙田區|大埔公路沙田段近火炭鐵路大樓 - 北行 [AID09118]|https://tdcctv.data.one.gov.hk/AID09118.JPG
+AID09119|新界|沙田區|大埔公路沙田段近沙田馬場 - 北行 (1) [AID09119]|https://tdcctv.data.one.gov.hk/AID09119.JPG
+AID09120|新界|沙田區|大埔公路沙田段近沙田馬場 - 北行 (2) [AID09120]|https://tdcctv.data.one.gov.hk/AID09120.JPG
+AID09121|新界|沙田區|大埔公路沙田段近沙田馬場 - 北行 (3) [AID09121]|https://tdcctv.data.one.gov.hk/AID09121.JPG
+AID09122|新界|沙田區|吐露港公路近沙田污水處理廠 - 北行 [AID09122]|https://tdcctv.data.one.gov.hk/AID09122.JPG
+AID09123|新界|沙田區|吐露港公路近馬料水秤車站 - 北行 [AID09123]|https://tdcctv.data.one.gov.hk/AID09123.JPG
+AID09151|新界|北區|粉嶺公路近高爾夫景園 - 東行 [AID09151]|https://tdcctv.data.one.gov.hk/AID09151.JPG
+AID09152|新界|北區|粉嶺公路近高爾夫御苑 - 東行 [AID09152]|https://tdcctv.data.one.gov.hk/AID09152.JPG
+AID09153|新界|北區|粉嶺公路近彩園邨彩麗樓 - 東行 [AID09153]|https://tdcctv.data.one.gov.hk/AID09153.JPG
+AID09154|新界|北區|粉嶺公路近掃管埔路 - 東行 [AID09154]|https://tdcctv.data.one.gov.hk/AID09154.JPG
+AID09155|新界|北區|粉嶺公路近粉嶺游樂場 - 東行 [AID09155]|https://tdcctv.data.one.gov.hk/AID09155.JPG
+AID09156|新界|北區|粉嶺公路近港鐵粉嶺站 - 東行 [AID09156]|https://tdcctv.data.one.gov.hk/AID09156.JPG
+AID09157|新界|北區|粉嶺公路近碧湖花園 - 東行 [AID09157]|https://tdcctv.data.one.gov.hk/AID09157.JPG
+AID09201|新界|荃灣區|象鼻山路近可風中學 - 西行 [AID09201]|https://tdcctv.data.one.gov.hk/AID09201.JPG
+AID09202|新界|荃灣區|象鼻山路近和宜合道交匯處 - 西行 [AID09202]|https://tdcctv.data.one.gov.hk/AID09202.JPG
+AID09203|新界|荃灣區|象鼻山路近路德會呂明才中學 - 西行 [AID09203]|https://tdcctv.data.one.gov.hk/AID09203.JPG
+AID09204|新界|荃灣區|象鼻山路近石圍角邨 - 西行 [AID09204]|https://tdcctv.data.one.gov.hk/AID09204.JPG
+AID09205|新界|荃灣區|象鼻山路近荃錦交匯處 - 西行 [AID09205]|https://tdcctv.data.one.gov.hk/AID09205.JPG
+AID09206|新界|荃灣區|象鼻山路近愉景新城 - 西行 [AID09206]|https://tdcctv.data.one.gov.hk/AID09104.JPG
+AID09207|新界|荃灣區|象鼻山路近南豐紗廠 - 西行 [AID09207]|https://tdcctv.data.one.gov.hk/AID09207.JPG
+AID09208|新界|荃灣區|屯門公路近柴灣角熟食市場 - 西行 [AID09208]|https://tdcctv.data.one.gov.hk/AID09208.JPG
+AID09251|新界|北區|粉嶺公路近牽晴間 - 西行 [AID09251]|https://tdcctv.data.one.gov.hk/AID09251.JPG
+AID09252|新界|北區|粉嶺公路近粉嶺中心 - 西行 [AID09252]|https://tdcctv.data.one.gov.hk/AID09252.JPG
+AID09253|新界|北區|粉嶺公路近港鐵粉嶺站 - 西行 [AID09253]|https://tdcctv.data.one.gov.hk/AID09253.JPG
+AID09254|新界|北區|粉嶺公路近掃管埔路出口 - 西行 [AID09254]|https://tdcctv.data.one.gov.hk/AID09254.JPG
+AID09255|新界|北區|粉嶺公路近掃管埔路入口 - 西行 [AID09255]|https://tdcctv.data.one.gov.hk/AID09255.JPG
+AID09256|新界|北區|粉嶺公路近彩園邨彩麗樓 - 西行 [AID09256]|https://tdcctv.data.one.gov.hk/AID09256.JPG
+AID09257|新界|北區|粉嶺公路高爾夫禦園 - 西行 [AID09257]|https://tdcctv.data.one.gov.hk/AID09257.JPG
+AID09258|新界|北區|粉嶺公路近高爾夫景園 - 西行 [AID09258]|https://tdcctv.data.one.gov.hk/AID09258.JPG
+AID10101|新界|屯門區|港深西部公路近福亨村 - 北行 (1) [AID10101]|https://tdcctv.data.one.gov.hk/AID10101.JPG
+AID10102|新界|屯門區|港深西部公路近福亨村 - 北行 (2) [AID10102]|https://tdcctv.data.one.gov.hk/AID10102.JPG
+AID10103|新界|屯門區|港深西部公路近福亨村 - 北行 (3) [AID10103]|https://tdcctv.data.one.gov.hk/AID10103.JPG
+AID10104|新界|屯門區|港深西部公路近豫豐花園 - 北行 [AID10104]|https://tdcctv.data.one.gov.hk/AID10104.JPG
+AID10105|新界|屯門區|港深西部公路近青亦路 - 北行 [AID10105]|https://tdcctv.data.one.gov.hk/AID10105.JPG
+AID10106|新界|屯門區|港深西部公路近麥園圍路 - 北行 [AID10106]|https://tdcctv.data.one.gov.hk/AID10106.JPG
+AID10107|新界|屯門區|港深西部公路近亦園路 - 北行 (1) [AID10107]|https://tdcctv.data.one.gov.hk/AID10107.JPG
+AID10108|新界|元朗區|港深西部公路近亦園路 - 北行 (2) [AID10108]|https://tdcctv.data.one.gov.hk/AID10108.JPG
+AID10109|新界|元朗區|港深西部公路近新生新村 - 北行 [AID10109]|https://tdcctv.data.one.gov.hk/AID10109.JPG
+AID10110|新界|元朗區|港深西部公路近廈村路 - 北行 [AID10110]|https://tdcctv.data.one.gov.hk/AID10110.JPG
+AID10111|新界|元朗區|港深西部公路近新圍污水處理廠 - 北行 [AID10111]|https://tdcctv.data.one.gov.hk/AID10111.JPG
+AID10112|新界|元朗區|港深西部公路近直升機停機坪 - 北行 [AID10112]|https://tdcctv.data.one.gov.hk/AID10112.JPG
+AID10113|新界|元朗區|港深西部公路近鰲磡石機電室 - 北行 [AID10113]|https://tdcctv.data.one.gov.hk/AID10113.JPG
+AID10114|新界|元朗區|深圳灣公路大橋 - 北行 (1) [AID10114]|https://tdcctv.data.one.gov.hk/AID10114.JPG
+AID10115|新界|元朗區|深圳灣公路大橋 - 北行 (2) [AID10115]|https://tdcctv.data.one.gov.hk/AID10115.JPG
+AID10116|新界|元朗區|深圳灣公路大橋 - 北行 (3) [AID10116]|https://tdcctv.data.one.gov.hk/AID10116.JPG
+AID10117|新界|元朗區|深圳灣公路大橋 - 北行 (4) [AID10117]|https://tdcctv.data.one.gov.hk/AID10117.JPG
+AID10118|新界|元朗區|深圳灣公路大橋 - 北行 (5) [AID10118]|https://tdcctv.data.one.gov.hk/AID10118.JPG
+AID10119|新界|元朗區|深圳灣公路大橋 - 北行 (6) [AID10119]|https://tdcctv.data.one.gov.hk/AID10119.JPG
+AID10120|新界|元朗區|深圳灣公路大橋 - 北行 (7) [AID10120]|https://tdcctv.data.one.gov.hk/AID10120.JPG
+AID10201|新界|元朗區|深圳灣公路大橋 - 南行 (1) [AID10201]|https://tdcctv.data.one.gov.hk/AID10201.JPG
+AID10202|新界|元朗區|深圳灣公路大橋 - 南行 (2) [AID10202]|https://tdcctv.data.one.gov.hk/AID10202.JPG
+AID10203|新界|元朗區|深圳灣公路大橋 - 南行 (3) [AID10203]|https://tdcctv.data.one.gov.hk/AID10203.JPG
+AID10204|新界|元朗區|深圳灣公路大橋 - 南行 (4) [AID10204]|https://tdcctv.data.one.gov.hk/AID10204.JPG
+AID10205|新界|元朗區|深圳灣公路大橋 - 南行 (5) [AID10205]|https://tdcctv.data.one.gov.hk/AID10205.JPG
+AID10206|新界|元朗區|深圳灣公路大橋 - 南行 (6) [AID10206]|https://tdcctv.data.one.gov.hk/AID10206.JPG
+AID10207|新界|元朗區|深圳灣公路大橋 - 南行 (7) [AID10207]|https://tdcctv.data.one.gov.hk/AID10207.JPG
+AID10208|新界|元朗區|港深西部公路近鰲磡石機電室 - 南行 [AID10208]|https://tdcctv.data.one.gov.hk/AID10208.JPG
+AID10209|新界|元朗區|港深西部公路近直升機停機坪 - 南行 [AID10209]|https://tdcctv.data.one.gov.hk/AID10209.JPG
+AID10210|新界|元朗區|港深西部公路近廈邨秤車站 - 南行 [AID10210]|https://tdcctv.data.one.gov.hk/AID10210.JPG
+AID10211|新界|元朗區|港深西部公路近新圍污水處理廠 - 南行 [AID10211]|https://tdcctv.data.one.gov.hk/AID10211.JPG
+AID10212|新界|元朗區|港深西部公路近廈村路 - 南行 [AID10212]|https://tdcctv.data.one.gov.hk/AID10212.JPG
+AID10213|新界|元朗區|港深西部公路近新生新村 - 南行 [AID10213]|https://tdcctv.data.one.gov.hk/AID10213.JPG
+AID10214|新界|元朗區|港深西部公路近亦園路 - 南行 (1) [AID10214]|https://tdcctv.data.one.gov.hk/AID10214.JPG
+AID10215|新界|元朗區|港深西部公路近亦園路 - 南行 (2) [AID10215]|https://tdcctv.data.one.gov.hk/AID10215.JPG
+AID10216|新界|屯門區|港深西部公路近麥園圍路 - 南行 [AID10216]|https://tdcctv.data.one.gov.hk/AID10216.JPG
+AID10217|新界|屯門區|港深西部公路近青亦路 - 南行 [AID10217]|https://tdcctv.data.one.gov.hk/AID10217.JPG
+AID10218|新界|屯門區|港深西部公路近福亨村 - 南行 [AID10218]|https://tdcctv.data.one.gov.hk/AID10218.JPG
+TDS10001|新界|沙田區|沙田路近香港賽馬會職員宿舍 - 南行 [TDS10001]|https://tdcctv.data.one.gov.hk/TDS10001.JPG
+TDS10002|新界|沙田區|沙田路近新界區消防總部 - 南行 [TDS10002]|https://tdcctv.data.one.gov.hk/TDS10002.JPG
+TDS10004|新界|沙田區|沙田路近圓洲角公園 - 南行 [TDS10004]|https://tdcctv.data.one.gov.hk/TDS10004.JPG
+TDS10005|新界|沙田區|沙田路近大涌橋路 - 南行 [TDS10005]|https://tdcctv.data.one.gov.hk/TDS10005.JPG
+TDS10006|新界|沙田區|沙田路近沙田圍路 - 南行 [TDS10006]|https://tdcctv.data.one.gov.hk/TDS10006.JPG
+TDS10007|新界|沙田區|沙田路近沙田頭 - 南行 [TDS10007]|https://tdcctv.data.one.gov.hk/TDS10007.JPG
+TDS10008|新界|沙田區|沙田路近博康邨 - 南行 [TDS10008]|https://tdcctv.data.one.gov.hk/TDS10008.JPG
+TDS10009|新界|沙田區|沙田路近水泉澳邨 - 南行 [TDS10009]|https://tdcctv.data.one.gov.hk/TDS10009.JPG
+TDS10010|新界|沙田區|獅子山隧道公路近沙田官立小學 - 南行 [TDS10010]|https://tdcctv.data.one.gov.hk/TDS10010.JPG
+TDS10011|新界|沙田區|獅子山隧道公路近紅梅谷路 - 南行 [TDS10011]|https://tdcctv.data.one.gov.hk/TDS10011.JPG
+TDS10012|新界|沙田區|獅子山隧道公路近世界花園 - 南行 [TDS10012]|https://tdcctv.data.one.gov.hk/TDS10012.JPG
+TDS10013|新界|沙田區|獅子山隧道公路近仁安醫院 - 南行 [TDS10013]|https://tdcctv.data.one.gov.hk/TDS10013.JPG
+TDS20001|新界|沙田區|大老山公路近香港駕駛學院 - 沙田 - 南行 [TDS20001]|https://tdcctv.data.one.gov.hk/TDS20001.JPG
+TDS20002|新界|沙田區|大老山公路近石門河濱花園 - 南行 [TDS20002]|https://tdcctv.data.one.gov.hk/TDS20002.JPG
+TDS20003|新界|沙田區|大老山公路近沙田廢物轉運站 - 南行 [TDS20003]|https://tdcctv.data.one.gov.hk/TDS20003.JPG
+TDS20004|新界|沙田區|大老山公路近石門交匯處 - 南行 [TDS20004]|https://tdcctv.data.one.gov.hk/TDS20004.JPG
+TDS20005|新界|沙田區|大老山公路近沙田醫院 - 南行(2) [TDS20005]|https://tdcctv.data.one.gov.hk/TDS20005.JPG
+TDS20007|新界|沙田區|大老山公路近亞公角漁民新村 - 南行 [TDS20007]|https://tdcctv.data.one.gov.hk/TDS20007.JPG
+TDS20008|新界|沙田區|大老山公路近沙田污水處理廠 - 南行 [TDS20008]|https://tdcctv.data.one.gov.hk/TDS20008.JPG
+TDS20009|新界|沙田區|大老山公路近香港凱悅酒店 - 沙田 - 南行 [TDS20009]|https://tdcctv.data.one.gov.hk/TDS20009.JPG
+TDS30001|新界|元朗區|青朗公路近河背 - 南行 [TDS30001]|https://tdcctv.data.one.gov.hk/TDS30001.JPG
+TDS30002|新界|元朗區|青朗公路近八鄉車廠 - 南行 [TDS30002]|https://tdcctv.data.one.gov.hk/TDS30002.JPG
+TDS30003|新界|元朗區|青朗公路近錦上路港鐵站 - 南行 (1) [TDS30003]|https://tdcctv.data.one.gov.hk/TDS30003.JPG
+TDS30004|新界|元朗區|青朗公路近錦上路港鐵站 - 南行 (2) [TDS30004]|https://tdcctv.data.one.gov.hk/TDS30004.JPG
+TDS30005|新界|元朗區|青朗公路近錦上路港鐵站 - 南行 (3) [TDS30005]|https://tdcctv.data.one.gov.hk/TDS30005.JPG
+TDS30006|新界|元朗區|青朗公路近凹頭濾水廠 - 南行 [TDS30006]|https://tdcctv.data.one.gov.hk/TDS30006.JPG
+TDS30007|新界|元朗區|青朗公路近元朗公路 - 南行 (1) [TDS30007]|https://tdcctv.data.one.gov.hk/TDS30007.JPG
+TDS30008|新界|元朗區|青朗公路近元朗公路 - 南行 (2) [TDS30008]|https://tdcctv.data.one.gov.hk/TDS30008.JPG
+TDS30009|新界|元朗區|青朗公路近元朗公路 - 南行 (3) [TDS30009]|https://tdcctv.data.one.gov.hk/TDS30009.JPG
+TDS90001|新界|沙田區|吐露港公路近香港凱悅酒店 - 沙田 - 南行 [TDS90001]|https://tdcctv.data.one.gov.hk/TDS90001.JPG
+TDS90002|新界|沙田區|吐露港公路近香港賽馬會馬房 - 南行 [TDS90002]|https://tdcctv.data.one.gov.hk/TDS90002.JPG
+TDS90003|新界|沙田區|大埔公路沙田段近馬場港鐵站 - 南行 [TDS90003]|https://tdcctv.data.one.gov.hk/TDS90003.JPG
+TDS90004|新界|沙田區|大埔公路沙田段近駿景廣場 - 南行 [TDS90004]|https://tdcctv.data.one.gov.hk/TDS90004.JPG
+TDS90005|新界|沙田區|大埔公路沙田段近香港賽馬會職員宿舍 - 南行 [TDS90005]|https://tdcctv.data.one.gov.hk/TDS90005.JPG
+TDS90010|新界|沙田區|大埔公路沙田段近沙田港鐵站 - 西行 [TDS90010]|https://tdcctv.data.one.gov.hk/TDS90010.JPG
+TDS90011|新界|沙田區|城門隧道公路近香港文化博物館 - 西行 [TDS90011]|https://tdcctv.data.one.gov.hk/TDS90011.JPG
+TDS90012|新界|沙田區|城門隧道近美林邨 - 西行 [TDS90012]|https://tdcctv.data.one.gov.hk/TDS90012.JPG
+TDS90013|新界|沙田區|城門隧道公路近美城苑 - 西行 [TDS90013]|https://tdcctv.data.one.gov.hk/TDS90013.JPG
+TDS90014|新界|沙田區|城門隧道近普光明寺 - 西行 [TDS90014]|https://tdcctv.data.one.gov.hk/TDS90014.JPG
+TDS90015|新界|沙田區|城門隧道近信善玄宮 - 西行 [TDS90015]|https://tdcctv.data.one.gov.hk/TDS90015.JPG
+TDS90016|新界|荃灣區|屯門公路近荃灣路 - 西行 [TDS90016]|https://tdcctv.data.one.gov.hk/TDS90016.JPG
+TDS90017|新界|荃灣區|屯門公路近油柑頭村 - 西行 [TDS90017]|https://tdcctv.data.one.gov.hk/TDS90017.JPG
+TDS90018|新界|荃灣區|屯門公路近油柑頭濾水廠 - 西行 [TDS90018]|https://tdcctv.data.one.gov.hk/TDS90018.JPG
+TDS90019|新界|荃灣區|屯門公路近恒麗苑 - 西行 [TDS90019]|https://tdcctv.data.one.gov.hk/TDS90019.JPG
+TDS90020|新界|荃灣區|屯門公路近汀九 - 西行(1) [TDS90020]|https://tdcctv.data.one.gov.hk/TDS90020.JPG
+TDS90021|新界|荃灣區|屯門公路近汀九 - 西行(2) [TDS90021]|https://tdcctv.data.one.gov.hk/TDS90021.JPG
+TDS90022|新界|荃灣區|屯門公路近汀九 - 西行(3) [TDS90022]|https://tdcctv.data.one.gov.hk/TDS90022.JPG
+TDS90023|新界|荃灣區|屯門公路近汀九 - 西行(4) [TDS90023]|https://tdcctv.data.one.gov.hk/TDS90023.JPG
+TDS90025|新界|荃灣區|屯門公路近深井 - 西行 (1) [TDS90025]|https://tdcctv.data.one.gov.hk/TDS90025.JPG
+TDS90026|新界|荃灣區|屯門公路近深井 - 西行 (2) [TDS90026]|https://tdcctv.data.one.gov.hk/TDS90026.JPG
+TDS90027|新界|荃灣區|屯門公路近深井 - 西行 (3) [TDS90027]|https://tdcctv.data.one.gov.hk/TDS90027.JPG
+TDS90028|新界|荃灣區|屯門公路近深井 - 西行 (4) [TDS90028]|https://tdcctv.data.one.gov.hk/TDS90028.JPG
+TDS90030|新界|荃灣區|屯門公路近深井 - 西行 (6) [TDS90030]|https://tdcctv.data.one.gov.hk/TDS90030.JPG
+TDS90031|新界|荃灣區|屯門公路近豪景花園 - 西行 (1) [TDS90031]|https://tdcctv.data.one.gov.hk/TDS90031.JPG
+TDS90032|新界|荃灣區|屯門公路近豪景花園 - 西行 (2) [TDS90032]|https://tdcctv.data.one.gov.hk/TDS90032.JPG
+TDS90033|新界|荃灣區|屯門公路近嘉龍村 - 西行 (1) [TDS90033]|https://tdcctv.data.one.gov.hk/TDS90033.JPG
+TDS90034|新界|屯門區|屯門公路近嘉龍村 - 西行 (2) [TDS90034]|https://tdcctv.data.one.gov.hk/TDS90034.JPG
+TDS90035|新界|屯門區|屯門公路近大欖 - 西行 [TDS90035]|https://tdcctv.data.one.gov.hk/TDS90035.JPG
+TDS90037|新界|屯門區|屯門公路近屯門公路巴士轉乘站- 西行(2) [TDS90037]|https://tdcctv.data.one.gov.hk/TDS90037.JPG
+TDS90038|新界|屯門區|屯門公路近懲教署已婚職員宿舍 - 西行 [TDS90038]|https://tdcctv.data.one.gov.hk/TDS90038.JPG
+TDS90039|新界|屯門區|屯門公路近青欖路 - 西行 [TDS90039]|https://tdcctv.data.one.gov.hk/TDS90039.JPG
+TDS90040|新界|屯門區|屯門公路近冠發街 - 西行 [TDS90040]|https://tdcctv.data.one.gov.hk/TDS90040.JPG
+TDS90041|新界|屯門區|屯門公路近小秀村 - 西行 [TDS90041]|https://tdcctv.data.one.gov.hk/TDS90041.JPG
+TDS90042|新界|屯門區|屯門公路近掃管笏路 - 西行 [TDS90042]|https://tdcctv.data.one.gov.hk/TDS90042.JPG
+TDS90043|新界|屯門區|屯門公路近哈羅香港國際學校 - 西行 (1) [TDS90043]|https://tdcctv.data.one.gov.hk/TDS90043.JPG
+TDS90044|新界|屯門區|屯門公路近哈羅香港國際學校 - 西行 (2) [TDS90044]|https://tdcctv.data.one.gov.hk/TDS90044.JPG
+TDS90045|新界|屯門區|屯門公路近青山灣入境事務中心 - 西行 [TDS90045]|https://tdcctv.data.one.gov.hk/TDS90045.JPG
+TDS90046|新界|屯門區|屯門公路近青山灣泳灘 - 西行 [TDS90046]|https://tdcctv.data.one.gov.hk/TDS90046.JPG
+TDS90048|新界|屯門區|屯門公路近新墟街市 - 北行 [TDS90048]|https://tdcctv.data.one.gov.hk/TDS90048.JPG
+TDS90049|新界|屯門區|屯門公路近新墟遊樂場 - 北行 [TDS90049]|https://tdcctv.data.one.gov.hk/TDS90049.JPG
+TDS90051|新界|屯門區|屯門公路近輕鐵鳳地站 - 北行 [TDS90051]|https://tdcctv.data.one.gov.hk/TDS90051.JPG
+TDS90052|新界|屯門區|屯門公路近港鐵兆康站 - 北行(1) [TDS90052]|https://tdcctv.data.one.gov.hk/TDS90052.JPG
+TDS90053|新界|屯門區|屯門公路近港鐵兆康站 - 北行(2) [TDS90053]|https://tdcctv.data.one.gov.hk/TDS90053.JPG
+TDS90055|新界|屯門區|元朗公路近港深西部公路 - 東行 (1) [TDS90055]|https://tdcctv.data.one.gov.hk/TDS90055.JPG
+TDS90056|新界|屯門區|元朗公路近港深西部公路 - 東行 (2) [TDS90056]|https://tdcctv.data.one.gov.hk/TDS90056.JPG
+TDS90057|新界|屯門區|元朗公路近港深西部公路 - 東行 (3) [TDS90057]|https://tdcctv.data.one.gov.hk/TDS90057.JPG
+TDS90058|新界|元朗區|元朗公路近丹桂村 - 東行 [TDS90058]|https://tdcctv.data.one.gov.hk/TDS90058.JPG
+TDS90059|新界|元朗區|元朗公路近水庫路 - 東行 [TDS90059]|https://tdcctv.data.one.gov.hk/TDS90059.JPG
+TDS90060|新界|元朗區|元朗公路近洪天路 - 東行 (1) [TDS90060]|https://tdcctv.data.one.gov.hk/TDS90060.JPG
+TDS90061|新界|元朗區|元朗公路近洪天路 - 東行 (2) [TDS90061]|https://tdcctv.data.one.gov.hk/TDS90061.JPG
+TDS90062|新界|元朗區|元朗公路近唐人新村路 - 東行 [TDS90062]|https://tdcctv.data.one.gov.hk/TDS90062.JPG
+TDS90063|新界|元朗區|元朗公路近唐人新村交匯處 - 東行 [TDS90063]|https://tdcctv.data.one.gov.hk/TDS90063.JPG
+TDS90065|新界|元朗區|元朗公路近公庵路 - 東行 [TDS90065]|https://tdcctv.data.one.gov.hk/TDS90065.JPG
+TDS90066|新界|元朗區|元朗公路近深涌村 - 東行 [TDS90066]|https://tdcctv.data.one.gov.hk/TDS90066.JPG
+TDS90067|新界|元朗區|元朗公路近十八鄉交匯處 - 東行 (1) [TDS90067]|https://tdcctv.data.one.gov.hk/TDS90067.JPG
+TDS90068|新界|元朗區|元朗公路近十八鄉交匯處 - 東行 (2) [TDS90068]|https://tdcctv.data.one.gov.hk/TDS90068.JPG
+TDS90069|新界|元朗區|元朗公路近博愛交匯處 - 東行 (1) [TDS90069]|https://tdcctv.data.one.gov.hk/TDS90069.JPG
+TDS90070|新界|元朗區|元朗公路近博愛交匯處 - 東行 (2) [TDS90070]|https://tdcctv.data.one.gov.hk/TDS90070.JPG
+TDS90071|新界|元朗區|元朗公路近朗暉路 - 東行 [TDS90071]|https://tdcctv.data.one.gov.hk/TDS90071.JPG
+TDS90072|新界|元朗區|元朗公路近青朗公路 - 東行 [TDS90072]|https://tdcctv.data.one.gov.hk/TDS90072.JPG
+TDS90073|新界|元朗區|新田公路近沙埔村 - 北行 [TDS90073]|https://tdcctv.data.one.gov.hk/TDS90073.JPG
+TDS90074|新界|元朗區|新田公路近模範鄉 - 北行 [TDS90074]|https://tdcctv.data.one.gov.hk/TDS90074.JPG
+TDS90075|新界|元朗區|新田公路近壆圍 - 北行 [TDS90075]|https://tdcctv.data.one.gov.hk/TDS90075.JPG
+TDS90076|新界|元朗區|新田公路近錦壆路東 - 北行 [TDS90076]|https://tdcctv.data.one.gov.hk/TDS90076.JPG
+TDS90077|新界|元朗區|新田公路近錦綉花園大道 - 北行 [TDS90077]|https://tdcctv.data.one.gov.hk/TDS90077.JPG
+TDS90078|新界|元朗區|新田公路近真善路 - 北行 [TDS90078]|https://tdcctv.data.one.gov.hk/TDS90078.JPG
+TDS90079|新界|元朗區|新田公路近洋葵徑 - 北行 [TDS90079]|https://tdcctv.data.one.gov.hk/TDS90079.JPG
+TDS90080|新界|元朗區|新田公路近加州花園大道 - 北行 [TDS90080]|https://tdcctv.data.one.gov.hk/TDS90080.JPG
+TDS90081|新界|元朗區|新田公路近米埔新村 - 北行 [TDS90081]|https://tdcctv.data.one.gov.hk/TDS90081.JPG
+TDS90082|新界|元朗區|新田公路近新田足球場 - 北行 [TDS90082]|https://tdcctv.data.one.gov.hk/TDS90082.JPG
+TDS90084|新界|元朗區|新田公路近青龍村 - 北行 [TDS90084]|https://tdcctv.data.one.gov.hk/TDS90084.JPG
+TDS90086|新界|元朗區|粉嶺公路近新田交匯處 - 東行 [TDS90086]|https://tdcctv.data.one.gov.hk/TDS90086.JPG
+TDS90089|新界|北區|粉嶺公路近古洞 - 東行 (1) [TDS90089]|https://tdcctv.data.one.gov.hk/TDS90089.JPG
+TDS90090|新界|北區|粉嶺公路近古洞 - 東行 (2) [TDS90090]|https://tdcctv.data.one.gov.hk/TDS90090.JPG
+TDS90091|新界|北區|粉嶺公路近古洞 - 東行 (3) [TDS90091]|https://tdcctv.data.one.gov.hk/TDS90091.JPG
+TDS90092|新界|北區|粉嶺公路近古洞 - 東行 (4) [TDS90092]|https://tdcctv.data.one.gov.hk/TDS90092.JPG
+TDS91001|新界|荃灣區|屯門公路近油柑頭村 - 東行 [TDS91001]|https://tdcctv.data.one.gov.hk/TDS91001.JPG
+TDS91002|新界|荃灣區|屯門公路近油柑頭二號配水庫 - 東行 [TDS91002]|https://tdcctv.data.one.gov.hk/TDS91002.JPG
+TDS91003|新界|荃灣區|屯門公路近恒麗苑 - 東行 [TDS91003]|https://tdcctv.data.one.gov.hk/TDS91003.JPG
+TDS91004|新界|荃灣區|屯門公路近汀九 - 東行 (1) [TDS91004]|https://tdcctv.data.one.gov.hk/TDS91004.JPG
+TDS91005|新界|荃灣區|屯門公路近汀九 - 東行 (2) [TDS91005]|https://tdcctv.data.one.gov.hk/TDS91005.JPG
+TDS91006|新界|荃灣區|屯門公路近汀九 - 東行 (3) [TDS91006]|https://tdcctv.data.one.gov.hk/TDS91006.JPG
+TDS91007|新界|荃灣區|屯門公路近汀九 - 東行 (4) [TDS91007]|https://tdcctv.data.one.gov.hk/TDS91007.JPG
+TDS91008|新界|荃灣區|屯門公路近汀九 - 東行 (5) [TDS91008]|https://tdcctv.data.one.gov.hk/TDS91008.JPG
+TDS91009|新界|荃灣區|屯門公路近深井 - 東行 (1) [TDS91009]|https://tdcctv.data.one.gov.hk/TDS91009.JPG
+TDS91010|新界|荃灣區|屯門公路近深井 - 東行 (2) [TDS91010]|https://tdcctv.data.one.gov.hk/TDS91010.JPG
+TDS91011|新界|荃灣區|屯門公路近深井 - 東行 (3) [TDS91011]|https://tdcctv.data.one.gov.hk/TDS91011.JPG
+TDS91013|新界|荃灣區|屯門公路近深井 - 東行 (5) [TDS91013]|https://tdcctv.data.one.gov.hk/TDS91013.JPG
+TDS91015|新界|荃灣區|屯門公路近豪景花園 - 東行 (1) [TDS91015]|https://tdcctv.data.one.gov.hk/TDS91015.JPG
+TDS91016|新界|荃灣區|屯門公路近豪景花園 - 東行 (2) [TDS91016]|https://tdcctv.data.one.gov.hk/TDS91016.JPG
+TDS91017|新界|荃灣區|屯門公路近嘉龍村 - 東行 (1) [TDS91017]|https://tdcctv.data.one.gov.hk/TDS91017.JPG
+TDS91018|新界|屯門區|屯門公路近嘉龍村 - 東行 (2) [TDS91018]|https://tdcctv.data.one.gov.hk/TDS91018.JPG
+TDS91019|新界|屯門區|屯門公路近大欖 - 東行 [TDS91019]|https://tdcctv.data.one.gov.hk/TDS91019.JPG
+TDS91020|新界|屯門區|屯門公路近屯門公路巴士轉乘站 - 東行 (1) [TDS91020]|https://tdcctv.data.one.gov.hk/TDS91020.JPG
+TDS91021|新界|屯門區|屯門公路近屯門公路巴士轉乘站 - 東行 (2) [TDS91021]|https://tdcctv.data.one.gov.hk/TDS91021.JPG
+TDS91023|新界|屯門區|屯門公路近冠發街 - 東行 [TDS91023]|https://tdcctv.data.one.gov.hk/TDS91023.JPG
+TDS91024|新界|屯門區|屯門公路近愛琴灣 - 東行 [TDS91024]|https://tdcctv.data.one.gov.hk/TDS91024.JPG
+TDS91025|新界|屯門區|屯門公路近小秀村 - 東行 [TDS91025]|https://tdcctv.data.one.gov.hk/TDS91025.JPG
+TDS91026|新界|屯門區|屯門公路近掃管笏路 - 東行 [TDS91026]|https://tdcctv.data.one.gov.hk/TDS91026.JPG
+TDS91027|新界|屯門區|屯門公路近哈羅香港國際學校 - 東行 (1) [TDS91027]|https://tdcctv.data.one.gov.hk/TDS91027.JPG
+TDS91028|新界|屯門區|屯門公路近哈羅香港國際學校 - 東行 (2) [TDS91028]|https://tdcctv.data.one.gov.hk/TDS91028.JPG
+TDS91029|新界|屯門區|屯門公路近青山灣入境事務中心 - 東行 [TDS91029]|https://tdcctv.data.one.gov.hk/TDS91029.JPG
+TDS91030|新界|屯門區|屯門公路近青山灣泳灘 - 東行 [TDS91030]|https://tdcctv.data.one.gov.hk/TDS91030.JPG
+TDS91031|新界|屯門區|屯門公路近屯門兆麟政府綜合大樓 - 南行 [TDS91031]|https://tdcctv.data.one.gov.hk/TDS91031.JPG
+TDS91040|新界|屯門區|元朗公路近港深西部公路 - 西行 (1) [TDS91040]|https://tdcctv.data.one.gov.hk/TDS91040.JPG
+TDS91041|新界|屯門區|元朗公路近港深西部公路 - 西行 (2) [TDS91041]|https://tdcctv.data.one.gov.hk/TDS91041.JPG
+TDS91042|新界|屯門區|元朗公路近港深西部公路 - 西行 (3) [TDS91042]|https://tdcctv.data.one.gov.hk/TDS91042.JPG
+TDS91044|新界|元朗區|元朗公路近洪天路 - 西行 (1) [TDS91044]|https://tdcctv.data.one.gov.hk/TDS91044.JPG
+TDS91045|新界|元朗區|元朗公路近洪天路 - 西行 (2) [TDS91045]|https://tdcctv.data.one.gov.hk/TDS91045.JPG
+TDS91046|新界|元朗區|元朗公路近唐人新村路 - 西行 [TDS91046]|https://tdcctv.data.one.gov.hk/TDS91046.JPG
+TDS91048|新界|元朗區|元朗公路近欖口村 - 西行 [TDS91048]|https://tdcctv.data.one.gov.hk/TDS91048.JPG
+TDS91049|新界|元朗區|元朗公路近公庵路 - 西行 [TDS91049]|https://tdcctv.data.one.gov.hk/TDS91049.JPG
+TDS91050|新界|元朗區|元朗公路近深涌村 - 西行 [TDS91050]|https://tdcctv.data.one.gov.hk/TDS91050.JPG
+TDS91051|新界|元朗區|元朗公路近十八鄉交匯處 - 西行 (1) [TDS91051]|https://tdcctv.data.one.gov.hk/TDS91051.JPG
+TDS91052|新界|元朗區|元朗公路近十八鄉交匯處 - 西行 (2) [TDS91052]|https://tdcctv.data.one.gov.hk/TDS91052.JPG
+TDS91053|新界|元朗區|元朗公路近博愛交匯處 - 西行 (1) [TDS91053]|https://tdcctv.data.one.gov.hk/TDS91053.JPG
+TDS91054|新界|元朗區|元朗公路近博愛交匯處 - 西行 (2) [TDS91054]|https://tdcctv.data.one.gov.hk/TDS91054.JPG
+TDS91055|新界|元朗區|元朗公路近朗暉路 - 西行 [TDS91055]|https://tdcctv.data.one.gov.hk/TDS91055.JPG
+TDS91056|新界|元朗區|元朗公路近青朗公路 - 西行 (1) [TDS91056]|https://tdcctv.data.one.gov.hk/TDS91056.JPG
+TDS91057|新界|元朗區|元朗公路近青朗公路 - 西行 (2) [TDS91057]|https://tdcctv.data.one.gov.hk/TDS91057.JPG
+TDS91058|新界|元朗區|新田公路近沙埔村 - 南行 [TDS91058]|https://tdcctv.data.one.gov.hk/TDS91058.JPG
+TDS91059|新界|元朗區|新田公路近模範鄉 - 南行 [TDS91059]|https://tdcctv.data.one.gov.hk/TDS91059.JPG
+TDS91060|新界|元朗區|新田公路近壆圍 - 南行 [TDS91060]|https://tdcctv.data.one.gov.hk/TDS91060.JPG
+TDS91061|新界|元朗區|新田公路近錦壆路東 - 南行 [TDS91061]|https://tdcctv.data.one.gov.hk/TDS91061.JPG
+TDS91062|新界|元朗區|新田公路近錦綉花園大道 - 南行 [TDS91062]|https://tdcctv.data.one.gov.hk/TDS91062.JPG
+TDS91063|新界|元朗區|新田公路近真善路 - 南行 [TDS91063]|https://tdcctv.data.one.gov.hk/TDS91063.JPG
+TDS91064|新界|元朗區|新田公路近洋葵徑 - 南行 [TDS91064]|https://tdcctv.data.one.gov.hk/TDS91064.JPG
+TDS91065|新界|元朗區|新田公路近加州花園大道 - 南行 [TDS91065]|https://tdcctv.data.one.gov.hk/TDS91065.JPG
+TDS91066|新界|元朗區|新田公路近米埔新村 - 南行 [TDS91066]|https://tdcctv.data.one.gov.hk/TDS91066.JPG
+TDS91067|新界|元朗區|新田公路近新田足球場 - 南行 [TDS91067]|https://tdcctv.data.one.gov.hk/TDS91067.JPG
+TDS91068|新界|元朗區|新田公路近米埔隴 - 南行 [TDS91068]|https://tdcctv.data.one.gov.hk/TDS91068.JPG
+TDS91069|新界|元朗區|新田公路近青龍村 - 南行 [TDS91069]|https://tdcctv.data.one.gov.hk/TDS91069.JPG
+TDS91070|新界|元朗區|新田公路近文天祥公園 - 南行 [TDS91070]|https://tdcctv.data.one.gov.hk/TDS91070.JPG
+TDS91071|新界|元朗區|新田公路近新田交匯處 - 南行 [TDS91071]|https://tdcctv.data.one.gov.hk/TDS91071.JPG
+TDS91073|新界|元朗區|粉嶺公路近洲頭村 - 西行 (2) [TDS91073]|https://tdcctv.data.one.gov.hk/TDS91073.JPG
+TDS91074|新界|北區|粉嶺公路近古洞 - 西行 (1) [TDS91074]|https://tdcctv.data.one.gov.hk/TDS91074.JPG
+TDS91075|新界|北區|粉嶺公路近古洞 - 西行 (2) [TDS91075]|https://tdcctv.data.one.gov.hk/TDS91075.JPG
+TDS91076|新界|北區|粉嶺公路近古洞 - 西行 (3) [TDS91076]|https://tdcctv.data.one.gov.hk/TDS91076.JPG
+TDS91077|新界|北區|粉嶺公路近古洞 - 西行 (4) [TDS91077]|https://tdcctv.data.one.gov.hk/TDS91077.JPG
+TDSAPR10001|香港島|南區|香港仔海傍道近香港仔魚類批發市場 - 東行 [TDSAPR10001]|https://tdcctv.data.one.gov.hk/TDSAPR10001.JPG
+TDSAPR20001|香港島|南區|香港仔海傍道近香港仔魚類批發市場 - 西行 [TDSAPR20001]|https://tdcctv.data.one.gov.hk/TDSAPR20001.JPG
+TDSCPRHSK10001|新界|屯門區|青山公路藍地段近藍地寵物公園 - 北行 [TDSCPRHSK10001]|https://tdcctv.data.one.gov.hk/TDSCPRHSK10001.JPG
+TDSCPRHSK10002|新界|屯門區|青山公路洪水橋段近順達街 - 北行 [TDSCPRHSK10002]|https://tdcctv.data.one.gov.hk/TDSCPRHSK10002.JPG
+TDSCPRHSK10003|新界|屯門區|青山公路洪水橋段近田廈路 - 北行 [TDSCPRHSK10003]|https://tdcctv.data.one.gov.hk/TDSCPRHSK10003.JPG
+TDSCPRHSK10004|新界|元朗區|青山公路洪水橋段近洪水橋輕鐵站 - 北行 [TDSCPRHSK10004]|https://tdcctv.data.one.gov.hk/TDSCPRHSK10004.JPG
+TDSCPRHSK20001|新界|屯門區|青山公路洪水橋段近順達街 - 南行 [TDSCPRHSK20001]|https://tdcctv.data.one.gov.hk/TDSCPRHSK20001.JPG
+TDSCPRHSK20002|新界|屯門區|青山公路洪水橋段近田廈路 - 南行 [TDSCPRHSK20002]|https://tdcctv.data.one.gov.hk/TDSCPRHSK20002.JPG
+TDSCPRHSK20003|新界|屯門區|青山公路洪水橋段近洪水橋大街 - 南行 [TDSCPRHSK20003]|https://tdcctv.data.one.gov.hk/TDSCPRHSK20003.JPG
+TDSCPRKC10001|新界|荃灣區|青山公路葵涌段近城門道 - 東行 [TDSCPRKC10001]|https://tdcctv.data.one.gov.hk/TDSCPRKC10001.JPG
+TDSCPRKC10002|新界|荃灣區|青山公路葵涌段近國瑞路公園 - 東行 [TDSCPRKC10002]|https://tdcctv.data.one.gov.hk/TDSCPRKC10002.JPG
+TDSCPRKC10003|新界|葵青區|青山公路葵涌段近業成街遊樂場 - 南行 [TDSCPRKC10003]|https://tdcctv.data.one.gov.hk/TDSCPRKC10003.JPG
+TDSCPRKC10004|新界|葵青區|青山公路葵涌段近大窩交匯處 - 南行 [TDSCPRKC10004]|https://tdcctv.data.one.gov.hk/TDSCPRKC10004.JPG
+TDSCPRKC20001|新界|荃灣區|青山公路荃灣段近德士古道天橋 - 西行 [TDSCPRKC20001]|https://tdcctv.data.one.gov.hk/TDSCPRKC20001.JPG
+TDSCPRKC20002|新界|荃灣區|青山公路葵涌段近國瑞路公園 - 西行 (1) [TDSCPRKC20002]|https://tdcctv.data.one.gov.hk/TDSCPRKC20002.JPG
+TDSCPRKC20003|新界|荃灣區|青山公路葵涌段近國瑞路公園 - 西行 (2) [TDSCPRKC20003]|https://tdcctv.data.one.gov.hk/TDSCPRKC20003.JPG
+TDSCPRKC20004|新界|葵青區|青山公路葵涌段近中葵涌公園 - 北行 (1) [TDSCPRKC20004]|https://tdcctv.data.one.gov.hk/TDSCPRKC20004.JPG
+TDSCPRKC20005|新界|葵青區|青山公路葵涌段近中葵涌公園 - 北行 (2) [TDSCPRKC20005]|https://tdcctv.data.one.gov.hk/TDSCPRKC20005.JPG
+TDSCPRLT10001|新界|屯門區|青山公路藍地段近藍地交匯處 - 北行 [TDSCPRLT10001]|https://tdcctv.data.one.gov.hk/TDSCPRLT10001.JPG
+TDSCPRLT10002|新界|屯門區|青山公路藍地段近妙法寺 - 北行 [TDSCPRLT10002]|https://tdcctv.data.one.gov.hk/TDSCPRLT10002.JPG
+TDSCPRLT20001|新界|屯門區|青山公路藍地段近藍地大街 - 南行 [TDSCPRLT20001]|https://tdcctv.data.one.gov.hk/TDSCPRLT20001.JPG
+TDSCPRLT20002|新界|屯門區|青山公路藍地段近福亨遊樂場 - 南行 [TDSCPRLT20002]|https://tdcctv.data.one.gov.hk/TDSCPRLT20002.JPG
+TDSCPRPS10001|新界|元朗區|青山公路屏山段近洪天路 - 東行 [TDSCPRPS10001]|https://tdcctv.data.one.gov.hk/TDSCPRPS10001.JPG
+TDSCPRPS10002|新界|元朗區|青山公路屏山段近灰沙圍 - 東行 [TDSCPRPS10002]|https://tdcctv.data.one.gov.hk/TDSCPRPS10002.JPG
+TDSCPRPS10003|新界|元朗區|青山公路屏山段近唐人新村遊樂場 - 東行 [TDSCPRPS10003]|https://tdcctv.data.one.gov.hk/TDSCPRPS10003.JPG
+TDSCPRPS10004|新界|元朗區|青山公路屏山段近屏山輕鐵站 - 東行 [TDSCPRPS10004]|https://tdcctv.data.one.gov.hk/TDSCPRPS10004.JPG
+TDSCPRPS20001|新界|元朗區|青山公路屏山段近洪天路 - 西行 [TDSCPRPS20001]|https://tdcctv.data.one.gov.hk/TDSCPRPS20001.JPG
+TDSCPRPS20002|新界|元朗區|青山公路屏山段近灰沙圍 - 西行 [TDSCPRPS20002]|https://tdcctv.data.one.gov.hk/TDSCPRPS20002.JPG
+TDSCPRPS20003|新界|元朗區|青山公路屏山段近唐人新村遊樂場 - 西行 [TDSCPRPS20003]|https://tdcctv.data.one.gov.hk/TDSCPRPS20003.JPG
+TDSCPRPS20004|新界|元朗區|青山公路屏山段近朗天路 - 西行 [TDSCPRPS20004]|https://tdcctv.data.one.gov.hk/TDSCPRPS20004.JPG
+TDSIEC10001|香港島|中西區|夏愨道近添美道 - 東行 [TDSIEC10001]|https://tdcctv.data.one.gov.hk/TDSIEC10001.JPG
+TDSIEC10002|香港島|灣仔區|夏愨道近香港演藝學院 - 東行 [TDSIEC10002]|https://tdcctv.data.one.gov.hk/TDSIEC10002.JPG
+TDSIEC10003|香港島|灣仔區|告士打道近告士打道花園 - 東行 [TDSIEC10003]|https://tdcctv.data.one.gov.hk/TDSIEC10003.JPG
+TDSIEC10004|香港島|灣仔區|告士打道近史釗域道 - 東行 [TDSIEC10004]|https://tdcctv.data.one.gov.hk/TDSIEC10004.JPG
+TDSIEC20001|香港島|灣仔區|告士打道近菲林明道 - 西行 [TDSIEC20001]|https://tdcctv.data.one.gov.hk/TDSIEC20001.JPG
+TDSIEC20002|香港島|灣仔區|告士打道近灣仔運動場 - 西行 [TDSIEC20002]|https://tdcctv.data.one.gov.hk/TDSIEC20002.JPG
+TDSJCR10001|新界|北區|馬會道近粉嶺官立小學 - 南行 [TDSJCR10001]|https://tdcctv.data.one.gov.hk/TDSJCR10001.JPG
+TDSJCR10002|新界|北區|馬會道近粉嶺公路 - 南行 [TDSJCR10002]|https://tdcctv.data.one.gov.hk/TDSJCR10002.JPG
+TDSJCR20001|新界|北區|馬會道近粉嶺官立小學 - 北行 [TDSJCR20001]|https://tdcctv.data.one.gov.hk/TDSJCR20001.JPG
+TDSJCR20002|新界|北區|馬會道近粉嶺公路 - 北行 [TDSJCR20002]|https://tdcctv.data.one.gov.hk/TDSJCR20002.JPG
+TDSLFR10001|新界|屯門區|龍富路近皇珠路 - 東行 [TDSLFR10001]|https://tdcctv.data.one.gov.hk/TDSLFR10001.JPG
+TDSLFR10002|新界|屯門區|皇珠路近海皇路 - 東行 [TDSLFR10002]|https://tdcctv.data.one.gov.hk/TDSLFR10002.JPG
+TDSLFR10003|新界|屯門區|皇珠路近屯門鄉事會路 - 東行 [TDSLFR10003]|https://tdcctv.data.one.gov.hk/TDSLFR10003.JPG
+TDSLFR20001|新界|屯門區|皇珠路近海皇路 - 西行 [TDSLFR20001]|https://tdcctv.data.one.gov.hk/TDSLFR20001.JPG
+TDSLFR20002|新界|屯門區|皇珠路近屯門鄉事會路 - 西行 [TDSLFR20002]|https://tdcctv.data.one.gov.hk/TDSLFR20002.JPG
+TDSLTR10001|新界|元朗區|朗天路近天福路 - 南行 [TDSLTR10001]|https://tdcctv.data.one.gov.hk/TDSLTR10001.JPG
+TDSLTR10002|新界|元朗區|朗天路近庸園路 - 南行 [TDSLTR10002]|https://tdcctv.data.one.gov.hk/TDSLTR10002.JPG
+TDSLTR10003|新界|元朗區|朗天路近水邊圍交匯處 - 南行 [TDSLTR10003]|https://tdcctv.data.one.gov.hk/TDSLTR10003.JPG
+TDSLTR10004|新界|元朗區|朗天路近唐人新村交匯處 - 南行 [TDSLTR10004]|https://tdcctv.data.one.gov.hk/TDSLTR10004.JPG
+TDSLTR20001|新界|元朗區|朗天路近天福路 - 北行 [TDSLTR20001]|https://tdcctv.data.one.gov.hk/TDSLTR20001.JPG
+TDSLTR20002|新界|元朗區|朗天路近庸園路 - 北行 [TDSLTR20002]|https://tdcctv.data.one.gov.hk/TDSLTR20002.JPG
+TDSLTR20003|新界|元朗區|朗天路近水邊圍交匯處 - 北行 [TDSLTR20003]|https://tdcctv.data.one.gov.hk/TDSLTR20003.JPG
+TDSLTR20004|新界|元朗區|朗天路近唐人新村交匯處 - 北行 [TDSLTR20004]|https://tdcctv.data.one.gov.hk/TDSLTR20004.JPG
+TDSMOSB10001|新界|沙田區|馬鞍山繞道近恆輝街公園 - 東行 [TDSMOSB10001]|https://tdcctv.data.one.gov.hk/TDSMOSB10001.JPG
+TDSMOSB10002|新界|沙田區|馬鞍山繞道近馬鞍山消防局 - 東行 [TDSMOSB10002]|https://tdcctv.data.one.gov.hk/TDSMOSB10002.JPG
+TDSMOSB10003|新界|沙田區|馬鞍山繞道近馬鞍山配水庫 - 東行 [TDSMOSB10003]|https://tdcctv.data.one.gov.hk/TDSMOSB10003.JPG
+TDSMOSB10004|新界|沙田區|馬鞍山繞道近利安邨 - 東行 [TDSMOSB10004]|https://tdcctv.data.one.gov.hk/TDSMOSB10004.JPG
+TDSMOSB10005|新界|沙田區|馬鞍山繞道近樟木頭 - 東行 [TDSMOSB10005]|https://tdcctv.data.one.gov.hk/TDSMOSB10005.JPG
+TDSMOSB20001|新界|沙田區|馬鞍山繞道近恆輝街公園 - 西行 [TDSMOSB20001]|https://tdcctv.data.one.gov.hk/TDSMOSB20001.JPG
+TDSMOSB20002|新界|沙田區|馬鞍山繞道近馬鞍山消防局 - 西行 [TDSMOSB20002]|https://tdcctv.data.one.gov.hk/TDSMOSB20002.JPG
+TDSMOSB20003|新界|沙田區|馬鞍山繞道近馬鞍山配水庫 - 西行 [TDSMOSB20003]|https://tdcctv.data.one.gov.hk/TDSMOSB20003.JPG
+TDSMOSB20004|新界|沙田區|馬鞍山繞道近利安邨 - 西行 [TDSMOSB20004]|https://tdcctv.data.one.gov.hk/TDSMOSB20004.JPG
+TDSMOSB20005|新界|沙田區|馬鞍山繞道近烏溪沙港鐵站 - 西行 [TDSMOSB20005]|https://tdcctv.data.one.gov.hk/TDSMOSB20005.JPG
+TDSMOSB20006|新界|沙田區|馬鞍山繞道近樟木頭 - 西行 [TDSMOSB20006]|https://tdcctv.data.one.gov.hk/TDSMOSB20006.JPG
+TDSMOSR10001|新界|沙田區|馬鞍山路近亞公角漁民新村 - 北行 [TDSMOSR10001]|https://tdcctv.data.one.gov.hk/TDSMOSR10001.JPG
+TDSMOSR10002|新界|沙田區|馬鞍山路近大水坑港鐵站 - 北行 [TDSMOSR10002]|https://tdcctv.data.one.gov.hk/TDSMOSR10002.JPG
+TDSMOSR10003|新界|沙田區|馬鞍山路近恆泰路 - 北行 [TDSMOSR10003]|https://tdcctv.data.one.gov.hk/TDSMOSR10003.JPG
+TDSMOSR20001|新界|沙田區|馬鞍山路近大水坑港鐵站 - 南行 [TDSMOSR20001]|https://tdcctv.data.one.gov.hk/TDSMOSR20001.JPG
+TDSMOSR20002|新界|沙田區|馬鞍山路近恆泰路 - 南行 [TDSMOSR20002]|https://tdcctv.data.one.gov.hk/TDSMOSR20002.JPG
+TDSNCWBR10001|九龍|觀塘區|新清水灣道近聖若瑟英文中學 - 東行 [TDSNCWBR10001]|https://tdcctv.data.one.gov.hk/TDSNCWBR10001.JPG
+TDSNCWBR10002|九龍|觀塘區|新清水灣道近順利紀律部隊宿舍 - 東行 (1) [TDSNCWBR10002]|https://tdcctv.data.one.gov.hk/TDSNCWBR10002.JPG
+TDSNCWBR10003|九龍|觀塘區|新清水灣道近順利紀律部隊宿舍 - 東行 (2) [TDSNCWBR10003]|https://tdcctv.data.one.gov.hk/TDSNCWBR10003.JPG
+TDSNCWBR10004|九龍|觀塘區|新清水灣道近新清水灣道休憩處 - 東行 [TDSNCWBR10004]|https://tdcctv.data.one.gov.hk/TDSNCWBR10004.JPG
+TDSNCWBR20001|九龍|觀塘區|新清水灣道近順利紀律部隊宿舍 - 西行 (1) [TDSNCWBR20001]|https://tdcctv.data.one.gov.hk/TDSNCWBR20001.JPG
+TDSNCWBR20002|九龍|觀塘區|新清水灣道近順利紀律部隊宿舍 - 西行 (2) [TDSNCWBR20002]|https://tdcctv.data.one.gov.hk/TDSNCWBR20002.JPG
+TDSNCWBR20003|九龍|觀塘區|新清水灣道近新清水灣道休憩處 - 西行 [TDSNCWBR20003]|https://tdcctv.data.one.gov.hk/TDSNCWBR20003.JPG
+TDSNCWBR20004|新界|西貢區|新清水灣道近安秀道 - 西行 [TDSNCWBR20004]|https://tdcctv.data.one.gov.hk/TDSNCWBR20004.JPG
+TDSPBH10001|新界|荃灣區|竹篙灣公路近北大嶼山公路 - 南行 [TDSPBH10001]|https://tdcctv.data.one.gov.hk/TDSPBH10001.JPG
+TDSPBH10002|新界|荃灣區|竹篙灣公路近迪欣湖活動中心 - 南行 [TDSPBH10002]|https://tdcctv.data.one.gov.hk/TDSPBH10002.JPG
+TDSPBH20001|新界|荃灣區|竹篙灣公路近北大嶼山公路 - 北行 [TDSPBH20001]|https://tdcctv.data.one.gov.hk/TDSPBH20001.JPG
+TDSPBH20002|新界|荃灣區|竹篙灣公路近迪欣湖活動中心 - 北行 [TDSPBH20002]|https://tdcctv.data.one.gov.hk/TDSPBH20002.JPG
+TDSPERE10001|九龍|九龍城區|太子道東近打鼓嶺道 - 北行 [TDSPERE10001]|https://tdcctv.data.one.gov.hk/TDSPERE10001.JPG
+TDSPERE10002|九龍|九龍城區|太子道東近李求恩紀念中學 - 北行 [TDSPERE10002]|https://tdcctv.data.one.gov.hk/TDSPERE10002.JPG
+TDSPERE20001|九龍|九龍城區|太子道東近富豪東方酒店 - 南行 [TDSPERE20001]|https://tdcctv.data.one.gov.hk/TDSPERE20001.JPG
+TDSPERE20002|九龍|九龍城區|太子道東近李求恩紀念中學 - 南行 [TDSPERE20002]|https://tdcctv.data.one.gov.hk/TDSPERE20002.JPG
+TDSSPWR10001|香港島|南區|薄扶林道近聖保羅書院小學 - 東行 [TDSSPWR10001]|https://tdcctv.data.one.gov.hk/TDSSPWR10001.JPG
+TDSSPWR10002|香港島|南區|石排灣道近華貴邨 - 東行 [TDSSPWR10002]|https://tdcctv.data.one.gov.hk/TDSSPWR10002.JPG
+TDSSPWR10003|香港島|南區|石排灣道近石排灣道遊樂場 - 東行 [TDSSPWR10003]|https://tdcctv.data.one.gov.hk/TDSSPWR10003.JPG
+TDSSPWR20001|香港島|南區|石排灣道近華富道 - 西行 [TDSSPWR20001]|https://tdcctv.data.one.gov.hk/TDSSPWR20001.JPG
+TDSSPWR20002|香港島|南區|石排灣道近華貴邨 - 西行 [TDSSPWR20002]|https://tdcctv.data.one.gov.hk/TDSSPWR20002.JPG
+TDSSPWR20003|香港島|南區|石排灣道近石排灣道遊樂場 - 西行 [TDSSPWR20003]|https://tdcctv.data.one.gov.hk/TDSSPWR20003.JPG
+TDSTCKR10001|新界|沙田區|大涌橋路近城門河第一海濱花園 - 北行 [TDSTCKR10001]|https://tdcctv.data.one.gov.hk/TDSTCKR10001.JPG
+TDSTCKR10002|新界|沙田區|大涌橋路近沙田圍路 - 北行 [TDSTCKR10002]|https://tdcctv.data.one.gov.hk/TDSTCKR10002.JPG
+TDSTCKR10003|新界|沙田區|大涌橋路近崗背街休憩花園 - 北行 [TDSTCKR10003]|https://tdcctv.data.one.gov.hk/TDSTCKR10003.JPG
+TDSTCKR10004|新界|沙田區|大涌橋路近沙田路 - 北行 [TDSTCKR10004]|https://tdcctv.data.one.gov.hk/TDSTCKR10004.JPG
+TDSTCKR20001|新界|沙田區|大涌橋路近沙田圍路 - 南行 [TDSTCKR20001]|https://tdcctv.data.one.gov.hk/TDSTCKR20001.JPG
+TDSTCKR20002|新界|沙田區|大涌橋路近崗背街休憩花園 - 南行 [TDSTCKR20002]|https://tdcctv.data.one.gov.hk/TDSTCKR20002.JPG
+TDSTCKR20004|新界|沙田區|大涌橋路近城門河第二海濱花園 - 南行 [TDSTCKR20004]|https://tdcctv.data.one.gov.hk/TDSTCKR20004.JPG
+TDSTKR10001|新界|大埔區|汀角路近雅景花園 - 東行 [TDSTKR10001]|https://tdcctv.data.one.gov.hk/TDSTKR10001.JPG
+TDSTKR10002|新界|大埔區|汀角路近珀麗高爾夫球會高爾夫練習場 - 東行 [TDSTKR10002]|https://tdcctv.data.one.gov.hk/TDSTKR10002.JPG
+TDSTKR10003|新界|大埔區|汀角路近大貴街 - 東行 [TDSTKR10003]|https://tdcctv.data.one.gov.hk/TDSTKR10003.JPG
+TDSTKR10004|新界|大埔區|汀角路近汀慶路 - 東行 [TDSTKR10004]|https://tdcctv.data.one.gov.hk/TDSTKR10004.JPG
+TDSTKR10005|新界|大埔區|汀角路近大富街變電站 - 東行 [TDSTKR10005]|https://tdcctv.data.one.gov.hk/TDSTKR10005.JPG
+TDSTKR10006|新界|大埔區|汀角路近鳳園路 - 東行 [TDSTKR10006]|https://tdcctv.data.one.gov.hk/TDSTKR10006.JPG
+TDSTKR10007|新界|大埔區|汀角路近魚角村休憩處 - 東行 [TDSTKR10007]|https://tdcctv.data.one.gov.hk/TDSTKR10007.JPG
+TDSTKR10008|新界|大埔區|汀角路近頌雅路 - 東行 [TDSTKR10008]|https://tdcctv.data.one.gov.hk/TDSTKR10008.JPG
+TDSTKR20001|新界|大埔區|汀角路近三門仔路 - 西行 [TDSTKR20001]|https://tdcctv.data.one.gov.hk/TDSTKR20001.JPG
+TDSTKR20002|新界|大埔區|汀角路近雅景花園 - 西行 [TDSTKR20002]|https://tdcctv.data.one.gov.hk/TDSTKR20002.JPG
+TDSTKR20003|新界|大埔區|汀角路近露輝路 - 西行 [TDSTKR20003]|https://tdcctv.data.one.gov.hk/TDSTKR20003.JPG
+TDSTKR20004|新界|大埔區|汀角路近汀慶路 - 西行 [TDSTKR20004]|https://tdcctv.data.one.gov.hk/TDSTKR20004.JPG
+TDSTKR20005|新界|大埔區|汀角路近大富街變電站 - 西行 [TDSTKR20005]|https://tdcctv.data.one.gov.hk/TDSTKR20005.JPG
+TDSTKR20006|新界|大埔區|汀角路近大發街 - 西行 [TDSTKR20006]|https://tdcctv.data.one.gov.hk/TDSTKR20006.JPG
+TDSTKR20007|新界|大埔區|汀角路近魚角 - 西行 [TDSTKR20007]|https://tdcctv.data.one.gov.hk/TDSTKR20007.JPG
+TDSTKR20008|新界|大埔區|汀角路近大福街 - 西行 [TDSTKR20008]|https://tdcctv.data.one.gov.hk/TDSTKR20008.JPG
+TDSTKR20009|新界|大埔區|汀角路近安埔路 - 西行 [TDSTKR20009]|https://tdcctv.data.one.gov.hk/TDSTKR20009.JPG
+TDSTPR10002|新界|大埔區|大埔公路大埔滘段近大埔滘食水抽水站 - 南行 [TDSTPR10002]|https://tdcctv.data.one.gov.hk/TDSTPR10002.JPG
+TDSTPR10003|新界|大埔區|大埔公路大埔滘段近逸遙路 - 南行 [TDSTPR10003]|https://tdcctv.data.one.gov.hk/TDSTPR10003.JPG
+TDSTPR10004|新界|大埔區|大埔公路大埔滘段近荔枝坑 - 南行 [TDSTPR10004]|https://tdcctv.data.one.gov.hk/TDSTPR10004.JPG
+TDSTPR10005|新界|大埔區|大埔公路大埔滘段近大埔滘花園 - 南行 [TDSTPR10005]|https://tdcctv.data.one.gov.hk/TDSTPR10005.JPG
+TDSTPR10006|新界|大埔區|大埔公路大埔滘段近大埔滘公園 - 南行 [TDSTPR10006]|https://tdcctv.data.one.gov.hk/TDSTPR10006.JPG
+TDSTPR10007|新界|大埔區|大埔公路大埔滘段近香港日本人學校大埔校 - 南行 [TDSTPR10007]|https://tdcctv.data.one.gov.hk/TDSTPR10007.JPG
+TDSTPR10008|新界|大埔區|大埔公路大埔滘段近保良局田家炳千禧小學 - 南行 [TDSTPR10008]|https://tdcctv.data.one.gov.hk/TDSTPR10008.JPG
+TDSTPR10009|新界|大埔區|大埔公路大埔滘段近樟樹灘路 - 南行 [TDSTPR10009]|https://tdcctv.data.one.gov.hk/TDSTPR10009.JPG
+TDSTPR10010|新界|大埔區|大埔公路大埔滘段近觀海崇庭 - 南行 [TDSTPR10010]|https://tdcctv.data.one.gov.hk/TDSTPR10010.JPG
+TDSTPR10011|新界|沙田區|大埔公路馬料水段近大埔尾 - 南行 [TDSTPR10011]|https://tdcctv.data.one.gov.hk/TDSTPR10011.JPG
+TDSTPR10012|新界|沙田區|大埔公路馬料水段近赤泥坪 - 南行 [TDSTPR10012]|https://tdcctv.data.one.gov.hk/TDSTPR10012.JPG
+TDSTPR10013|新界|沙田區|大埔公路馬料水段近大學道 - 南行 [TDSTPR10013]|https://tdcctv.data.one.gov.hk/TDSTPR10013.JPG
+TDSTPR10014|新界|沙田區|大埔公路馬料水段近雍雅山 - 南行 [TDSTPR10014]|https://tdcctv.data.one.gov.hk/TDSTPR10014.JPG
+TDSTPR10015|新界|沙田區|大埔公路馬料水段近香港凱悅酒店 - 南行 [TDSTPR10015]|https://tdcctv.data.one.gov.hk/TDSTPR10015.JPG
+TDSTPR10016|新界|沙田區|大埔公路馬料水段近九肚山路 - 南行 [TDSTPR10016]|https://tdcctv.data.one.gov.hk/TDSTPR10016.JPG
+TDSTPR20001|新界|大埔區|大埔公路大埔滘段近大埔滘食水抽水站 - 北行 [TDSTPR20001]|https://tdcctv.data.one.gov.hk/TDSTPR20001.JPG
+TDSTPR20002|新界|大埔區|大埔公路大埔滘段近燕子里 - 北行 [TDSTPR20002]|https://tdcctv.data.one.gov.hk/TDSTPR20002.JPG
+TDSTPR20003|新界|大埔區|大埔公路大埔滘段近荔枝坑 - 北行 [TDSTPR20003]|https://tdcctv.data.one.gov.hk/TDSTPR20003.JPG
+TDSTPR20004|新界|大埔區|大埔公路大埔滘段近大埔滘公園 - 北行 [TDSTPR20004]|https://tdcctv.data.one.gov.hk/TDSTPR20004.JPG
+TDSTPR20005|新界|大埔區|大埔公路大埔滘段近香港日本人學校大埔校 - 北行 [TDSTPR20005]|https://tdcctv.data.one.gov.hk/TDSTPR20005.JPG
+TDSTPR20006|新界|大埔區|大埔公路大埔滘段近保良局田家炳千禧小學 - 北行 [TDSTPR20006]|https://tdcctv.data.one.gov.hk/TDSTPR20006.JPG
+TDSTPR20007|新界|大埔區|大埔公路大埔滘段近樟樹灘路 - 北行 [TDSTPR20007]|https://tdcctv.data.one.gov.hk/TDSTPR20007.JPG
+TDSTPR20008|新界|大埔區|大埔公路大埔滘段近觀海崇庭 - 北行 [TDSTPR20008]|https://tdcctv.data.one.gov.hk/TDSTPR20008.JPG
+TDSTPR20009|新界|大埔區|大埔公路大埔滘段近大埔尾 - 北行 [TDSTPR20009]|https://tdcctv.data.one.gov.hk/TDSTPR20009.JPG
+TDSTPR20010|新界|沙田區|大埔公路馬料水段近赤泥坪 - 北行 [TDSTPR20010]|https://tdcctv.data.one.gov.hk/TDSTPR20010.JPG
+TDSTPR20011|新界|沙田區|大埔公路馬料水段近大學道 - 北行 [TDSTPR20011]|https://tdcctv.data.one.gov.hk/TDSTPR20011.JPG
+TDSTPR20012|新界|沙田區|大埔公路馬料水段近雍雅山 - 北行 [TDSTPR20012]|https://tdcctv.data.one.gov.hk/TDSTPR20012.JPG
+TDSTPR20013|新界|沙田區|大埔公路馬料水段近大學港鐵站 - 北行 [TDSTPR20013]|https://tdcctv.data.one.gov.hk/TDSTPR20013.JPG
+TDSTPR20014|新界|沙田區|大埔公路馬料水段近沙田污水處理廠 - 北行 [TDSTPR20014]|https://tdcctv.data.one.gov.hk/TDSTPR20014.JPG
+TDSTPTWR10001|新界|大埔區|大埔太和路近大埔藝術中心 - 東行 [TDSTPTWR10001]|https://tdcctv.data.one.gov.hk/TDSTPTWR10001.JPG
+TDSTPTWR10002|新界|大埔區|大埔太和路近新界北總區警察總部 - 東行 [TDSTPTWR10002]|https://tdcctv.data.one.gov.hk/TDSTPTWR10002.JPG
+TDSTPTWR20001|新界|大埔區|大埔太和路近新界北總區警察總部 - 西行 [TDSTPTWR20001]|https://tdcctv.data.one.gov.hk/TDSTPTWR20001.JPG
+TDSTPTWR20002|新界|大埔區|大埔太和路近完善公園 - 西行 [TDSTPTWR20002]|https://tdcctv.data.one.gov.hk/TDSTPTWR20002.JPG
+TDSTTR10001|新界|屯門區|青田路近青田遊樂場 - 東行 [TDSTTR10001]|https://tdcctv.data.one.gov.hk/TDSTTR10001.JPG
+TDSTTR10002|新界|屯門區|青田路近屯門鄧肇堅運動場 - 東行 [TDSTTR10002]|https://tdcctv.data.one.gov.hk/TDSTTR10002.JPG
+TDSTTR10003|新界|屯門區|青田路近屯門醫院 - 東行 [TDSTTR10003]|https://tdcctv.data.one.gov.hk/TDSTTR10003.JPG
+TDSTTR20001|新界|屯門區|青田路近青田遊樂場 - 西行 [TDSTTR20001]|https://tdcctv.data.one.gov.hk/TDSTTR20001.JPG
+TDSTTR20002|新界|屯門區|青田路近屯門醫院 - 西行 [TDSTTR20002]|https://tdcctv.data.one.gov.hk/TDSTTR20002.JPG
+TDSTYR10001|新界|元朗區|天影路近天華路 - 北行 [TDSTYR10001]|https://tdcctv.data.one.gov.hk/TDSTYR10001.JPG
+TDSTYR10002|新界|元朗區|天影路近天秀路 - 北行 [TDSTYR10002]|https://tdcctv.data.one.gov.hk/TDSTYR10002.JPG
+TDSTYR10003|新界|元朗區|天影路近天月路 - 北行 [TDSTYR10003]|https://tdcctv.data.one.gov.hk/TDSTYR10003.JPG
+TDSTYR20001|新界|元朗區|天影路近天秀路 - 南行 [TDSTYR20001]|https://tdcctv.data.one.gov.hk/TDSTYR20001.JPG
+TDSTYR20002|新界|元朗區|天影路近天月路 - 南行 [TDSTYR20002]|https://tdcctv.data.one.gov.hk/TDSTYR20002.JPG
+TDSTYR20003|新界|元朗區|天影路近流浮山消防局暨救護站 - 西行 [TDSTYR20003]|https://tdcctv.data.one.gov.hk/TDSTYR20003.JPG
+TDSYSR10001|新界|大埔區|完善路近元洲仔公園 - 北行 [TDSYSR10001]|https://tdcctv.data.one.gov.hk/TDSYSR10001.JPG
+TDSYSR10002|新界|大埔區|完善路近大埔太和路 - 北行 [TDSYSR10002]|https://tdcctv.data.one.gov.hk/TDSYSR10002.JPG
+TDSYSR10003|新界|大埔區|完善路近大發街 - 北行 [TDSYSR10003]|https://tdcctv.data.one.gov.hk/TDSYSR10003.JPG
+TDSYSR20001|新界|大埔區|完善路近大埔太和路 - 南行 [TDSYSR20001]|https://tdcctv.data.one.gov.hk/TDSYSR20001.JPG
+TDSYSR20002|新界|大埔區|完善路近大發街 - 南行 [TDSYSR20002]|https://tdcctv.data.one.gov.hk/TDSYSR20002.JPG
+TDSYSR20003|新界|大埔區|完善路近大福街 - 南行 [TDSYSR20003]|https://tdcctv.data.one.gov.hk/TDSYSR20003.JPG
+AID01113|九龍|油尖旺區|公主道近君頤峰 - 北行[AID01113]|https://tdcctv.data.one.gov.hk/AID01113.JPG
+AID01122|九龍|九龍城區|窩打老道近和域道 - 北行 [AID01122]|https://tdcctv.data.one.gov.hk/AID01122.JPG
+AID01133|新界|沙田區|沙田路近城門河 - 北行(1) [AID01133]|https://tdcctv.data.one.gov.hk/AID01133.JPG
+AID01202|九龍|九龍城區|窩打老道近和域道 - 南行 [AID01202]|https://tdcctv.data.one.gov.hk/AID01202.JPG
+AID07212|九龍|黃大仙區|龍翔道近龍翔道公園 - 東行 [AID07212]|https://tdcctv.data.one.gov.hk/AID07212.JPG
+AID07106|九龍|觀塘區|將軍澳道近將軍澳道變電站 - 西行 [AID07106]|https://tdcctv.data.one.gov.hk/AID07106.JPG
+AID07116|九龍|黃大仙區|龍翔道近彩虹邨金漢樓 - 西行 [AID07116]|https://tdcctv.data.one.gov.hk/AID07116.JPG
+AID07118|九龍|黃大仙區|龍翔道近蒲崗村道 - 西行 [AID07118]|https://tdcctv.data.one.gov.hk/AID07118.JPG
+AID07119|九龍|黃大仙區|龍翔道近黃大仙下邨（二區）龍安樓 - 西行 [AID07119]|https://tdcctv.data.one.gov.hk/AID07119.JPG
+AID07208|九龍|深水埗區|龍翔道近筆架山花園第二期15座 - 東行 [AID07208]|https://tdcctv.data.one.gov.hk/AID07208.JPG
+AID07215|九龍|黃大仙區|龍翔道近豪苑 - 東行 [AID07215]|https://tdcctv.data.one.gov.hk/AID07215.JPG
+AID07216|九龍|黃大仙區|龍翔道近龍蟠苑商塲 - 東行 [AID07216]|https://tdcctv.data.one.gov.hk/AID07216.JPG
+AID07217|九龍|黃大仙區|龍翔道近南蓮園池 - 東行 [AID07217]|https://tdcctv.data.one.gov.hk/AID07217.JPG
+AID07218|九龍|黃大仙區|龍翔道近牛池灣村遊樂塲 - 東行 [AID07218]|https://tdcctv.data.one.gov.hk/AID07218.JPG
+AID07223|九龍|觀塘區|觀塘道近富裕大廈 - 東行 [AID07223]|https://tdcctv.data.one.gov.hk/AID07223.JPG
+AID07226|九龍|觀塘區|觀塘道近香港學生輔助會 - 東行 [AID07226]|https://tdcctv.data.one.gov.hk/AID07226.JPG
+TDSTCKR20003|新界|沙田區|大涌橋路近沙田路 - 南行 [TDSTCKR20003]|https://tdcctv.data.one.gov.hk/TDSTCKR20003.JPG
+TDSTPR10001|新界|大埔區|大埔公路元洲仔段近廣宏街 - 南行 [TDSTPR10001]|https://tdcctv.data.one.gov.hk/TDSTPR10001.JPG
+TDS90064|新界|元朗區|元朗公路近欖口村 - 東行 [TDS90064]|https://tdcctv.data.one.gov.hk/TDS90064.JPG
+TDS90083|新界|元朗區|新田公路近米埔隴 - 北行 [TDS90083]|https://tdcctv.data.one.gov.hk/TDS90083.JPG
+TDS90085|新界|元朗區|新田公路近文天祥公園 - 北行 [TDS90085]|https://tdcctv.data.one.gov.hk/TDS90085.JPG
+TDS90087|新界|元朗區|粉嶺公路近洲頭村 - 東行 (1) [TDS90087]|https://tdcctv.data.one.gov.hk/TDS90087.JPG
+TDS91043|新界|元朗區|元朗公路近水庫路 - 西行 [TDS91043]|https://tdcctv.data.one.gov.hk/TDS91043.JPG
+TDS91032|新界|屯門區|屯門公路近置樂花園 - 南行 [TDS91032]|https://tdcctv.data.one.gov.hk/TDS91032.JPG
+TDS91047|新界|元朗區|元朗公路近唐人新村交匯處 - 西行 [TDS91047]|https://tdcctv.data.one.gov.hk/TDS91047.JPG
+TDS91072|新界|元朗區|粉嶺公路近洲頭村 - 西行 (1) [TDS91072]|https://tdcctv.data.one.gov.hk/TDS91072.JPG
+AID01119|九龍|九龍城區|窩打老道近對衡道- 北行 [AID01119]|https://tdcctv.data.one.gov.hk/AID01119.JPG
+AID01205|九龍|九龍城區|窩打老道近美國國際學校 - 南行 [AID01205]|https://tdcctv.data.one.gov.hk/AID01205.JPG
+AID07105|九龍|觀塘區|將軍澳道近連德道 - 西行 [AID07105]|https://tdcctv.data.one.gov.hk/AID07105.JPG
+AID07108|九龍|觀塘區|觀塘道近翠屛道 - 西行 [AID07108]|https://tdcctv.data.one.gov.hk/AID07108.JPG
+AID07109|九龍|觀塘區|觀塘道近嘉域大廈 - 西行 [AID07109]|https://tdcctv.data.one.gov.hk/AID07109.JPG
+AID07111|九龍|觀塘區|觀塘道近欣榮大廈 - 西行 [AID07111]|https://tdcctv.data.one.gov.hk/AID07111.JPG
+AID07113|九龍|觀塘區|觀塘道近九龍灣聖若翰天主敎小學 - 西行 [AID07113]|https://tdcctv.data.one.gov.hk/AID07113.JPG
+AID07214|九龍|黃大仙區|龍翔道近黃大仙中心北館 - 東行 [AID07214]|https://tdcctv.data.one.gov.hk/AID07214.JPG
+TDS10003|新界|沙田區|沙田路近威爾斯親王醫院 - 南行 [TDS10003]|https://tdcctv.data.one.gov.hk/TDS10003.JPG
+TDS20006|新界|沙田區|大老山公路近沙田醫院 - 南行(1) [TDS20006]|https://tdcctv.data.one.gov.hk/TDS20006.JPG
+TDS90024|新界|荃灣區|屯門公路近汀九 - 西行(5) [TDS90024]|https://tdcctv.data.one.gov.hk/TDS90024.JPG
+TDS90029|新界|荃灣區|屯門公路近深井 - 西行 (5) [TDS90029]|https://tdcctv.data.one.gov.hk/TDS90029.JPG
+TDS90036|新界|屯門區|屯門公路近屯門公路巴士轉乘站- 西行(1) [TDS90036]|https://tdcctv.data.one.gov.hk/TDS90036.JPG
+TDS90088|新界|元朗區|粉嶺公路近洲頭村 - 東行 (2) [TDS90088]|https://tdcctv.data.one.gov.hk/TDS90088.JPG
+TDS91012|新界|荃灣區|屯門公路近深井 - 東行 (4) [TDS91012]|https://tdcctv.data.one.gov.hk/TDS91012.JPG
+TDS91014|新界|荃灣區|屯門公路近深井 - 東行 (6) [TDS91014]|https://tdcctv.data.one.gov.hk/TDS91014.JPG
+TDS91022|新界|屯門區|屯門公路近懲教署已婚職員宿舍 - 東行 [TDS91022]|https://tdcctv.data.one.gov.hk/TDS91022.JPG
+TDS91035|新界|屯門區|屯門公路近新墟遊樂場 - 南行 [TDS91035]|https://tdcctv.data.one.gov.hk/TDS91035.JPG
+TDS91037|新界|屯門區|屯門公路近輕鐵鳳地站 - 南行 [TDS91037]|https://tdcctv.data.one.gov.hk/TDS91037.JPG
+TDS91038|新界|屯門區|屯門公路近港鐵兆康站 - 南行 [TDS91038]|https://tdcctv.data.one.gov.hk/TDS91038.JPG
+AID90008|新界|沙田區|大埔公路沙田段近禾輋邨 - 西行 [AID90008]|https://tdcctv.data.one.gov.hk/AID90008.JPG
+AID90009|新界|沙田區|大埔公路沙田段近瀝源邨 - 西行 [AID90009]|https://tdcctv.data.one.gov.hk/AID90009.JPG
+AID09115|新界|沙田區|大埔公路沙田段近港鐵沙田站 - 東行 [AID09115]|https://tdcctv.data.one.gov.hk/AID09115.JPG
+AID09116|新界|沙田區|大埔公路沙田段近禾輋邨 - 東行 [AID09116]|https://tdcctv.data.one.gov.hk/AID09116.JPG
+AID09301|新界|北區|粉嶺繞道 - 西行 (1) [AID09301]|https://tdcctv.data.one.gov.hk/AID09301.JPG
+AID09302|新界|北區|粉嶺繞道 - 西行 (2) [AID09302]|https://tdcctv.data.one.gov.hk/AID09302.JPG
+AID09303|新界|北區|粉嶺繞道 - 西行 (3) [AID09303]|https://tdcctv.data.one.gov.hk/AID09303.JPG
+AID09304|新界|北區|粉嶺繞道 - 西行 (4) [AID09304]|https://tdcctv.data.one.gov.hk/AID09304.JPG
+AID09305|新界|北區|粉嶺繞道 - 西行 (5) [AID09305]|https://tdcctv.data.one.gov.hk/AID09305.JPG
+AID09306|新界|北區|粉嶺繞道 - 西行 (6) [AID09306]|https://tdcctv.data.one.gov.hk/AID09306.JPG
+AID09307|新界|北區|粉嶺繞道 - 西行 (7) [AID09307]|https://tdcctv.data.one.gov.hk/AID09307.JPG
+AID09308|新界|北區|粉嶺繞道 - 西行 (8) [AID09308]|https://tdcctv.data.one.gov.hk/AID09308.JPG
+AID09401|新界|北區|粉嶺繞道 - 東行 (1) [AID09401]|https://tdcctv.data.one.gov.hk/AID09401.JPG
+AID09402|新界|北區|粉嶺繞道 - 東行 (2) [AID09402]|https://tdcctv.data.one.gov.hk/AID09402.JPG
+AID09403|新界|北區|粉嶺繞道 - 東行 (3) [AID09403]|https://tdcctv.data.one.gov.hk/AID09403.JPG
+AID09404|新界|北區|粉嶺繞道 - 東行 (4) [AID09404]|https://tdcctv.data.one.gov.hk/AID09404.JPG
+AID09405|新界|北區|粉嶺繞道 - 東行 (5) [AID09405]|https://tdcctv.data.one.gov.hk/AID09405.JPG
+AID09406|新界|北區|粉嶺繞道 - 東行 (6) [AID09406]|https://tdcctv.data.one.gov.hk/AID09406.JPG
+AID09407|新界|北區|粉嶺繞道 - 東行 (7) [AID09407]|https://tdcctv.data.one.gov.hk/AID09407.JPG
+AID09408|新界|北區|粉嶺繞道 - 東行 (8) [AID09408]|https://tdcctv.data.one.gov.hk/AID09408.JPG
+AID09409|新界|北區|粉嶺繞道 - 東行 (9) [AID09409]|https://tdcctv.data.one.gov.hk/AID09409.JPG
