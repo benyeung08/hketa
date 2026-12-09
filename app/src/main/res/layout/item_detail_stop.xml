@@ -2,7 +2,7 @@
 <!--
   One stop in the APP1933 route-detail timeline:
     ●  1. 海麗邨巴士總站 (SS667)
-    │     車資 —
+    │     車資 $6.7（官方）
     │        4  分鐘 15:30 預定班次
     │       29  分鐘 15:55 預定班次
     │       54  分鐘 16:20 預定班次
@@ -34,6 +34,12 @@
   No new drawable, no new colour. NO_PREV_STOP_PREDICTION is enforced in
   the adapter: rows BEFORE the boarding stop show NO prediction block at
   all (not even the "暫無預計到站" placeholder).
+  NO_PREDICT_NA_REPEAT: a downstream stop with NO official ETA also hides
+  the whole block (honest empty), instead of repeating a two-line long
+  sentence on every stop.
+  ROUTE_FARES: tvFare still defaults to @string/detail_fare_na for the
+  preview, but the adapter binds the official TD FULL_FARE at runtime
+  (@string/detail_fare_value); a missing route honestly keeps "車資 —".
 
   DETAIL_STOP_BLACK / DETAIL_ALL_BLACK: this row sits on a fixed WHITE
   background. ALL text — stop names, fare, alight, minutes unit, clock and
@@ -157,11 +163,15 @@
                         android:textSize="14sp" />
                 </LinearLayout>
 
+                <!-- NO_PREDICT_NA_REPEAT: 後備 view 只留一個細「—」、
+                     wrap_content＋單字元「—」唔會換行；預設 GONE，官方未回報時由
+                     bindPrediction 成個 predictContainer 留空，唔再
+                     逐站顯示兩行長句「暫無預計到站（官方未回報）」。 -->
                 <TextView
                     android:id="@+id/tvPredictNa"
-                    android:layout_width="match_parent"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/detail_predict_na"
+                    android:text="@string/detail_na"
                     android:textColor="@color/detail_aux_text"
                     android:textSize="12sp"
                     android:visibility="gone" />
