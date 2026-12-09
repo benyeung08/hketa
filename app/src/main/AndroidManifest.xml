@@ -15,8 +15,19 @@
          用戶喺「更新應用程式」區撳開關／狀態列先至主動請求。 -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- VULKAN_FIRST: 用户改口 —— 有 Vulkan 嘅裝置直接用 Vulkan，
+         只有無 Vulkan 嘅裝置先用 Android OpenGL ES。
+         ⚠️ 必須 required="false"：上一輪 required="true" 會令無 Vulkan
+         裝置根本裝唔到，咁就冇得 fallback。API 24 (Android 7.0) 起有 Vulkan。 -->
+    <uses-feature android:name="android.hardware.vulkan.version"
+                  android:version="0x400000"
+                  android:required="false" />
+    <uses-feature android:name="android.hardware.vulkan.level"
+                  android:version="0"
+                  android:required="false" />
+
     <application
-        android:name=".HkEtaApp"
+        android:name=".ui.HkEtaApp"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -43,6 +54,7 @@
             android:name=".ui.SettingsActivity"
             android:exported="false"
             android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:label="@string/settings_title"
             android:parentActivityName=".ui.MainActivity" />
 
@@ -51,6 +63,7 @@
             android:name=".ui.RouteDetailActivity"
             android:exported="false"
             android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:label="@string/detail_title"
             android:parentActivityName=".ui.MainActivity" />
 
@@ -60,8 +73,36 @@
             android:name=".ui.FlightActivity"
             android:exported="false"
             android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:label="@string/flight_title"
             android:parentActivityName=".ui.MainActivity" />
+
+        <!-- ONLINE_CHAT: 玻璃欄第 7 粒「聊天」嘅獨立頁；鍵盤 adjustResize。 -->
+        <activity
+            android:name=".ui.ChatActivity"
+            android:exported="false"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:label="@string/chat_title"
+            android:parentActivityName=".ui.MainActivity"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- VULKAN_FIRST: 獨立 Android Vulkan / GLES 自繪入口。
+             framework 嘅 android.app.NativeActivity 會 dlopen libhketa_vulkan.so
+             並呼叫 ANativeActivity_onCreate；App 側零 Java。有 Vulkan 行
+             VK_KHR_android_surface + VK_KHR_swapchain；無 Vulkan 先降級
+             EGL + OpenGL ES 2.0（同一個 ANativeWindow）。
+             刻意唔搶 launcher：現有六頁 View UI 仍由 MainActivity 啟動。 -->
+        <activity
+            android:name="android.app.NativeActivity"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density|uiMode">
+            <meta-data
+                android:name="android.app.lib_name"
+                android:value="hketa_vulkan" />
+        </activity>
 
         <provider
             android:name="androidx.core.content.FileProvider"
