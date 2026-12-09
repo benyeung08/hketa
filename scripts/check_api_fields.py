@@ -6103,6 +6103,27 @@ check("KOTLIN_CONTRACT_20261209: C++ harness 審 AAPT2 字串／巢狀註釋／d
                                   .split("// ===== GmbCircularEta.kt =====")[0],
       "Kotlin/AAPT2 合約漂移 → 由完整包覆蓋 4 個檔")
 
+
+# --- CONTRACT_REBUILD_20261209: 由 api/*.cpp LEGACY 合約一次過重建，唔再逐個 e: 補 ---
+_CRB_API = read(UI / "HketaApi.kt")
+_CRB_RDA = read(UI / "RouteDetailActivity.kt")
+check("CONTRACT_REBUILD_20261209: 12 類合約還原 + 3 個 UI 結構修復 + workflow 永遠內嵌修復",
+      "CONTRACT_REBUILD_20261209" in read(CPP / "hketa_kotlin_contract_test.cpp")
+      and "HKETA_ALWAYS_REPAIR" in read(ROOT / ".github/workflows/build-apk.yml")
+      and "fun interface Progress" in _CRB_API
+      and "fun hasApk(): Boolean" in _CRB_API
+      and "fun key(): String" in _CRB_API
+      and "val nameZh: String" in _CRB_API
+      and "fun worst(): Int" in _CRB_API
+      and "fun stops(route: String, company: String)" in _CRB_API
+      and "fun etaFor(stop: EtaModels.StopOption, includePartner: Boolean)" in _CRB_API
+      and "val sourceFile: String" in _CRB_API
+      and "fun displayBadge(company: String, route: String, dest: String?)" in _CRB_API
+      and "val sources: MutableList<RouteDataStore.SourceStatus> = mutableListOf()" in _CRB_API
+      and "private fun readCache(): Cache? {" in read(UI / "TrafficNewsRepo.kt")
+      and _CRB_RDA.find("override fun onDestroy()") < _CRB_RDA.find("/** Timeline adapter"),
+      "合約重建漂移 → 上載新 workflow（HKETA_ALWAYS_REPAIR 會自己寫返正確檔）")
+
 if failures:
     print(f"\n{len(failures)} check(s) failed: {', '.join(failures)}")
     sys.exit(1)
