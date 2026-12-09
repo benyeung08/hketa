@@ -14,9 +14,13 @@
         <exclude domain="file" path="stop_eta_cache" />
         <exclude domain="cache" path="." />
         <exclude domain="external" path="updates/" />
+        <!-- SECURITY_BACKUP: 聊天本機訊息／服務端點唔上雲 -->
+        <exclude domain="sharedpref" path="hketa_chat.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="traffic_news_cache.txt" />
         <exclude domain="cache" path="." />
+        <!-- SECURITY_BACKUP: 轉機都唔帶走聊天記錄 -->
+        <exclude domain="sharedpref" path="hketa_chat.xml" />
     </device-transfer>
 </data-extraction-rules>

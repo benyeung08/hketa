@@ -5,4 +5,6 @@
     <exclude domain="file" path="official_fares_live.txt" />
     <exclude domain="cache" path="." />
     <exclude domain="external" path="updates/" />
+    <!-- SECURITY_BACKUP: 聊天本機訊息／服務端點唔離開裝置 -->
+    <exclude domain="sharedpref" path="hketa_chat.xml" />
 </full-backup-content>
