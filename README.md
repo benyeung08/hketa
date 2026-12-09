@@ -69,7 +69,7 @@
 - **實時到站**：中文站名、預計分鐘／預計時間／備註，每 30 秒自動更新、下拉刷新
 - **📍 附近車站定位**：**50–2000 公尺半徑喺「應用設置」揀**，按距離排序；**取消手動定位掣與「↻ 刷新」掣**，取得權限後自動定位、下拉頁面刷新，點站即睇該站全部路線 ETA
 - **⭐ 收藏常用站**：連 `bound` 方向一併還原
-- **⚙️ 線路資料更新**：手動／每日／每 3 日／每星期、任何網絡（已取消僅 Wi-Fi 限制＋「必須啟用手機網絡」預檢）＋ `INTERNET`／`ACCESS_NETWORK_STATE` 兩個網絡權限已宣告但唔預先擋低、清除本機資料；10 份官方目錄原子寫入，單一來源失敗保留上一版
+- **⚙️ 線路資料更新**：手動／每日／每 3 日／每星期、任何網絡（已取消僅 Wi-Fi 限制＋「必須啟用手機網絡」預檢）＋ `INTERNET`／`ACCESS_NETWORK_STATE` 兩個網絡權限已宣告但唔預先擋低、清除本機資料；10 份官方目錄原子寫入，單一來源失敗保留上一版。**📦 本機私有儲存（APP_PRIVATE_STORE）**：連三份官方車資／座標 XML 原件、`meta.json` 同按需派生快取都全數寫入 `Application.filesDir`（`route_data/`／`service_hours/`／`hketa_state/`），任何 Android 7–17 裝置都只落本 App 自己儲存；`official_catalog_manifest.json` 逐份記 bytes＋SHA-256，`officialStore()` 逐份讀返，設定頁顯示「已讀取 N/18 份」
 - **🔄 更新應用程式**：讀取 GitHub 最新 Release、24 小時節流、下載後經 `FileProvider` 交系統安裝
 - **🔐 簽名一致性**：固定開發金鑰、CI 指紋鎖定、安裝前比對簽章憑證
 - **🚌 彩虹巴士圖示**：5 種密度 launcher icon、專屬圓形圖示、Android 8+ adaptive icon、512px 商店預覽圖
@@ -408,7 +408,7 @@ Bilingual release notes: [RELEASE_NOTES_v1.0.5.md](RELEASE_NOTES_v1.0.5.md) (cur
 - **Real-time ETA**: Chinese stop names, ETA in minutes / clock time / remarks, 30-second auto-refresh and pull-to-refresh
 - **📍 Nearby stops**: **50–2000 m radius chosen in Settings**, sorted by distance; **manual locate and "↻ refresh" buttons removed** — auto-locates after permission is granted, pull-to-refresh only; tap a stop to see ETA for **all** routes serving it
 - **⭐ Favourites**: frequently used stops, including the `bound` direction
-- **⚙️ Route catalogue update**: manual / daily / every 3 days / weekly, any network (Wi-Fi-only toggle **and** mobile-network pre-check removed) + `INTERNET` / `ACCESS_NETWORK_STATE` declared but never used to block a feature, clear local data; 10 official catalogues written atomically, a failed source keeps the previous snapshot
+- **⚙️ Route catalogue update**: manual / daily / every 3 days / weekly, any network (Wi-Fi-only toggle **and** mobile-network pre-check removed) + `INTERNET` / `ACCESS_NETWORK_STATE` declared but never used to block a feature, clear local data; 10 official catalogues written atomically, a failed source keeps the previous snapshot. **📦 App-private store (APP_PRIVATE_STORE)**: the three original official fare / stop-coordinate XMLs, `meta.json` and on-demand derived caches are all written under `Application.filesDir` (`route_data/`, `service_hours/`, `hketa_state/`) — the app's own storage on every Android 7–17 device; `official_catalog_manifest.json` records bytes + SHA-256 per artifact and `officialStore()` reads every one back, with "read N/18 files" shown in Settings
 - **🔄 In-app app update**: checks the latest GitHub Release, 24-hour throttle, installs via `FileProvider`
 - **🔐 Signing consistency**: fixed development keystore, CI-pinned fingerprint, pre-install certificate comparison
 - **🚌 Rainbow-bus icon**: launcher icons in 5 densities, dedicated round icon, Android 8+ adaptive icon, 512px store preview
