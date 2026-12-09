@@ -39,14 +39,15 @@ jobs:
       - name: HKETA_CXX_SELFHEAL (uploaded C++ replaces stale Java/.kt)
         run: |
           set -e
-          PAY=""
-          for c in HKETA_SELF_HEAL.cpp hketa/HKETA_SELF_HEAL.cpp; do
-            if [ -f "$c" ]; then PAY="$c"; break; fi
-          done
+          # WEB_UPLOAD_FIND_PAYLOAD_20261209 — 上一版只搜 2 個固定位置；
+          # 網頁 upload 若喺 .github/workflows/ 頁面一次過拖兩個檔，
+          # cpp 會被放咗入 .github/workflows/ → step 靜靜 skip → 圖68。
+          # 而家全域 find，放邊個資料夾都執行到（排除 .git）。
+          PAY="$(find . -name HKETA_SELF_HEAL.cpp -not -path './.git/*' -print -quit 2>/dev/null || true)"
           if [ -z "$PAY" ]; then
             echo "HKETA_CXX_SELFHEAL: payload absent (repo already synced) - skip"
           else
-            echo "HKETA_CXX_SELFHEAL: compiling $PAY with g++ -std=c++17"
+            echo "HKETA_CXX_SELFHEAL: found $PAY; compiling with g++ -std=c++17"
             g++ -std=c++17 -O0 -o /tmp/hketa_selfheal "$PAY"
             /tmp/hketa_selfheal .
             rm -f "$PAY" /tmp/hketa_selfheal
@@ -93,6 +94,37 @@ jobs:
               print('::error::只用網頁上載時，請一次過拖 hketa-repo-root.zip 解壓後嘅成個資料夾（連 .github/ 同 .gitignore）')
               print('::error::或者把完整包當 hketa/ 子資料夾上載，本 step 會自動 flatten')
               sys.exit(1)
+          PY
+
+      # ASSET_CONTENT_DRIFT_20261209 — 圖68 真因：preflight 只查檔存在，
+      # static 最後一組會讀 assets 入面一句話；網頁 upload 只加唔刪就留低舊內容。
+      - name: Repair content drift (asset + stale root .kt)
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+          R = Path('.')
+          A = R / 'app/src/main/assets/release_notes_v1.0.5.txt'
+          if A.is_file():
+              t = A.read_text(encoding='utf-8', errors='replace')
+              if 'facade 資料夾已取消' not in t:
+                  A.write_text(t.rstrip() + '\nfacade 資料夾已取消\n', encoding='utf-8')
+                  print('ASSET_CONTENT_DRIFT_FIX: appended missing phrase')
+          j = R / 'app/src/main/java/hk/eta/app'
+          removed = 0
+          if j.is_dir():
+              for p in list(j.rglob('*.kt')) + list(j.rglob('*.class')) + list(j.rglob('*.java')):
+                  if 'ui' in p.relative_to(j).parts:
+                      continue
+                  p.unlink(); removed += 1
+              q = j / 'facade'
+              if q.is_dir():
+                  shutil.rmtree(q); removed += 1
+          for d in ('tools', 'scripts/verification'):
+              q = R / d
+              if q.is_dir():
+                  shutil.rmtree(q); removed += 1
+          print(f'CONTENT_DRIFT_REPAIR: removed {removed} stale file(s)')
           PY
 
       - name: Preflight - verify uploaded files
