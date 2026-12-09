@@ -258,7 +258,10 @@ object TrafficNewsRepo {
                         "TrafficSnapshots", "newsIsSafeUrl", arrayOf(url)
                     ) != "1"
                 ) continue
-                val xml = HketaNative.invoke("HttpJson", "get", arrayOf(url))
+                // REAL_API_XML_FIX / REAL_API_LOADING: 用專用 getXml
+                // （7s + XML Accept）；舊 get(15s) 會喺 8s withTimeoutOrNull
+                // 之後繼續霸住 IO 線，快訊 XML 亦曾被當 HTML 200 丟棄。
+                val xml = HketaNative.invoke("HttpJson", "getXml", arrayOf(url))
                 if (xml.startsWith("@ERR@")) continue
                 if (!xml.contains("<list") && !xml.contains("<body")) continue
                 val rows = HketaNative.invoke(

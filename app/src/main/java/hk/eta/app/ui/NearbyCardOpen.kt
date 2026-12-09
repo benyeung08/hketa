@@ -9,6 +9,12 @@ import hk.eta.app.api.RouteSearch
  * **「搜尋」結果撳入去嗰個路線詳情頁**（紅頂「936 往 銅鑼灣(棉花路)」、
  * 站序由官方第一站開始、標題唔帶附近站號），而唔係由附近站 id 直接開。
  *
+ * NEARBY_SOURCE_CARD（本輪）：[pick]／[fallback] 揀方向嘅邏輯完全不變；
+ * 改嘅係 MainActivity.openCard() 而家會**額外**帶附近站 id／名同該卡
+ * 嘅官方即時 ETA 去詳情頁，令第一張圖（路線詳情）上面顯示返第二張圖
+ * （所選附近站 + `6 分鐘 13:44` 兩行），並以該站做上車站。紅頂標題
+ * 仍然唔加站號，搜尋頁入口仍然零 EXTRA、畫面不變。
+ *
  * NEARBY_CARD_SAME_DIRECTION（本輪更正）：舊版 [pick] 刻意揀
  * **目的地同卡片唔同**嘅官方列（舊例子「12 往 尖沙咀東(麼地道)」→
  * 「12 往 海麗邨」），令「936 往 銅鑼灣(棉花路)」附近卡撳入去變成
@@ -16,13 +22,14 @@ import hk.eta.app.api.RouteSearch
  * 而家改為優先揀**同卡片一樣方向**嘅官方列，紅頂、站序、⇅ 起點全部
  * 同卡片一致；其餘（唔帶附近站、共用 openDetail()、零 IO）完全不變。
  *
- * 之前 openCard() 傳 card.stopId / card.stopName / card.dest 但**冇 bound**：
+ * （歷史）之前 openCard() 傳 card.stopId / card.stopName / card.dest 但**冇 bound**：
  *   - buildTitle() 會加 " (366341F6311738C5)"
  *   - auto-select 揀咗附近嗰個站，唔係路線第一站
  *   - loadStops(..., "") 載全部方向
- * 同搜尋頁 openHistoryItem() 嘅參數集唔一致。
+ * 同搜尋頁 openHistoryItem() 嘅參數集唔一致；而家方向已由目錄列補齊，
+ * 附近站則以「對照卡」形式帶入，唔再污染標題。
  *
- * 而家由**已預載嘅官方目錄列**（vm.state.searchResults，零 IO、零網絡）
+ * 由**已預載嘅官方目錄列**（vm.state.searchResults，零 IO、零網絡）
  * 揀一列，重用 openDetail() 嘅同一組 EXTRA。純 Kotlin、可離線測。
  */
 object NearbyCardOpen {

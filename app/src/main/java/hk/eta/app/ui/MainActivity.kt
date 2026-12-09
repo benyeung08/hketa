@@ -60,6 +60,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tabCrossing: TextView
     private lateinit var tabSnapshot: TextView
     private lateinit var tabFlight: TextView
+    private lateinit var tabChat: TextView   // ONLINE_CHAT: 玻璃欄第 7 粒
     private lateinit var pageHome: View
     private lateinit var pageFav: View
     private lateinit var pageSearch: View
@@ -166,6 +167,7 @@ class MainActivity : AppCompatActivity() {
         tabCrossing = findViewById(R.id.tabCrossing)
         tabSnapshot = findViewById(R.id.tabSnapshot)
         tabFlight = findViewById(R.id.tabFlight)
+        tabChat = findViewById(R.id.tabChat)
         pageHome = findViewById(R.id.pageHome)
         pageFav = findViewById(R.id.pageFav)
         pageSearch = findViewById(R.id.pageSearch)
@@ -340,6 +342,8 @@ class MainActivity : AppCompatActivity() {
         tabSnapshot.setOnClickListener { selectTab(5) }
         // NAV_FLIGHT_TAB: 入口由「關於應用程式」搬到玻璃欄；仍係獨立 Activity。
         tabFlight.setOnClickListener { openFlightPage() }
+        // ONLINE_CHAT: 聊天粒對應獨立 Activity，用 -1 標記（同航班粒）。
+        tabChat.setOnClickListener { openChatPage() }
 
         selectTab(0)
         // SEARCH_LOCAL_DATA: 先建立本機資料指紋同狀態列，再預載；
@@ -426,7 +430,19 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
+    // FONT_SCALE_A11Y: MainActivity 攔咗 fontScale configChanges 慳住唔重建，
+    // 但舊版冇處理字體縮放 —— 用戶改系統字體大小，已 inflate 嘅 View 唔會
+    // 重新讀 sp，等於 accessibility 設定失效。只有 fontScale 真係變咗先
+    // recreate()；旋轉／摺疊／分割／深色模式仍然零重建。
+    private var lastFontScale: Float = resources.configuration.fontScale
+
     override fun onConfigurationChanged(newConfig: Configuration) {
+        val scaleChanged = kotlin.math.abs(newConfig.fontScale - lastFontScale) > 0.001f
+        lastFontScale = newConfig.fontScale
+        if (scaleChanged) {
+            recreate()
+            return
+        }
         super.onConfigurationChanged(newConfig)
         // 系統切換深色模式時，玻璃外觀即時跟住改（唔使等返前景）
         NavGlass.apply(this, bottomTabs)
@@ -449,15 +465,16 @@ class MainActivity : AppCompatActivity() {
 
     /**
      * NEARBY_CARD_OPENS_SEARCH_DETAIL — 附近路線卡片撳落去，開嘅係
-     * **「搜尋」結果撳入去嗰個路線詳情頁**：帶官方 bound + 官方 dest、
-     * 唔帶附近站 id／站名，標題唔會變 "12 往 … (366341F6311738C5)"，
-     * auto-select 亦會揀官方站序第一站，同第二張參考圖一致。
+     * **「搜尋」結果撳入去嗰個路線詳情頁**：帶官方 bound + 官方 dest，
+     * 標題仍然唔加附近站號。NEARBY_SOURCE_CARD：而家會帶返附近站
+     * id／名同該卡嘅官方 ETA，令詳情頁**同時**顯示返頭先撳嗰張
+     * 附近站卡（第二張圖）並以該站做上車站；仍然唔寫入搜尋紀錄。
      * NEARBY_CARD_SAME_DIRECTION：目錄列要揀**同卡片一樣方向**嗰行
      * （「936 往 銅鑼灣(棉花路)」卡 -> 詳情頁都係往銅鑼灣、站序由該方向
      * 官方第一站開始），唔再揀相反方向變成「往 石圍角」。
      *
      * 目錄列由 vm.state.searchResults（開 App 已預載、零 IO）揀，唔另查 API；
-     * 搵唔到就如實降級，仍然唔帶附近站號。唔寫入搜尋紀錄（唔污染歷史）。
+     * 搵唔到就如實降級，仍然唔加附近站號。唔寫入搜尋紀錄（唔污染歷史）。
      */
     private fun openCard(card: RouteCard) {
         val target = NearbyCardOpen.pick(
@@ -472,19 +489,39 @@ class MainActivity : AppCompatActivity() {
                 bound = target.bound,
                 note = "",
                 joint = hk.eta.app.api.JointRoutes.isJointCompany(target.company)
-            )
+            ),
+            nearby = card
         )
     }
 
-    /** 搜尋列／附近卡共用嘅唯一詳情頁入口（EXTRA 完全一致）。 */
-    private fun openDetail(item: SearchHistoryItem) {
+    /**
+     * NEARBY_SOURCE_CARD — 搜尋列／附近卡共用嘅唯一詳情頁入口。
+     * `nearby == null`（搜尋頁／歷史）時 EXTRA 同之前完全一致，畫面零變化；
+     * `nearby != null`（定位附近路線撳卡）時額外帶：
+     *   · 該卡嘅官方 stopId / stopName -> auto-select 揀返**附近站**做上車站，
+     *     站序時間軸就會展開該站嘅官方三班次（即對照圖二）；
+     *   · EXTRA_NEARBY_SOURCE=1 -> 紅頂標題仍然唔加站號（同圖一一致）；
+     *   · packed trips + 距離 -> 詳情頁頂部即刻顯示返頭先嗰張附近站 ETA 卡，
+     *     數字全部係已經查過嘅官方即時 ETA，唔重查、唔捏造。
+     */
+    private fun openDetail(item: SearchHistoryItem, nearby: RouteCard? = null) {
         startActivity(Intent(this, RouteDetailActivity::class.java).apply {
             putExtra(RouteDetailActivity.EXTRA_ROUTE, item.route)
             putExtra(RouteDetailActivity.EXTRA_COMPANY, item.company)
             putExtra(RouteDetailActivity.EXTRA_DEST, item.dest.removePrefix("往 ").trim())
             putExtra(RouteDetailActivity.EXTRA_BOUND, item.bound)
-            putExtra(RouteDetailActivity.EXTRA_STOP_ID, "")
-            putExtra(RouteDetailActivity.EXTRA_STOP_NAME, "")
+            if (nearby != null) {
+                putExtra(RouteDetailActivity.EXTRA_STOP_ID, nearby.stopId)
+                putExtra(RouteDetailActivity.EXTRA_STOP_NAME, nearby.stopName)
+                putExtra(RouteDetailActivity.EXTRA_NEARBY_SOURCE, "1")
+                putExtra(RouteDetailActivity.EXTRA_NEARBY_TRIPS,
+                    NearbySourceCard.pack(nearby))
+                putExtra(RouteDetailActivity.EXTRA_NEARBY_DISTANCE,
+                    nearby.distanceNote)
+            } else {
+                putExtra(RouteDetailActivity.EXTRA_STOP_ID, "")
+                putExtra(RouteDetailActivity.EXTRA_STOP_NAME, "")
+            }
         })
     }
 
@@ -714,7 +751,7 @@ class MainActivity : AppCompatActivity() {
 
     // NAV_NO_FAV_TAB: 導航欄冇「★ 收藏」tab；pageFav 仍喺 index 1，
     // 由設定頁「★ 我的收藏」掣 selectTab(1) 開，唔再喺導航欄佔一粒。
-    // NAV_FLIGHT_TAB: 玻璃欄六粒；航班粒對應獨立 Activity，用 -1 標記
+    // NAV_FLIGHT_TAB / ONLINE_CHAT: 玻璃欄七粒；航班粒同聊天粒都對應獨立 Activity，用 -1 標記
     // 「唔係 MainActivity page」，所以 currentTab 永遠唔會變成 -1，
     // 亦唔會令下面六個 page 全部 GONE。
     private fun openFlightPage() {
@@ -723,15 +760,24 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** ONLINE_CHAT: 玻璃懸浮導航欄「💬 聊天」-> 獨立聊天頁。 */
+    private fun openChatPage() {
+        runCatching {
+            startActivity(Intent(this, ChatActivity::class.java))
+        }
+    }
+
     private fun selectTab(index: Int) {
         currentTab = index
         val tabs = listOf(tabHome, tabSearch, tabCrossing, tabSnapshot,
-                          tabFlight, tabMore)
-        val tabPages = intArrayOf(0, 2, 4, 5, -1, 3)
+                          tabFlight, tabChat, tabMore)
+        val tabPages = intArrayOf(0, 2, 4, 5, -1, -1, 3)
         val pages = listOf(pageHome, pageFav, pageSearch, pageMore, pageCrossing, pageSnapshot)
         for (i in pages.indices) {
             pages[i].visibility = if (i == index) View.VISIBLE else View.GONE
         }
+        // DEVICE_PERF_CPP: 7 粒共用一次系統設定讀取，唔係 7 × 3 次。
+        NavGlass.prepareSelection(this)
         for (i in tabs.indices) {
             // 唔再用實色蓋住玻璃：選中係半透明磨砂 pill，未選係透明
             NavGlass.selectTab(this, tabs[i], tabPages[i] == index)

@@ -160,14 +160,19 @@ object NavGlass {
     fun geometry(activity: Activity, bar: View) {
         val dm = activity.resources.displayMetrics
         val density = dm.density
-        val widthDp = dm.widthPixels / density
-        val heightDp = dm.heightPixels / density
+        // DEVICE_PERF_CPP: split-screen／摺疊姿態優先用真正視窗尺寸；
+        // DisplayMetrics 喺 API 24–27 多視窗未必反映可用視窗。
+        val root = bar.rootView
+        val winW = DevicePerf.windowWidthPx(dm.widthPixels, root?.width ?: 0)
+        val winH = DevicePerf.windowHeightPx(dm.heightPixels, root?.height ?: 0)
+        val widthDp = winW / density
+        val heightDp = winH / density
         val ratio = if (widthDp >= WIDE_BREAKPOINT_DP) {
             SIDE_RATIO_WIDE
         } else {
             SIDE_RATIO_PHONE
         }
-        val sidePx = (dm.widthPixels * ratio)
+        val sidePx = (winW * ratio)
             .coerceIn(SIDE_MIN_DP * density, SIDE_MAX_DP * density).toInt()
         val bottomPx = (heightDp * BAR_BOTTOM_RATIO)
             .coerceIn(BAR_BOTTOM_MIN_DP, BAR_BOTTOM_MAX_DP)
@@ -300,6 +305,7 @@ object NavGlass {
         sheenAnimator = null
         // 液態層已拆，下次 apply() 必須重建，唔可以俾簽名快取擋低。
         lastGlassKeys.clear()
+        lastCheapKeys.clear()   // DEVICE_PERF_CPP: 返前景一定要重新 probe
     }
 
     /**
@@ -334,6 +340,31 @@ object NavGlass {
         probe.oemValue.toString(), probe.oemKey ?: "", probe.source
     ).joinToString("|")
 
+    /**
+     * DEVICE_PERF_CPP: 便宜簽名（零 reflection、零 Settings probe）。
+     * 摺疊展開／分割畫面連環配置回調時，舊版每次 apply() 都要跑
+     * crossWindowBlurEnabled（反射掃 WindowManager methods）＋ materialProbe
+     * （多次 Settings 讀取）先至計 key，即係「去重」永遠喺貴嘢之後。
+     * 而家先比 cheapKey；完全無變就直接 return，貴 probe 最多每
+     * [DevicePerf.probeCacheMs] 一次（epoch 計入 cheapKey，唔會漏省電切換）。
+     */
+    private fun cheapKey(
+        cfg: Configuration,
+        dm: android.util.DisplayMetrics,
+        follow: Boolean, mode: Int, night: Boolean,
+        contrast: Boolean, reduced: Boolean, scale: Float,
+        epoch: Long
+    ): String = listOf(
+        cfg.smallestScreenWidthDp.toString(), cfg.orientation.toString(),
+        cfg.uiMode.toString(), dm.widthPixels.toString(),
+        dm.heightPixels.toString(), dm.densityDpi.toString(),
+        follow.toString(), mode.toString(), night.toString(),
+        contrast.toString(), reduced.toString(), scale.toString(),
+        Build.VERSION.SDK_INT.toString(), epoch.toString()
+    ).joinToString("|")
+
+    private val lastCheapKeys = java.util.WeakHashMap<View, String>()
+
     /** Applies geometry, glass drawable, elevation, window blur + liquid layer. */
     fun apply(activity: Activity, bar: View) {
         // LARGE_SCREEN_PERF: 先計「精確簽名」。折疊／展開連續回調入面，只有
@@ -345,6 +376,11 @@ object NavGlass {
         val night = follow && isNight(activity)
         val contrast = follow && highContrast(activity)
         val reduced = follow && reducedMotion(activity)
+        val scale = animatorScale(activity)
+        val epoch = DevicePerf.probeEpoch(System.currentTimeMillis())
+        val cheap = cheapKey(cfg, dm, follow, mode, night, contrast, reduced, scale, epoch)
+        // DEVICE_PERF_CPP: 先擋連環配置回調，唔做 reflection／Settings probe。
+        if (lastCheapKeys[bar] == cheap && lastGlassKeys[bar] != null) return
 
         // CN_ANDROID17_GLASS: 先問系統而家係咪真係容許 cross-window blur。
         // 國內 ROM / 省電模式 / 影片播放停用時，用實色玻璃而唔係透明欄。
@@ -354,8 +390,9 @@ object NavGlass {
         val probe = NavGlassCompat.materialProbe(activity)
         val key = glassKey(
             cfg, dm, follow, mode, night, contrast, reduced,
-            animatorScale(activity), crossWindow, probe
+            scale, crossWindow, probe
         )
+        lastCheapKeys[bar] = cheap
         if (lastGlassKeys[bar] == key) return
         lastGlassKeys[bar] = key
 
@@ -397,6 +434,23 @@ object NavGlass {
      * NAV_LIQUID: selecting gives a short liquid spring (0.88 -> 1.0 with a
      * damped wave); reduced motion / high contrast / fixed appearance snap.
      */
+    /**
+     * DEVICE_PERF_CPP: MainActivity.selectTab 一次過切 7 粒 tab，舊版每粒都
+     * 各自讀 highContrast／reducedMotion（ContentResolver）＋ SharedPreferences，
+     * 即 7 × 3 次系統讀取。而家由 caller 喺 loop 前 call 一次，7 粒共用。
+     */
+    private var selectionAnimate = false
+    private var selectionPrepared = false
+
+    fun prepareSelection(context: Context) {
+        selectionAnimate = NavLiquid.enabled(
+            NavGlassPrefs.followSystem(context),
+            reducedMotion(context),
+            highContrast(context)
+        ) && NavGlassPrefs.materialMode(context) != NavGlassMaterial.MODE_SIMPLE
+        selectionPrepared = true
+    }
+
     fun selectTab(context: Context, tab: View, selected: Boolean) {
         if (selected) {
             tab.setBackgroundResource(R.drawable.bg_tab_glass_selected)
@@ -408,12 +462,13 @@ object NavGlass {
             if (selected) R.color.nav_tab_active else R.color.nav_tab_muted
         )
         (tab as? android.widget.TextView)?.setTextColor(color)
-        if (selected && NavLiquid.enabled(
+        val animate = if (selectionPrepared) selectionAnimate else
+            NavLiquid.enabled(
                 NavGlassPrefs.followSystem(context),
                 reducedMotion(context),
                 highContrast(context)
             ) && NavGlassPrefs.materialMode(context) != NavGlassMaterial.MODE_SIMPLE
-        ) {
+        if (selected && animate) {
             val a = ValueAnimator.ofFloat(0f, 1f)
             a.duration = 260L
             a.interpolator = AccelerateDecelerateInterpolator()
@@ -564,8 +619,14 @@ object LargeScreenSupport {
         val heightDp = dm.heightPixels / density
         val wantedBottom = (bottomInsetDp(heightDp, sw) * density).toInt()
         val maxWidth = (contentMaxWidthDp(sw) * density).toInt()
-        val safeWidth = minOf(maxWidth, dm.widthPixels - (32f * density).toInt())
-        val key = layoutKey(sw, heightDp, density, dm.widthPixels)
+        // REAL_WINDOW_WIDTH: 分屏／桌面窗口／摺疊開合時 dm.widthPixels 係
+        // 全屏而唔係可用視窗。用 android.R.id.content 實測寬度（API 24 已有）
+        // 經既有 C++ windowWidthPx 決策 fallback，平板同摺疊嘅 720dp 封頂
+        // 同底部預留先至跟真視窗走，唔會一邊過闊一邊被 sistem bar 遮。
+        val contentWidthPx = activity.findViewById<View>(android.R.id.content)?.width ?: 0
+        val realWidthPx = DevicePerf.windowWidthPx(dm.widthPixels, contentWidthPx)
+        val safeWidth = minOf(maxWidth, realWidthPx - (32f * density).toInt())
+        val key = layoutKey(sw, heightDp, density, realWidthPx)
         for (v in scrollables) {
             if (lastLayoutKeys[v] == key) continue
             lastLayoutKeys[v] = key

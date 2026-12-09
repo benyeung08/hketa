@@ -135,6 +135,11 @@ class SettingsActivity : AppCompatActivity() {
         super.attachBaseContext(LocaleHelper.wrap(newBase))
     }
 
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        ConfigChangeHelper.onChanged(this, newConfig)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
@@ -149,9 +154,10 @@ class SettingsActivity : AppCompatActivity() {
         setupRadiusSection()
         setupCatalogueSection()
         setupAppUpdateSection()
+        setupChatSection()
         showInstalledFingerprint()
 
-        render(RouteDataStore.meta())
+        renderWithStore(RouteDataStore.meta())
         // 由更新通知撳入嚟：直接展開「更新應用程式」進階區
         if (intent.getBooleanExtra(AppUpdateNotifier.EXTRA_OPEN_APP_UPDATE, false)) {
             expandAdvanced()
@@ -163,6 +169,25 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
+    /** ONLINE_CHAT: 只接受 HTTPS；留空 = 回到本機模式（唔偽造線上回覆）。 */
+    private fun setupChatSection() {
+        val et = findViewById<EditText>(R.id.etChatEndpoint)
+        val tv = findViewById<TextView>(R.id.tvChatEndpointStatus)
+        et.setText(ChatPrefs.endpoint(this))
+        tv.text = getString(if (ChatPrefs.isOnline(this)) R.string.chat_status_online
+                            else R.string.chat_status_offline)
+        findViewById<View>(R.id.btnChatSave).setOnClickListener {
+            val ok = ChatPrefs.setEndpoint(this, et.text.toString())
+            if (!ok) {
+                Toast.makeText(this, R.string.chat_endpoint_invalid, Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            tv.text = getString(if (ChatPrefs.isOnline(this)) R.string.chat_status_online
+                                else R.string.chat_status_offline)
+            Toast.makeText(this, R.string.chat_endpoint_saved, Toast.LENGTH_SHORT).show()
+        }
+    }
+
     override fun onResume() {
         trafficNewsBar?.onResume()
         super.onResume()
@@ -171,7 +196,7 @@ class SettingsActivity : AppCompatActivity() {
         renderEtaRefreshSection()
         renderNotifyStatus()
         // An automatic background update may have finished while this screen was paused.
-        if (!RouteDataStore.refreshBusy()) render(RouteDataStore.meta())
+        if (!RouteDataStore.refreshBusy()) renderWithStore(RouteDataStore.meta())
     }
 
     private fun bindViews() {
@@ -395,7 +420,7 @@ class SettingsActivity : AppCompatActivity() {
         btnUpdate.setOnClickListener { doUpdate() }
         findViewById<View>(R.id.btnClear).setOnClickListener {
             RouteDataStore.clear()
-            render(RouteDataStore.meta())
+            renderWithStore(RouteDataStore.meta())
             tvUpdateStatus.l10nText = getString(R.string.clear_done)
             Toast.makeText(this, R.string.clear_done, Toast.LENGTH_SHORT).show()
         }
@@ -413,6 +438,8 @@ class SettingsActivity : AppCompatActivity() {
         lifecycleScope.launch {
             // Any network: the Wi-Fi-only restriction was removed.
             val report = withContext(Dispatchers.IO) { RouteDataStore.refresh() }
+            // APP_PRIVATE_STORE_20261209 — 更新完即刻逐份讀返所有官方產物。
+            val store = withContext(Dispatchers.IO) { RouteDataStore.officialStore() }
             btnUpdate.isEnabled = true
             progress.visibility = View.GONE
             tvUpdateStatus.l10nText = if (report.skipped || report.busy) {
@@ -420,13 +447,24 @@ class SettingsActivity : AppCompatActivity() {
             } else {
                 "${report.message} · ${getString(R.string.update_note_live_eta)}"
             }
-            render(report)
+            render(report, store)
             if (report.okCount > 0) RouteDataPrefs.markChecked(this@SettingsActivity)
             Toast.makeText(this@SettingsActivity, report.message, Toast.LENGTH_SHORT).show()
         }
     }
 
-    private fun render(report: RouteDataStore.Report) {
+    /** 開頁／清除後都如實顯示本機私有官方資料讀取狀態（IO 唔落主線程）。 */
+    private fun renderWithStore(report: RouteDataStore.Report) {
+        lifecycleScope.launch {
+            val store = withContext(Dispatchers.IO) { RouteDataStore.officialStore() }
+            render(report, store)
+        }
+    }
+
+    private fun render(
+        report: RouteDataStore.Report,
+        store: RouteDataStore.OfficialStore? = null
+    ) {
         tvLastUpdate.l10nText = if (report.updatedAt > 0L) {
             getString(R.string.last_update_at, hkt(report.updatedAt))
         } else {
@@ -459,6 +497,14 @@ class SettingsActivity : AppCompatActivity() {
                 }
                 "• ${s.label} — $detail"
             }
+        }
+        // APP_PRIVATE_STORE_20261209 — 「已下載 + 已讀取」一目了然。
+        store?.let { s ->
+            // 技術狀態列：刻意零新增 string resource，維持三語 366:366:366。
+            tvSources.l10nText = tvSources.l10nText.toString() +
+                "\n📦 filesDir/route_data · ${s.present}/${s.expected} · " +
+                "${s.bytes / 1024} KB · ${s.rootKind} · " +
+                (if (s.manifest) "✓" else "—")
         }
     }
 

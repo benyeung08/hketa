@@ -25,6 +25,9 @@ import hk.eta.app.api.EtaModels.StopOption
  */
 object NearbyMoreRoutes {
 
+    /** GMB_NEARBY: 小巴站上限（實際由 DevicePerf.gmbNearbyLimit 依 RAM 畀）。 */
+    const val GMB_NEARBY_LIMIT = 12
+
     /** ALL_ROUTES: 半徑內全部候選站，唔再只攞 24 個。 */
     const val CANDIDATE_LIMIT = Int.MAX_VALUE
 
@@ -48,6 +51,25 @@ object NearbyMoreRoutes {
     fun entityKey(stop: StopOption): String {
         val name = stop.stopName.trim()
         return if (name.isEmpty()) stop.stopId else name
+    }
+
+    /**
+     * GMB_NEARBY: 把官方小巴站追加到既有候選之後，按 (company, stopId)
+     * 去重；唔改原本距離序、唔截走任何巴士／港鐵站、唔捏造新站。
+     * 純函式、零 Android／零網絡。
+     */
+    fun withGmbStops(base: List<StopOption>, gmb: List<StopOption>): List<StopOption> {
+        if (gmb.isEmpty()) return base
+        val seen = HashSet<String>()
+        val out = ArrayList<StopOption>(base.size + gmb.size)
+        for (s in base) {
+            seen.add((s.company ?: "") + "|" + (s.stopId ?: ""))
+            out.add(s)
+        }
+        for (s in gmb) {
+            if (seen.add((s.company ?: "") + "|" + (s.stopId ?: ""))) out.add(s)
+        }
+        return out
     }
 
     /**
@@ -76,8 +98,11 @@ object NearbyMoreRoutes {
      * `fetchCards()` 逐批 `awaitAll()`，唔會一次過開幾百個 coroutine。
      * 純函式、保留距離順序，可離線測。
      */
-    fun batches(stops: List<IndexedValue<StopOption>>): List<List<IndexedValue<StopOption>>> =
-        stops.chunked(ETA_BATCH_SIZE)
+    fun batches(
+        stops: List<IndexedValue<StopOption>>,
+        size: Int = ETA_BATCH_SIZE
+    ): List<List<IndexedValue<StopOption>>> =
+        stops.chunked(size.coerceAtLeast(1))
 
     /** 畀狀態列如實報告「幾個站」，而唔係「幾個 StopOption」。 */
     fun entityCount(stops: List<StopOption>): Int =

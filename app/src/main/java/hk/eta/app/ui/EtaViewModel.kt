@@ -14,6 +14,7 @@ import hk.eta.app.api.EtaModels.StopOption
 import hk.eta.app.api.AppUpdate
 import hk.eta.app.api.CircularRoutes
 import hk.eta.app.api.EtaRepository
+import hk.eta.app.api.GeoStops
 import hk.eta.app.api.JointRoutes
 import hk.eta.app.api.PredictedArrivals
 import hk.eta.app.api.AuditFixes
@@ -25,6 +26,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -65,6 +67,8 @@ class EtaViewModel(app: Application) : AndroidViewModel(app) {
     // 主線程呼叫維持同步 setValue；背景呼叫 post 去下一幀，唔會
     // "Cannot invoke setValue on a background thread"。
     private val mainHandler = Handler(Looper.getMainLooper())
+    /** PREDICTION_JOB_CANCEL: 新一輪逐站 ETA 取代舊一輪，避免重複打官方 API。 */
+    private var predictionJob: Job? = null
 
     @Volatile private var refreshJob: kotlinx.coroutines.Job? = null
     private var searchJob: kotlinx.coroutines.Job? = null
@@ -110,6 +114,7 @@ class EtaViewModel(app: Application) : AndroidViewModel(app) {
                 // 被取消嘅舊鏈唔好當「檢查失敗」靜默吞掉。
                 throw e
             } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 // Silent: a failed version check must never disturb ETA queries.
             }
         }
@@ -339,7 +344,9 @@ class EtaViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val fix = LocationHelper.current(getApplication<Application>())
                 val list = withContext(Dispatchers.IO) {
-                    repo.nearbyStops(fix.lat, fix.lng, radiusMeters, 40)
+                    val base = repo.nearbyStops(fix.lat, fix.lng, radiusMeters, 40)
+                    val gmb = gmbStopOptions(getApplication(), fix, radiusMeters)
+                    NearbyMoreRoutes.withGmbStops(base, gmb)
                 }
                 patch {
                     copy(
@@ -388,6 +395,23 @@ class EtaViewModel(app: Application) : AndroidViewModel(app) {
     fun loadNearbyRoutesFromFix(fix: LocationHelper.Fix, radiusMeters: Int) =
         loadNearby(radiusMeters, fix)
 
+    /** GMB_NEARBY: 官方小巴站目錄 -> StopOption（交同一條 ETA 鏈）。 */
+    private fun gmbStopOptions(app: Application, fix: LocationHelper.Fix,
+                               radiusMeters: Int): List<StopOption> {
+        // 主線程零 IO 之後，喺真正讀官方座錄前喺 IO 線程冪等補一次。
+        GmbNearbyCatalog.ensure(app)
+        val lang = LocaleHelper.resolve(app, LocaleHelper.mode(app))
+        val limit = DevicePerf.gmbNearbyLimit(
+            DevicePerf.memoryClassMb(app), DevicePerf.isLargeScreen(app))
+        return GeoStops.gmbNearby(fix.lat, fix.lng, radiusMeters, limit, lang)
+            .map { n ->
+                StopOption(
+                    n.company ?: EtaRepository.GMB, "附近", EtaRepository.NEARBY,
+                    0, n.stopId ?: "", n.name ?: "", 1, n.ref ?: "",
+                    n.note ?: "", 0)
+            }
+    }
+
     private fun loadNearby(radiusMeters: Int, knownFix: LocationHelper.Fix?) {
         if (!locationGranted()) {
             awaitLocationPermission()
@@ -417,8 +441,12 @@ class EtaViewModel(app: Application) : AndroidViewModel(app) {
                 // MAX_VALUE），再交近 NearbyMoreRoutes.select() 保留全部實體站
                 // 同全部公司別名；資料層一個都冇改，只係改咗 limit 參數。
                 val candidates = withContext(Dispatchers.IO) {
-                    repo.nearbyStops(fix.lat, fix.lng, radiusMeters,
+                    val base = repo.nearbyStops(fix.lat, fix.lng, radiusMeters,
                         NearbyMoreRoutes.CANDIDATE_LIMIT)
+                    // GMB_NEARBY: 舊 bulk /stop 404 令小巴從來冇帶座標嘅站；
+                    // 追加官方 4,777 站目錄計出嚟嘅最近小巴站，唔郁原有站序。
+                    val gmb = gmbStopOptions(app, fix, radiusMeters)
+                    NearbyMoreRoutes.withGmbStops(base, gmb)
                 }
                 val stops = NearbyMoreRoutes.select(candidates)
                 val cards = NearbyMoreRoutes.sortCards(fetchCards(stops))
@@ -557,9 +585,19 @@ class EtaViewModel(app: Application) : AndroidViewModel(app) {
             patch { copy(stopPredictions = emptyMap()) }
             return
         }
-        viewModelScope.launch {
+        // PREDICTION_JOB_CANCEL: 轉方向／改上車站／ETA 刷新都會再入呢個函式；
+        // 舊 job 唔取消就會繼續打晒剩低嘅官方逐站請求，並用舊結果 patch state。
+        predictionJob?.cancel()
+        predictionJob = viewModelScope.launch {
             val out = LinkedHashMap<String, Pair<String, String>>()
-            for (batch in indices.toList().chunked(12)) {
+            // NETWORK_BUDGET_DECOUPLED: 並發只由 RAM 決定，大屏唔放大官方請求。
+            val memMb = DevicePerf.memoryClassMb(getApplication())
+            val batchSize = DevicePerf.etaNetworkBatchSize(memMb)
+            val batchDelay = DevicePerf.etaNetworkDelayMs(memMb)
+            val batches = indices.toList().chunked(batchSize)
+            // LAST_BATCH_NO_DELAY: 只喺批次之間讓，最後一批唔白等 120/160ms。
+            val delays = DevicePerf.batchDelayCount(batches.size)
+            batches.forEachIndexed { bi, batch ->
                 val results = batch.map { i ->
                     async(Dispatchers.IO) {
                         val s = visible[i]
@@ -584,7 +622,7 @@ class EtaViewModel(app: Application) : AndroidViewModel(app) {
                         ) to PredictedArrivals.clockLabel(first.etaMillis)
                     }
                 }
-                delay(120L)
+                if (bi < delays && batchDelay > 0L) delay(batchDelay)
             }
             patch { copy(stopPredictions = out) }
         }
@@ -719,12 +757,20 @@ class EtaViewModel(app: Application) : AndroidViewModel(app) {
                 .distinctBy { it.value.company + "|" + it.value.stopId }
                 .toList()
             val pairs = ArrayList<Triple<StopOption, List<EtaItem>, Int>>(indexed.size)
-            for (batch in NearbyMoreRoutes.batches(indexed)) {
+            // NETWORK_BUDGET_DECOUPLED + LAST_BATCH_NO_DELAY：網絡預算只由
+            // RAM 決定；批次之間先讓，最後一批唔白等，冷／熱加載都快一截。
+            val memMb = DevicePerf.memoryClassMb(getApplication())
+            val batchSize = DevicePerf.etaNetworkBatchSize(memMb)
+            val batchDelay = DevicePerf.etaNetworkDelayMs(memMb)
+            val batches = NearbyMoreRoutes.batches(indexed, batchSize)
+            val delays = DevicePerf.batchDelayCount(batches.size)
+            batches.forEachIndexed { bi, batch ->
                 pairs.addAll(batch.map { (rank, s) ->
                     safeEta(s, rank) { repo.etaFor(s) }
                 }.awaitAll())
-                if (NearbyMoreRoutes.BATCH_DELAY_MS > 0L) {
-                    delay(NearbyMoreRoutes.BATCH_DELAY_MS)
+                if (bi < delays && batchDelay > 0L &&
+                    NearbyMoreRoutes.BATCH_DELAY_MS > 0L) {
+                    delay(batchDelay)
                 }
             }
             // JOINT_KMB_CTB_MERGE: GeoStops 對同一個實體附近站會各出一個
@@ -797,6 +843,7 @@ class EtaViewModel(app: Application) : AndroidViewModel(app) {
         onBackground()
         searchJob?.cancel()
         etaRefreshJob?.cancel()
+        predictionJob?.cancel()
         super.onCleared()
     }
 }
@@ -807,6 +854,8 @@ private fun CoroutineScope.safeStops(
     try {
         block()
     } catch (e: Exception) {
+        // DEVICE_PERF_2: async 取消唔好吞，否則舊鏈照樣霸住 IO。
+        if (e is kotlinx.coroutines.CancellationException) throw e
         emptyList()
     }
 }
@@ -820,6 +869,7 @@ private fun CoroutineScope.safeEta(
     try {
         Triple(stop, block(), rank)
     } catch (e: Exception) {
+        if (e is kotlinx.coroutines.CancellationException) throw e
         Triple(stop, emptyList<EtaItem>(), rank)
     }
 }

@@ -131,6 +131,10 @@ class RouteDetailActivity : AppCompatActivity() {
         const val EXTRA_STOP_NAME = "detail_stop_name"
         const val EXTRA_DEST = "detail_dest"
         const val EXTRA_BOUND = "detail_bound"
+        // NEARBY_SOURCE_CARD: 只有「定位附近路線」撳卡先會帶呢三組 EXTRA。
+        const val EXTRA_NEARBY_SOURCE = "detail_nearby_source"
+        const val EXTRA_NEARBY_TRIPS = "detail_nearby_trips"
+        const val EXTRA_NEARBY_DISTANCE = "detail_nearby_distance"
     }
 
     // TRAFFIC_NEWS_TICKER: 全部頁面共用嘅官方特別交通消息快訊條
@@ -149,6 +153,10 @@ class RouteDetailActivity : AppCompatActivity() {
     private var stopName = ""
     private var dest = ""
     private var bound = ""
+    /** NEARBY_SOURCE_CARD: 由附近卡撳入 -> 頂部顯示返第二張圖。 */
+    private var nearbySource = false
+    private var nearbyTrips = ""
+    private var nearbyDistance = ""
     private var selectedId = ""
     private var autoSelected = false
     /** SECOND_STOP_PREDICTIONS：同一組站序／上車站／方向只查一次官方 ETA。 */
@@ -177,6 +185,11 @@ class RouteDetailActivity : AppCompatActivity() {
         super.attachBaseContext(LocaleHelper.wrap(newBase))
     }
 
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        ConfigChangeHelper.onChanged(this, newConfig)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_route_detail)
@@ -189,6 +202,9 @@ class RouteDetailActivity : AppCompatActivity() {
         stopName = intent.getStringExtra(EXTRA_STOP_NAME) ?: ""
         dest = intent.getStringExtra(EXTRA_DEST) ?: ""
         bound = intent.getStringExtra(EXTRA_BOUND) ?: ""
+        nearbySource = intent.getStringExtra(EXTRA_NEARBY_SOURCE) == "1"
+        nearbyTrips = intent.getStringExtra(EXTRA_NEARBY_TRIPS) ?: ""
+        nearbyDistance = intent.getStringExtra(EXTRA_NEARBY_DISTANCE) ?: ""
         selectedId = stopId
 
         tvTitle = findViewById(R.id.tvDetailTitle)
@@ -204,6 +220,9 @@ class RouteDetailActivity : AppCompatActivity() {
         tvBubble.l10nText = App1933Format.stopLabel(stopName, stopId).ifEmpty { route }
         // CIRCULAR_DISPLAY / JOINT_KMB_CTB: the caption names the exact way.
         tvNoMapLabel.l10nText = buildCaption()
+        // NEARBY_SOURCE_CARD: 喺第一張圖（路線詳情）上面顯示返
+        // 「定位附近路線」嘅第二張圖（所選附近站 + 官方即時 ETA）。
+        bindNearbySourceCard()
 
         FareBook.init(this)
         vm = ViewModelProvider(this)[EtaViewModel::class.java]
@@ -294,7 +313,65 @@ class RouteDetailActivity : AppCompatActivity() {
         } else {
             route
         }
-        return if (stopId.isNotEmpty()) "$head ($stopId)" else head
+        // NEARBY_SOURCE_CARD: 附近卡帶咗 stopId 做上車站／對照卡，
+        // 但紅頂標題仍然同圖一「936 往 石圍角」一致，唔加 (001363)。
+        return if (stopId.isNotEmpty() && !nearbySource) "$head ($stopId)" else head
+    }
+
+    /**
+     * NEARBY_SOURCE_CARD — 喺詳情頁頂部還原「定位附近路線」第二張圖：
+     * `天后站 (001363)` + `車資 —` + `6 分鐘 13:44` / `31 分鐘 14:09`。
+     *
+     * 數字全部由 [NearbySourceCard.unpack] 交返嘅 packed trips 填入，
+     * 嗰啲係主頁「定位附近路線」已經向官方即時 API 查過、已經顯示緊
+     * 嘅同一批班次；呢度**唔重新查、唔快取成新時間、唔捏造班次**，
+     * 冇班次就只留一個「—」。字級／顏色全部沿用既有 trip row 資源。
+     * 同時 `selectedId = stopId` 令下面 render() 嘅 auto-select 揀返
+     * 呢個附近站做上車站，站序時間軸亦會展開該站嘅官方三班次。
+     */
+    private fun bindNearbySourceCard() {
+        val root = findViewById<View>(R.id.nearbySourceCard)
+        if (!nearbySource) {
+            root.visibility = View.GONE
+            return
+        }
+        root.visibility = View.VISIBLE
+        findViewById<TextView>(R.id.nearbySourceTitle).l10nText =
+            getString(R.string.nearby) +
+                if (nearbyDistance.isEmpty()) "" else " · " + nearbyDistance
+        findViewById<TextView>(R.id.nearbySourceStop).l10nText =
+            NearbySourceCard.stopLabel(stopName, stopId).ifEmpty { route }
+        // 車資：對照圖係「車資 —」；詳情頁站序仍由 FareBook 查官方
+        // FULL_FARE，呢度刻意唔冒充官方車資、唔捏造 $5.6。
+        findViewById<TextView>(R.id.nearbySourceFare).l10nText =
+            getString(R.string.detail_fare_na)
+        val rows = listOf(
+            findViewById<View>(R.id.nearbyTripRow1),
+            findViewById<View>(R.id.nearbyTripRow2),
+            findViewById<View>(R.id.nearbyTripRow3)
+        )
+        val mins = listOf(
+            findViewById<TextView>(R.id.nearbyTripMin1),
+            findViewById<TextView>(R.id.nearbyTripMin2),
+            findViewById<TextView>(R.id.nearbyTripMin3)
+        )
+        val clocks = listOf(
+            findViewById<TextView>(R.id.nearbyTripClock1),
+            findViewById<TextView>(R.id.nearbyTripClock2),
+            findViewById<TextView>(R.id.nearbyTripClock3)
+        )
+        val trips = NearbySourceCard.unpack(nearbyTrips)
+        for (i in rows.indices) {
+            if (i < trips.size) {
+                rows[i].visibility = View.VISIBLE
+                mins[i].l10nText = trips[i].minutes
+                clocks[i].l10nText = trips[i].clock
+            } else {
+                rows[i].visibility = View.GONE
+            }
+        }
+        findViewById<TextView>(R.id.nearbySourceEmpty).visibility =
+            if (trips.isEmpty()) View.VISIBLE else View.GONE
     }
 
     private fun wireActions() {
