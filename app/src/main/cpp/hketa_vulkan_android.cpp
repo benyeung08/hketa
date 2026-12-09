@@ -449,10 +449,10 @@ static void onNativeWindowResized(ANativeActivity* a, ANativeWindow* w) {
     if (!e) return;
     e->stage = e->decide("onWindow", {e->stage, "NATIVE_WINDOW_RESIZED"});
     if (e->useVulkan) {
-        if (e.surface != VK_NULL_HANDLE &&
+        if (e->surface != VK_NULL_HANDLE &&
             createSwapchain(*e, ANativeWindow_getWidth(w),
                             ANativeWindow_getHeight(w))) e->stage = "SWAPCHAIN";
-    } else if (e.gles.surface != EGL_NO_SURFACE) {
+    } else if (e->gles.surface != EGL_NO_SURFACE) {
         // EGL window surface 跟 ANativeWindow 自動 resize，只需重畫。
         drawGlesFrame(*e);
     }
@@ -464,8 +464,8 @@ static void onNativeWindowDestroyed(ANativeActivity* a, ANativeWindow* /*w*/) {
     e->stage = e->decide("onWindow", {e->stage, "NATIVE_WINDOW_DESTROYED"});
     if (e->useVulkan) {
         destroySwapchain(*e);
-        if (e.surface && e.instance) vkDestroySurfaceKHR(e.instance, e.surface, nullptr);
-        e.surface = VK_NULL_HANDLE;
+        if (e->surface && e->instance) vkDestroySurfaceKHR(e->instance, e->surface, nullptr);
+        e->surface = VK_NULL_HANDLE;
     } else {
         releaseGles(*e);
     }
