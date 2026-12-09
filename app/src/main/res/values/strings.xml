@@ -418,7 +418,7 @@
     <string name="flight_query">查閱</string>
     <string name="flight_refresh">重新載入</string>
     <string name="flight_loading">正在向香港機場管理局官方 API 查閱…</string>
-    <string name="flight_failed">官方暫未回報／連線失敗：如實留空，唔補假航班</string>
+    <string name="flight_failed">官方暫未回報／連線失敗：如實留空，唔補假航班；可查資料一線通 data.gov.hk/tc-data/dataset/aahk-team1-flight-info</string>
     <string name="flight_empty">呢個日期／類別冇官方航班紀錄</string>
     <string name="flight_count">%1$s · %2$s · 官方回報 %3$d 班</string>
     <string name="flight_live_web">🌐 開啟官方即時航班網頁</string>
@@ -450,4 +450,24 @@
     <string name="traffic_news_expand">點一下展開全部消息</string>
     <string name="traffic_news_collapse">點一下收起</string>
     <string name="traffic_news_note">資料來源：運輸署「特別交通消息」官方實時 XML；第二代含宣布日期／事故情況，第一代為後備。官方 CurrentStatus 無公開語義且實測會漂移，本版唔當佢係事件狀態、唔顯示、唔解讀。消息原文照登，唔翻譯、唔改寫、唔補估計。</string>
+    <!-- ONLINE_CHAT: 玻璃懸浮導航欄第 7 粒「聊天」／線上聊天頁／服務設定 -->
+    <string name="tab_chat">💬&#10;聊天</string>
+    <string name="chat_title">💬 線上聊天</string>
+    <string name="chat_status_online">線上服務已設定 · HTTPS</string>
+    <string name="chat_status_offline">未設定線上服務 · 本機模式</string>
+    <string name="chat_hint">輸入訊息…</string>
+    <string name="chat_send">傳送</string>
+    <string name="chat_empty">暫無訊息，打聲招呼吧</string>
+    <string name="chat_offline_notice">未設定線上聊天服務，訊息只會儲存在本機，不會傳送到網絡。到「設定」填 HTTPS 端點先會真正連線。</string>
+    <string name="chat_error">傳送失敗：</string>
+    <string name="chat_you">你</string>
+    <string name="chat_peer">對方</string>
+    <string name="chat_clear">清空</string>
+    <string name="chat_clear_done">已清空對話</string>
+    <string name="chat_reply_empty">服務沒有回覆內容</string>
+    <string name="chat_endpoint_title">線上聊天服務</string>
+    <string name="chat_endpoint_hint">HTTPS 端點（留空＝本機模式）</string>
+    <string name="chat_endpoint_save">儲存</string>
+    <string name="chat_endpoint_invalid">只接受 https:// 開頭、有有效網域名稱嘅網址</string>
+    <string name="chat_endpoint_saved">已儲存聊天服務地址</string>
 </resources>
