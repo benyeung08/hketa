@@ -246,6 +246,16 @@ jobs:
               app/src/main/cpp/hketa_verify.cpp app/src/main/cpp/hketa_symbols.cpp
           /tmp/hketa_verify .
 
+      # KOTLIN_CONTRACT_20261209: 用 C++17 審住第一次真 compileReleaseKotlin /
+      # mergeReleaseResources 揭露出嘅結構性錯誤（AAPT2 formatted、Kotlin 巢狀
+      # 註釋、delegate 殼 Result 型別／nullability），唔靠 Python 對帳。
+      - name: HKETA_KOTLIN_CONTRACT (C++17, g++ -Werror)
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -O2 \
+              -o /tmp/hketa_kotlin_contract \
+              app/src/main/cpp/hketa_kotlin_contract_test.cpp
+          /tmp/hketa_kotlin_contract .
+
       # ONLINE_CHAT_CPP: 聊天決策 + Kotlin/CI audit 全部由 C++17 真跑。
       - name: HKETA_CHAT_CPP (pure C++17, g++ -Werror)
         run: |
