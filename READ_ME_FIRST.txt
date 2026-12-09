@@ -739,3 +739,14 @@ HK ETA — HKETA_NATIVE BATCH 4 完整包（2026-12-09）
       official_catalog_manifest.json 逐份 bytes + SHA-256；
       officialStore() 逐份 readFile() 讀返、officialStoreRead(rel) 守衛；
       設定頁顯示「已讀取 N/18 份」，全程 Dispatchers.IO。
+  · 🧰 PREFLIGHT_MODERN / sync_repo.sh（對應 #1008 後續紅燈圖）
+      紅燈唔係編譯錯：repo 仍係舊 .java + 缺 ZERO_JAVA_REALITY.md /
+      MIGRATION_STATUS.md。網頁「Add files via upload」唔識刪舊檔。
+      新版 preflight 一條清晰報「舊架構殘留 N 個 .java」、提示 git add -A；
+      一鍵： ./sync_repo.sh hketa-github.zip /path/to/hketa --push
+      （預設只 commit，先跑 preflight + static + YAML，過咗先 commit）
+  · 🔧 2026-12-09 績：修正 CI step 02 Sanitize 白名單漏咗 9 個必要 res XML
+      （chat/flight/nearby_source/traffic_news_bar layout、values-en、
+       values-zh-rCN、backup/data_extraction_rules、ic_stat_update），
+      並加 RES_SANITIZE_ALLOWLIST 防漂移斷言；附 sync_to_repo.sh 同
+      CI_PREFLIGHT_REPORT.md（strip 外層 hketa/ 先好覆蓋 repo）。
