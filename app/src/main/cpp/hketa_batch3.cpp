@@ -1,4 +1,7 @@
 #include "hketa_batch3.h"
+#include "hketa_refresh.h"
+#include "hketa_chat.h"
+#include "hketa_gmb_nearby.h"
 
 #include <algorithm>
 #include <atomic>
@@ -6,15 +9,19 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <ctime>
 #include <cerrno>
 #include <map>
 #include <mutex>
 #include <set>
 #include <sstream>
 #include <string>
+#include <set>
+#include <cctype>
 #include <vector>
 
 #include <sys/stat.h>
+#include <tuple>
 #include <sys/types.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -333,13 +340,68 @@ static HttpResponse doHttp(const HttpRequest& r) {
     return platformHttp(r);
 }
 
-static bool safeUrl(const std::string& u) { return starts(u, "https://"); }
+// SECURITY_HOST_ALLOWLIST / 2026-12-08 真實 API 盤點：
+// 舊版 safeUrl 只驗 "https://"，任何 https host 都過 —— 配合
+// AppUpdate.download / firstOf failover / catalogueJson 等於冇 host 邊界。
+// 而家只接受 App 實際使用的官方 host（全部今日實打 200／已知 403 fallback）。
+static const std::set<std::string>& officialHosts() {
+    static const std::set<std::string> k = {
+        "data.etabus.gov.hk", "rt.data.gov.hk", "data.etagmb.gov.hk",
+        "opendata.mtr.com.hk", "static.data.gov.hk", "resource.data.one.gov.hk",
+        "www.td.gov.hk", "tdcctv.data.one.gov.hk",
+        "secure1.info.gov.hk", "www.immd.gov.hk",
+        "api.github.com", "github.com", "objects.githubusercontent.com",
+        "www.hongkongairport.com", "flightinfo-rest.hongkongairport.com"
+    };
+    return k;
+}
+static std::string urlHost(const std::string& u) {
+    if (!starts(u, "https://")) return "";
+    size_t a = 8, b = u.find_first_of("/?#", a);
+    std::string auth = u.substr(a, b == std::string::npos ? std::string::npos : b - a);
+    if (auth.find('@') != std::string::npos) return "";   // 拒 userinfo
+    size_t colon = auth.find(':');
+    std::string h = colon == std::string::npos ? auth : auth.substr(0, colon);
+    // 拒 IP literal（官方全部係域名）；白名單雙重保險。
+    for (char c : h) if (std::isdigit(static_cast<unsigned char>(c))) return "";
+    return h;
+}
+bool isSafeUrl(const std::string& u) {
+    const std::string h = urlHost(u);
+    return !h.empty() && officialHosts().count(h) != 0;
+}
+static bool safeUrl(const std::string& u) { return isSafeUrl(u); }
 
-/** Mirrors HttpJson.responseBody: 2xx only, 8KB cap on errors, HTML detection. */
+/**
+ * REAL_API_XML_FIX (2026-12-08) — BATCH 4 遷移留低嘅 P0：
+ * 舊 C++ `starts(trim(body), "<")` 把**所有**以 "<" 開頭嘅 200 當成 HTML
+ * 錯誤頁丟棄。但官方四個 XML 端點今日實打全部 200 而且全部 "<?xml" 開頭：
+ *   TD 第二代 trafficnews.xml        200 application/xml  1,512 B
+ *   DATA.GOV.HK 第一代 V1            200 text/xml        15,854 B
+ *   static.data.gov.hk ROUTE_BUS.xml 200 text/xml     1,657,823 B
+ *   ROUTE_GMB.xml                    同上
+ * 結果：交通快訊永遠 fallback 快取／顯示「官方暫未能提供服務」、
+ * 官方車資目錄永遠唔會自動更新 —— harness 全綠但真實路徑壞咗。
+ * 而家只拒絕真正 HTML 文件（WAF／captive portal／錯誤頁），XML 一律放行。
+ * 純函數，`responseBody` method 可離線對照。
+ */
+static bool htmlDocument(const std::string& raw) {
+    std::string s = trim(raw);
+    if (s.size() > 512) s = s.substr(0, 512);
+    s = lower(s);
+    if (starts(s, "<?xml")) return false;          // 官方 XML declaration
+    if (starts(s, "<html") || starts(s, "<!doctype html") ||
+        starts(s, "<head") || starts(s, "<script") ||
+        starts(s, "<meta") || starts(s, "<title")) return true;
+    return s.find("<html") != std::string::npos &&
+           s.find("<body") != std::string::npos;
+}
+
+/** Mirrors HttpJson.responseBody: 2xx only, 8KB cap on errors, precise HTML detection. */
 static std::string parseResponse(const HttpResponse& r, const std::string& url) {
     if (!r.ok) return "@ERR@transport";
     if (r.code >= 200 && r.code < 300) {
-        if (starts(trim(r.body), "<")) return "@ERR@HTML 200 @ " + url;
+        if (htmlDocument(r.body)) return "@ERR@HTML 200 @ " + url;
         return r.body;
     }
     std::string head = trim(r.body);
@@ -395,9 +457,23 @@ static std::string invoke(const std::string& m, const std::vector<std::string>& 
         return firstOf(split(at(a, 0), RS), text, tmo);
     }
     if (m == "postJson") {
-        HttpRequest r; r.method = "POST"; r.url = at(a,0); r.body = at(a,1);
+        // SECURITY_POST_JSON: 舊版零 URL 檢查，任何 https 都會照 POST。
+        // 而家雙軌：官方 host 白名單 OR 用戶自己喺設定頁填、已經過
+        // SECURITY_ENDPOINT 擋內網／IP／.local/.internal 嘅聊天端點。
+        // 唔放寬 AppUpdate.download / catalogueJson 等其他呼叫點。
+        const std::string postUrl = at(a, 0);
+        if (!safeUrl(postUrl) && !hketa::chat::isUserEndpoint(postUrl))
+            return "@ERR@unsafe url";
+        HttpRequest r; r.method = "POST"; r.url = postUrl; r.body = at(a,1);
         r.timeoutMs = TMO; r.userAgent = kAppUA; r.accept = "application/json";
         r.extraHeaders = "Content-Type: application/json; charset=UTF-8";
+        return parseResponse(doHttp(r), r.url);
+    }
+    if (m == "getXml") {
+        // REAL_API_LOADING: 官方 V2 實打 2.4s／V1 1.0s，唔使 15s GET timeout
+        // 霸住 IO 線；7s 已經有 3x 餘量，配合 repo 嘅 8s withTimeoutOrNull。
+        HttpRequest r = baseGet(at(a,0), kAppUA, 7000,
+                                "application/xml, text/xml, */*");
         return parseResponse(doHttp(r), r.url);
     }
     if (m == "getGitHub") {
@@ -419,13 +495,46 @@ static std::string invoke(const std::string& m, const std::vector<std::string>& 
     if (m == "userAgent") return kAppUA;
     if (m == "browserUA") return kBrowserUA;
     if (m == "timeouts") return "15000|7000|18000";
+    if (m == "xmlTimeout") return "7000";
     return "";
 }
 }  // namespace hj
 
 namespace au {  // AppUpdate — SHA-256 + file I/O + redirect policy in C++
+/** 純決策：bodySize / shaHex / expectedSha / expectedSize（全部字串）。
+ *  SIZE / SHA = 拒裝；OK / NO_DIGEST = 放行（後者只靠簽章，兼容舊 Release）。 */
+static std::string apkVerdict(const std::string& sizeStr,
+                              const std::string& shaHex,
+                              const std::string& expectedSha,
+                              const std::string& expectedSize) {
+    long long size = 0, want = 0;
+    try { size = std::stoll(sizeStr.empty() ? "0" : sizeStr); } catch (...) { size = 0; }
+    try { want = std::stoll(expectedSize.empty() ? "0" : expectedSize); } catch (...) { want = 0; }
+    if (want > 0 && size != want) return "SIZE";
+    std::string w;
+    for (char c : expectedSha) {
+        if (std::isxdigit(static_cast<unsigned char>(c)))
+            w += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    }
+    if (w.size() == 64) {
+        std::string s;
+        for (char c : shaHex)
+            s += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        return w == s ? "OK" : "SHA";
+    }
+    return "NO_DIGEST";
+}
+
 static std::string invoke(const std::string& m, const std::vector<std::string>& a) {
     if (m == "sha256Hex") return sha256Hex(at(a,0));
+    // APK_INTEGRITY_FIX_20261209 — 舊版 downloadVerified **完全忽略**
+    // Kotlin 傳入嘅 expectedSha256／expectedSize（a[4]／a[5]），只靠
+    // 之後 ApkSignature.verify() 嘅簽章比對。而家先喺 memory 校
+    // Release size + sha256，唔符就**唔落盤**、直接拒裝；通過先寫檔。
+    // 判決邏輯抽成 apkVerdict()，由 hketa_batch3_test.cpp 真跑。
+    if (m == "apkVerdict") {
+        return apkVerdict(at(a,0), at(a,1), at(a,2), at(a,3));
+    }
     if (m == "download" || m == "downloadVerified") {
         std::string url = at(a,0), dir = at(a,1), name = at(a,2);
         if (!safeUrl(url)) return "@ERR@unsafe url";
@@ -436,9 +545,15 @@ static std::string invoke(const std::string& m, const std::vector<std::string>& 
         if (starts(body, "@ERR@")) return body;
         const size_t MAX = 120ULL * 1024ULL * 1024ULL;
         if (body.size() > MAX) return "@ERR@APK too large";
+        const std::string digest = sha256Hex(body);
+        const std::string verdict = apkVerdict(
+            std::to_string(body.size()), digest, at(a,4), at(a,5));
+        if (verdict == "SIZE") return "@ERR@APK 大小與 Release 不符，已拒絕";
+        if (verdict == "SHA")  return "@ERR@APK SHA-256 與 Release 不符，已拒絕";
+        // NO_DIGEST（舊 Release body 冇 sha256）如實放行，仍有簽章固定把關。
         std::string rel = dir + (dir.empty() ? "" : "/") + name;
         if (!writeFile(rel, body)) return "@ERR@write failed";
-        return pathOf(rel) + US + std::to_string(body.size()) + US + sha256Hex(body);
+        return pathOf(rel) + US + std::to_string(body.size()) + US + digest;
     }
     if (m == "sha256Hex") {
         int fd = ::open(at(a,0).c_str(), O_RDONLY);
@@ -500,6 +615,33 @@ static std::string invoke(const std::string& m, const std::vector<std::string>& 
     if (m == "all") return readFile("geo_stops/all.txt");
     if (m == "putAll") { writeFile("geo_stops/all.txt", at(a,0)); return "1"; }
     if (m == "invalidate") { writeFile("geo_stops/all.txt", ""); return "1"; }
+    // GMB_NEARBY: 舊版 bulk /stop 404，附近路線永遠冇小巴。呢度讀取
+    // 由 assets 複製／refresh() 更新嘅官方精簡目錄，
+    // 計半徑內最近嘅小巴站，交同一條 /eta/stop/{id} ETA 鏈。
+    if (m == "gmbCatalog") return readFile("route_data/gmb_stops_geo.txt");
+    if (m == "gmbNearby") {
+        const std::string cat = readFile("route_data/gmb_stops_geo.txt");
+        if (cat.empty()) return "";
+        try {
+            return hketa::gmb_nearby::nearby(
+                std::stod(at(a,0)), std::stod(at(a,1)),
+                atI(a,2), atI(a,3), cat, at(a,4));
+        } catch (...) { return ""; }
+    }
+    if (m == "gmbMerge") {
+        const std::string base = readFile("route_data/gmb_stops_geo.txt");
+        auto v = hketa::gmb_nearby::mergeCatalog(
+            hketa::gmb_nearby::parseCatalog(base), at(a,0));
+        std::ostringstream o;
+        for (size_t i = 0; i < v.size(); ++i) {
+            if (i) o << '\n';
+            const auto& s = v[i];
+            o << s.id << US << s.tc << US << s.sc << US << s.en << US
+              << s.lat << US << s.lng << US << s.codes;
+        }
+        writeFile("route_data/gmb_stops_geo.txt", o.str());
+        return std::to_string(v.size());
+    }
     return "";
 }
 }  // namespace gs
@@ -661,11 +803,142 @@ static std::string invoke(const std::string& m, const std::vector<std::string>& 
     if (m == "invalidateDownstream") { stateClear(); return "1"; }
     if (m == "meta") return stateGet("meta", "{}");
     if (m == "putMeta") { statePut("meta", at(a,0)); return "1"; }
+    if (m == "refreshPlan") {
+        // 純決策：只產生下載計劃，唔發 HTTP（桌面 harness 真跑用）。
+        const std::string today = hketa::refresh::todayHk(
+            static_cast<long long>(std::time(nullptr)));
+        return hketa::refresh::plan(
+            hketa::refresh::skipFare(stateGet("fare|date", ""), today),
+            hketa::refresh::skipGmb(stateGet("gmbgeo|date", ""), today));
+    }
+    // APP_PRIVATE_STORE_20261209 — 「讀取所有已下載官方東西」嘅唯一入口：
+    // 逐份真 readFile()，唔係只數檔名；回報 present/expected/bytes/root/manifest。
+    if (m == "officialStore") {
+        long long bytes = 0; int present = 0;
+        for (const auto& a : hketa::refresh::officialArtifacts()) {
+            if (!hketa::refresh::isAppPrivateRel(a.rel)) continue;
+            const std::string disk = readFile(a.rel);
+            if (disk.empty()) continue;
+            ++present;
+            bytes += static_cast<long long>(disk.size());
+        }
+        const bool hasManifest =
+            !readFile("route_data/official_catalog_manifest.json").empty();
+        return std::to_string(present) + US +
+               std::to_string(hketa::refresh::officialArtifacts().size()) + US +
+               std::to_string(bytes) + US +
+               hketa::refresh::storeRootKind() + US +
+               (hasManifest ? "1" : "0");
+    }
+    /** 安全單檔讀取：只准 filesDir 下三個私有前綴 + 交通快訊快取。 */
+    if (m == "officialStoreRead") {
+        const std::string rel = at(a, 0);
+        if (!hketa::refresh::isAppPrivateRel(rel)) return "@NULL@";
+        const std::string v = readFile(rel);
+        return v.empty() ? "@NULL@" : v;
+    }
     if (m == "refresh") {
-        gBusy = true;
-        std::string out = "0/0";
+        // REFRESH_RESTORE — 審計發現舊版係 "0/0" 空殼：開 App 聲稱自動
+        // 更新 11 個官方來源＋車資，實際上一個 HTTP 都冇發過。呢度還原
+        // 真正執行：細檔優先、逐 URL failover、原子寫入、車資同日去重、
+        // meta／Report 如實上報。HTTP 仍由 doHttp() 行 Android 平台 TLS。
+        if (gBusy.exchange(true))
+            return hketa::refresh::report(true, false, "busy", 0, 0,
+                                          hketa::refresh::totalSources(), 0);
+        const long long now = static_cast<long long>(std::time(nullptr));
+        const std::string today = hketa::refresh::todayHk(now);
+        const bool fareDone = hketa::refresh::skipFare(
+            stateGet("fare|date", ""), today) && !gFareForce.load();
+        const bool gmbDone = hketa::refresh::skipGmb(
+            stateGet("gmbgeo|date", ""), today);
+        int okCount = 0, records = 0;
+        std::string busXml, gmbXml;
+        std::ostringstream sources;
+        sources << "[";
+        bool firstSrc = true;
+        for (const auto& s : hketa::refresh::sources()) {
+            if (s.derived) continue;              // 由單站 API／路線派生，無 HTTP
+            if (s.isFare && fareDone) continue;   // 車資同日已成功，慳 2.5MB
+            if (s.isGmbGeo && gmbDone) continue;  // 小巴座標同日已成功，慳 0.76MB
+            std::string body;
+            for (const auto& u : s.urls) {
+                if (!safeUrl(u)) continue;
+                HttpResponse resp = doHttp(baseGet(
+                    u, kAppUA, 18000,
+                    (s.isFare || s.isGmbGeo)
+                        ? "text/xml, application/xml, */*"
+                        : "application/json, text/plain, */*"));
+                std::string b = parseResponse(resp, u);
+                if (!b.empty() && !starts(b, "@ERR@")) { body = b; break; }
+            }
+            if (body.empty()) {
+                if (!s.optional)
+                    sources << (firstSrc ? "" : ",") << "{\"file\":\"" << s.file
+                             << "\",\"ok\":false}";
+                firstSrc = false;
+                continue;   // 失敗如實跳過，唔寫入、唔扮成功
+            }
+            if (s.isFare) {
+                if (s.file == "ROUTE_BUS.xml") busXml = body; else gmbXml = body;
+                // APP_PRIVATE_STORE_20261209 — 官方車資 XML 原件都要落本 App
+                // 私有儲存，唔可以只喺 memory 合成 catalog 之後就掉咗。
+                writeFile("route_data/" + s.file, body);
+            } else if (s.isGmbGeo) {
+                // GMB_NEARBY: 用新鮮官方 X/Y 更新烘焙目錄嘅 WGS84 座標，
+                // 站名／路線號沿用 assets 快照，唔重下載 5 MB RSTOP。
+                // APP_PRIVATE_STORE_20261209 — STOP_GMB.xml 原件一併留底。
+                writeFile("route_data/STOP_GMB.xml", body);
+                const std::string merged = hketa::gmb_nearby::invoke(
+                    "mergeCatalog", {readFile("route_data/gmb_stops_geo.txt"), body});
+                if (writeFile("route_data/gmb_stops_geo.txt", merged)) {
+                    ++okCount;
+                    statePut("gmbgeo|date", today);
+                }
+            } else {
+                if (writeFile("route_data/" + s.file, body)) ++okCount;
+            }
+            sources << (firstSrc ? "" : ",") << "{\"file\":\"" << s.file
+                    << "\",\"ok\":true}";
+            firstSrc = false;
+        }
+        sources << "]";
+        if (!busXml.empty() && !gmbXml.empty()) {
+            const std::string cat = hketa::refresh::buildFareCatalog(busXml, gmbXml);
+            if (writeFile("route_data/official_fares_live.txt", cat)) {
+                ++okCount;
+                for (char c : cat) if (c == '\n') ++records;
+                statePut("fare|date", today);
+                gFareForce = false;
+            }
+        }
+        const int total = hketa::refresh::totalSources();
+        std::ostringstream meta;
+        meta << "{\"updatedAt\":" << now * 1000LL
+             << ",\"ok\":" << okCount << ",\"total\":" << total
+             << ",\"records\":" << records
+             << ",\"sources\":" << sources.str() << "}";
+        statePut("meta", meta.str());
+        // APP_PRIVATE_STORE_20261209 — lastUpdated() 讀 route_data/meta.json，
+        // 舊版只寫 hketa_state/meta，實際檔案從未存在。
+        writeFile("route_data/meta.json", meta.str());
+        // 逐份讀返所有已落盤嘅官方產物，計 bytes + sha256，寫一份可讀目錄。
+        // 全部路徑先過 isAppPrivateRel() 守衛，唔會讀到 filesDir 以外。
+        std::vector<std::tuple<std::string, long long, std::string>> present;
+        for (const auto& a : hketa::refresh::officialArtifacts()) {
+            if (!hketa::refresh::isAppPrivateRel(a.rel)) continue;
+            const std::string disk = readFile(a.rel);
+            if (disk.empty()) continue;
+            present.emplace_back(a.rel, static_cast<long long>(disk.size()),
+                                 sha256Hex(disk));
+        }
+        writeFile("route_data/official_catalog_manifest.json",
+                  hketa::refresh::manifestJson(now * 1000LL, present));
+        std::ostringstream msg;
+        msg << "官方資料更新 " << okCount << "/" << total;
+        if (fareDone) msg << "（車資同日已更新）";
         gBusy = false;
-        return out;
+        return hketa::refresh::report(false, false, msg.str(),
+                                      now * 1000LL, okCount, total, records);
     }
     return "";
 }
@@ -701,12 +974,13 @@ static const std::set<std::string> kClasses = {
 static const std::map<std::string, std::set<std::string>> kOwn = [] {
     std::map<std::string, std::set<std::string>> m;
     m["HttpJson"] = {"get","getText","getObject","singleStop","getFirst","getFirstText",
-                     "getFirstFast","postJson","getGitHub","readAll","responseBody",
+                     "getFirstFast","postJson","getXml","getGitHub","readAll","responseBody",
                      "userAgent","browserUA","timeouts"};
-    m["AppUpdate"] = {"sha256Hex","download","downloadVerified","latest"};
+    m["AppUpdate"] = {"sha256Hex","download","downloadVerified","latest","apkVerdict"};
     m["EtaRepository"] = {"clearCaches","cacheStop","fetchStopName","mtrBusFresh",
                           "mtrBusPut","mtrBusGet"};
-    m["GeoStops"] = {"all","putAll","invalidate"};
+    m["GeoStops"] = {"all","putAll","invalidate",
+                     "gmbCatalog","gmbNearby","gmbMerge"};
     m["GithubInstallStats"] = {"parseReleases","failure","cached","headline",
                                "breakdown","sourceKey"};
     m["GmbCircularEta"] = {"sortByMillis","distinct","forStop","without","keys",
@@ -717,7 +991,8 @@ static const std::map<std::string, std::set<std::string>> kOwn = [] {
     m["RouteDataStore"] = {"init","officialFaresFile","serviceHoursDir","readText",
                            "readJson","catalogueJson","cacheStop","clear","lastUpdated",
                            "setLastUpdated","refreshBusy","setBusy","requestFareForce",
-                           "fareForce","invalidateDownstream","meta","putMeta","refresh"};
+                           "fareForce","invalidateDownstream","meta","putMeta","refresh","refreshPlan",
+                           "officialStore","officialStoreRead"};
     m["RouteSearch"] = {"destFor","putDest","invalidateDestCache","search","preload"};
     m["EtaModels"] = {"packStopOption","packEtaItem","unpack"};
     return m;

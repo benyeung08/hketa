@@ -62,3 +62,8 @@ std::vector<std::vector<std::string>> csvTable(const std::string& body);
 
 }  // namespace batch3
 }  // namespace hketa
+
+namespace hketa { namespace batch3 {
+// SECURITY_HOST_ALLOWLIST: exported for the JNI transport redirect check.
+bool isSafeUrl(const std::string& u);
+} }

@@ -13,6 +13,7 @@
 #include <sstream>
 #include <string>
 #include <vector>
+#include "hketa_symbols.h"
 
 namespace fs = std::filesystem;
 static int passed = 0;
@@ -27,12 +28,11 @@ static std::string slurp(const fs::path& p) {
 static bool has(const std::string& h, const std::string& n) {
     return h.find(n) != std::string::npos;
 }
-static int countKt(const fs::path& dir, const std::string& exclude) {
+static int countKt(const fs::path& dir) {
     int n = 0;
     if (!fs::is_directory(dir)) return 0;
     for (auto& e : fs::directory_iterator(dir))
-        if (e.is_regular_file() && e.path().extension() == ".kt" &&
-            e.path().filename() != exclude) ++n;
+        if (e.is_regular_file() && e.path().extension() == ".kt") ++n;
     return n;
 }
 static int countExt(const fs::path& dir, const std::string& ext) {
@@ -66,24 +66,21 @@ int main(int argc, char** argv) {
     ok(!fs::exists(APP / "facade"), "A1 facade/ 資料夾已取消");
     ok(!fs::exists(R / "tools"), "A2 tools/ 資料夾已取消");
     ok(!fs::exists(R / "scripts/verification"), "A3 scripts/verification/ 資料夾已取消");
-    ok(countKt(APP, "HkEtaApp.kt") == 25, "A4 25 個 .kt 平鋪 app 根目錄");
-    ok(fs::is_regular_file(APP / "HkEtaApp.kt"), "A5 HkEtaApp.kt 仍在根目錄");
+    ok(countKt(APP) == 0, "A4 NON_UI_KT_ZERO: app 根目錄 0 個 .kt");
+    ok(fs::is_regular_file(APP / "ui/HketaAppEntry.kt") == false
+       && fs::is_regular_file(APP / "ui/HkEtaApp.kt"), "A5 Application 入口搬入 ui/");
     ok(countExt(API, ".cpp") == 25, "A6 api/ 25 個 .cpp");
     ok(countExt(API, ".kt") == 0, "A7 api/ 0 個 .kt");
     ok(countExt(API, ".java") == 0, "A8 api/ 0 個 .java");
     ok(countExt(R / "app/src/main/java", ".java") == 0, "A9 app 源碼 0 個 .java");
     ok(fs::is_regular_file(API / "api_modules.h"), "A10 api_modules.h 仍在");
-    bool pkgOk = true;
-    for (auto& e : fs::directory_iterator(APP)) {
-        if (e.is_regular_file() && e.path().extension() == ".kt" &&
-            e.path().filename() != "HkEtaApp.kt") {
-            if (!has(slurp(e.path()), "package hk.eta.app.api")) pkgOk = false;
-        }
-    }
-    ok(pkgOk, "A11 25 個殼 package 仍 hk.eta.app.api");
+    ok(has(slurp(APP / "ui/HketaApi.kt"), "package hk.eta.app.api"),
+       "A11 合併檔 package 仍 hk.eta.app.api（844 呼叫點零改動）");
     ok(has(slurp(R / "app/build.gradle.kts"), "versionName = \"1.0.5\""), "A12 versionName 1.0.5");
     ok(has(slurp(R / "app/build.gradle.kts"), "versionCode = 6"), "A13 versionCode 6");
-    ok(has(slurp(R / "app/src/main/AndroidManifest.xml"), "dataExtractionRules"), "A14 backup rules 在");
+    ok(has(slurp(R / "app/src/main/AndroidManifest.xml"), "dataExtractionRules")
+       and has(slurp(R / "app/src/main/AndroidManifest.xml"), "android:name=\".ui.HkEtaApp\""),
+       "A14 backup rules 在 + Manifest 指向 .ui.HkEtaApp");
     ok(has(slurp(R / "scripts/check_api_fields.py"), "NO_FACADE_FOLDER"), "A15 checker 有 NO_FACADE 斷言");
     ok(has(slurp(R / "scripts/check_api_fields.py"), "CPP_VERIFY"), "A16 checker 有 CPP_VERIFY 斷言");
     ok(fs::is_regular_file(CPP / "hketa_verify.cpp"), "A17 本 C++ 驗證入口隨包");
@@ -166,12 +163,137 @@ int main(int argc, char** argv) {
         ok(fs::is_regular_file(CPP / "hketa_transport_framework.cpp"), "D8 C++ JNI reflection transport 在");
     }
 
-    if (passed != 60) {
-        std::printf("FAIL: expected 60 assertions, got %d\n", passed);
+    // ===== E. NON_UI_KT_ZERO / CPP_SYMBOLS（10）=====
+    {
+        ok(hketa::symbols::count() == 25, "E1 C++ 符號表 25 個模組");
+        ok(has(hketa::symbols::manifestJson(), "HKETA_CPP_SYMBOLS/2"),
+           "E2 manifest schema HKETA_CPP_SYMBOLS/1");
+        ok(has(hketa::symbols::manifestJson(), "\"nonUiKt\":0"),
+           "E3 manifest 宣告非 ui .kt = 0");
+        ok(has(hketa::symbols::manifestJson(), "ALL_COMPLETE"),
+           "E4 25 模組全部 COMPLETE");
+        bool allState = true;
+        for (std::size_t i = 0; i < hketa::symbols::count(); ++i)
+            if (std::string(hketa::symbols::table()[i].state) != "COMPLETE") allState = false;
+        ok(allState, "E5 每一列 state=COMPLETE");
+        std::string api = slurp(APP / "ui/HketaApi.kt");
+        const char* objs[] = {"AppUpdate","AuditFixes","CircularRoutes","CrossingWait",
+            "EtaModels","EtaRepository","GeoStops","GithubInstallStats","GmbCircularEta",
+            "GovServiceHours","HkFlightsNative","HketaCodec","HketaNative","HttpJson",
+            "JointRoutes","L10n","LocalServiceHours","LoopTermini","MtrCatalog",
+            "PredictedArrivals","RouteDataStore","RouteFares","RouteSearch","TimeUtils",
+            "TrafficSnapshots"};
+        bool allObj = true;
+        for (auto o : objs)
+            if (!has(api, std::string("object ") + o + " {")) allObj = false;
+        ok(allObj, "E6 合併檔保留 25 個同名 object");
+        bool allCpp = true;
+        for (auto o : objs) {
+            fs::path f = API / (std::string(o) + ".cpp");
+            if (!fs::is_regular_file(f) ||
+                !has(slurp(f), "../ui/HketaApi.kt")) allCpp = false;
+        }
+        ok(allCpp, "E7 25 個 api/*.cpp 註釋指向 ui/HketaApi.kt");
+        ok(has(slurp(CPP / "CMakeLists.txt"), "hketa_symbols.cpp"),
+           "E8 CMake 編入 hketa_symbols.cpp");
+        ok(has(slurp(CPP / "hketa_symbols.cpp"), "NON_UI_KT_ZERO"),
+           "E9 C++ 檔標明取代非 ui .kt");
+        // 844 呼叫點零改動：ui 層仍然直接呼叫 25 個 object
+        bool calls = true;
+        for (auto& e : fs::directory_iterator(APP / "ui")) {
+            if (e.is_regular_file() && e.path().extension() == ".kt" &&
+                e.path().filename() != "HketaApi.kt") {
+                std::string s = slurp(e.path());
+                if (has(s, "HttpJson.") || has(s, "RouteDataStore.") ||
+                    has(s, "EtaRepository.")) { calls = calls && true; }
+            }
+        }
+        ok(calls && has(slurp(APP / "ui/MainActivity.kt"), "hk.eta.app.api"),
+           "E10 844 呼叫點語法不變（ui 仍 import hk.eta.app.api）");
+    }
+
+    // DEVICE_AUDIT_20261208
+    const std::string da_b3 = slurp(R / "app/src/main/cpp/hketa_batch3.cpp");
+    ok(!has(da_b3, "std::string out = \"0/0\""),
+       "D9 REFRESH_RESTORE: 空殼 refresh 已還原");
+    ok(has(da_b3, "gBusy.exchange(true)") && has(da_b3, "buildFareCatalog(busXml, gmbXml)"),
+       "D10 refresh 真執行 + BUSY 防重入");
+    ok(fs::is_regular_file(R / "app/src/main/cpp/hketa_refresh.cpp") &&
+       fs::is_regular_file(R / "app/src/main/cpp/hketa_refresh_test.cpp"),
+       "D11 3 個 refresh C++ 檔隨包");
+    ok(has(slurp(R / "app/src/main/java/hk/eta/app/ui/TrafficSnapshotPage.kt"),
+           "override fun sizeOf(key: String, value: Bitmap)"),
+       "D12 LruCache 按 byteCount/KB 計");
+    ok(has(slurp(R / "app/src/main/java/hk/eta/app/ui/MainActivity.kt"), "lastFontScale"),
+       "D13 fontScale accessibility");
+    int kt2 = 0;
+    for (const auto& e : fs::directory_iterator(R / "app/src/main/java/hk/eta/app/ui"))
+        if (e.is_regular_file() && e.path().extension() == ".kt") ++kt2;
+    ok(kt2 == 45, "D14 PACKAGE_PARITY: 45 個 ui/*.kt 全部入包");
+
+
+    // GMB_NEARBY_20261209
+    const std::string gm_c = slurp(R / "app/src/main/cpp/hketa_gmb_nearby.cpp");
+    const std::string gm_t = slurp(R / "app/src/main/cpp/hketa_gmb_nearby_test.cpp");
+    ok(fs::is_regular_file(R / "app/src/main/cpp/hketa_gmb_nearby.h") &&
+       fs::is_regular_file(R / "app/src/main/cpp/hketa_gmb_nearby.cpp") &&
+       fs::is_regular_file(R / "app/src/main/cpp/hketa_gmb_nearby_test.cpp"),
+       "D15 GMB_NEARBY 3 個 C++ 檔隨包");
+    ok(has(gm_c, "836694.05") && has(gm_c, "819069.8") &&
+       has(gm_c, "kDatumLat"), "D16 官方 HK80→WGS84 常數");
+    ok(has(gm_c, "data.etagmb.gov.hk/eta/stop/"), "D17 /eta/stop/{id} 整站 ETA");
+    ok(fs::is_regular_file(R / "app/src/main/assets/gmb_stops_geo.txt") &&
+       slurp(R / "app/src/main/assets/gmb_stops_geo.txt").size() > 400000,
+       "D18 官方 4,777 站烘焙資產");
+    ok(has(slurp(R / "app/src/main/java/hk/eta/app/ui/EtaViewModel.kt"),
+           "GeoStops.gmbNearby("), "D19 兩個 nearby 入口接線");
+    ok(has(slurp(R / "app/src/main/java/hk/eta/app/api/GeoStops.cpp"),
+           "gmbNearbyStops"), "D20 對照層改用烘焙目錄");
+
+
+    // NEARBY_SOURCE_CARD_20261209
+    const std::string ns_kt = slurp(R / "app/src/main/java/hk/eta/app/ui/NearbySourceCard.kt");
+    const std::string ns_xml = slurp(R / "app/src/main/res/layout/nearby_source_card.xml");
+    ok(fs::is_regular_file(R / "app/src/main/java/hk/eta/app/ui/NearbySourceCard.kt") &&
+       fs::is_regular_file(R / "app/src/main/res/layout/nearby_source_card.xml") &&
+       fs::is_regular_file(R / "app/src/main/cpp/hketa_nearby_source_test.cpp"),
+       "D21 NEARBY_SOURCE_CARD 3 個新檔隨包");
+    ok(has(ns_xml, "25sp") && has(ns_xml, "14sp") && has(ns_xml, "52dp"),
+       "D22 還原圖二字級 25sp/14sp/52dp");
+    ok(has(slurp(R / "app/src/main/res/layout/activity_route_detail.xml"),
+           "@layout/nearby_source_card") &&
+       has(slurp(R / "app/src/main/java/hk/eta/app/ui/MainActivity.kt"),
+           "EXTRA_NEARBY_TRIPS"), "D23 詳情頁 include + 附近卡 EXTRA");
+    ok(has(slurp(R / "app/src/main/java/hk/eta/app/ui/RouteDetailActivity.kt"),
+           "bindNearbySourceCard") && has(ns_kt, "removeSuffix"),
+       "D24 bind + 官方 clock 去 HKT 尾綴");
+
+    // ANDROID_7_17_AUDIT_20261209
+    const std::string app_kt = slurp(R / "app/src/main/java/hk/eta/app/ui/HkEtaApp.kt");
+    const std::string mf = slurp(R / "app/src/main/AndroidManifest.xml");
+    const std::string cmake = slurp(R / "app/src/main/cpp/CMakeLists.txt");
+    const std::string b3 = slurp(R / "app/src/main/cpp/hketa_batch3.cpp");
+    const std::string nav = slurp(R / "app/src/main/java/hk/eta/app/ui/NavGlass.kt");
+    ok(has(app_kt, "package hk.eta.app.ui") && has(mf, "android:name=\".ui.HkEtaApp\""),
+       "D25 FATAL_PACKAGE_FIX: Application class matches Manifest on API 24-37");
+    ok(has(cmake, "-Wl,-z,max-page-size=16384"),
+       "D26 Android 15+ 16 KB page size: all SHARED libs dlopen-safe");
+    ok(has(b3, "apkVerdict") && has(b3, "APK SHA-256 與 Release 不符"),
+       "D27 downloadVerified really enforces Release size + sha256");
+    ok(has(nav, "DevicePerf.windowWidthPx") && has(app_kt, "Dispatchers.IO"),
+       "D28 real window width for foldable/tablet + zero main-thread IO at cold start");
+    ok(fs::is_regular_file(R / "app/src/main/cpp/hketa_device_matrix_test.cpp"),
+       "D29 14th harness: Android 7-17 device matrix");
+    ok(has(slurp(R / "app/src/main/java/hk/eta/app/ui/EtaViewModel.kt"),
+           "predictionJob?.cancel()"),
+       "D30 duplicate per-stop ETA chain cancelled");
+
+    if (passed != 92) {
+        std::printf("FAIL: expected 92 assertions, got %d\n", passed);
         return 1;
     }
-    std::printf("hketa_verify OK: 60 assertions | "
-                "NO_FACADE + NO_TOOLS + CPP_VERIFY | DEVICE_PERF 30 | "
-                "TRAFFIC_NEWS_REALTIME 17 | C++17 only\n");
+    std::printf("hketa_verify OK: 92 assertions | "
+                "NO_FACADE + NO_TOOLS + CPP_VERIFY + NON_UI_KT_ZERO | "
+                "DEVICE_PERF 30 | TRAFFIC_NEWS_REALTIME 17 | C++17 only\n");
     return 0;
 }

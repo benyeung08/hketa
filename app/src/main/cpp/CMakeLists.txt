@@ -3,6 +3,17 @@
 cmake_minimum_required(VERSION 3.22.1)
 project(hketa_flights LANGUAGES CXX)
 
+# ANDROID_15_16KB_PAGE_SIZE — Android 15 (API 35) 起 64-bit 裝置可以用
+# 16 KB memory page；ELF 若仍以 4 KB max-page-size 對齊，libhketa.so /
+# libhkflights.so / libhketa_vulkan.so 會喺 16 KB 內核上 dlopen 失敗，
+# 直接拖垮冷啟動同 Vulkan/GLES fallback。NDK 28.2 嘅 lld 支援
+# -z max-page-size=16384；顯式固定，唔靠工具鏈默認，覆蓋全部 SHARED lib。
+# API 24–34 (4 KB) 裝置一樣兼容（16 KB 對齊 ELF 可喺 4 KB 內核載入）。
+if(ANDROID)
+    set(CMAKE_SHARED_LINKER_FLAGS
+        "${CMAKE_SHARED_LINKER_FLAGS} -Wl,-z,max-page-size=16384")
+endif()
+
 add_library(hkflights SHARED
         hk_flights.cpp
         hk_flights_jni.cpp)
@@ -27,6 +38,7 @@ target_link_libraries(hkflights ${android-log})
 option(HKETA_PURE_CPP "Use OpenSSL TLS; 0 Java runtime transport" OFF)
 
 add_library(hketa SHARED
+        hketa_perf.cpp
         hketa_native.cpp
         hketa_native_jni.cpp
         hketa_batch1.cpp
@@ -35,6 +47,9 @@ add_library(hketa SHARED
         hk_flights.cpp
         hketa_api_folder.cpp
         hketa_traffic_news.cpp
+        hketa_symbols.cpp
+        hketa_chat.cpp
+        hketa_gmb_nearby.cpp
         ../java/hk/eta/app/api/AppUpdate.cpp
         ../java/hk/eta/app/api/AuditFixes.cpp
         ../java/hk/eta/app/api/CircularRoutes.cpp
@@ -59,7 +74,8 @@ add_library(hketa SHARED
         ../java/hk/eta/app/api/RouteFares.cpp
         ../java/hk/eta/app/api/RouteSearch.cpp
         ../java/hk/eta/app/api/TimeUtils.cpp
-        ../java/hk/eta/app/api/TrafficSnapshots.cpp)
+        ../java/hk/eta/app/api/TrafficSnapshots.cpp
+        hketa_refresh.cpp)
 
 if(HKETA_PURE_CPP)
     find_package(OpenSSL REQUIRED)
@@ -78,3 +94,24 @@ target_link_libraries(hketa ${android-log})
 # BATCH 6: api/ folder is C++ ONLY — 25 .cpp replace 25 .kt.
 
 # TRAFFIC_NEWS_TICKER: TD Special Traffic News decision layer (C++17).
+
+# VULKAN_FIRST — 用户改口：有 Vulkan 直接用；無 Vulkan 先用 Android OpenGL ES。
+# 呢個 SHARED library 由 android.app.NativeActivity 直接 dlopen，
+# 唔經任何 app-authored Java/Kotlin；Vulkan WSI 只認 VK_KHR_android_surface，
+# 後備路徑用 EGL + GLESv2（兩條都係 Android 平台，其他平台 WSI 仍拒）。
+# 桌面／CI 無 NDK 時 hketa_vulkan_android.cpp 係空 TU，
+# 決策層由 hketa_vulkan_test.cpp 用 g++ -Werror 真跑。
+add_library(hketa_vulkan SHARED
+        hketa_vulkan.cpp
+        hketa_vulkan_android.cpp)
+target_compile_features(hketa_vulkan PRIVATE cxx_std_17)
+target_compile_options(hketa_vulkan PRIVATE -fvisibility=hidden -Wall -Wextra)
+target_include_directories(hketa_vulkan PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+if(ANDROID)
+    find_library(vulkan-lib vulkan)
+    find_library(egl-lib EGL)
+    find_library(gles-lib GLESv2)
+    target_link_libraries(hketa_vulkan ${vulkan-lib} ${egl-lib} ${gles-lib}
+            ${android-log} android)
+    target_compile_definitions(hketa_vulkan PRIVATE HKETA_VULKAN_FIRST=1)
+endif()

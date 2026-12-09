@@ -21,6 +21,11 @@
 namespace hketa {
 namespace batch3 {
 
+#if defined(__ANDROID__)
+// SECURITY_REDIRECT: 最多手動跟 3 跳，每跳都要過官方 host 白名單。
+static thread_local int kRedirectHop = 0;
+#endif
+
 HttpResponse platformHttp(const HttpRequest& r) {
     HttpResponse out;
 #if defined(__ANDROID__)
@@ -40,6 +45,9 @@ HttpResponse platformHttp(const HttpRequest& r) {
 
     jobject conn = env->CallObjectMethod(url, openConn);
     env->DeleteLocalRef(url);
+    env->DeleteLocalRef(urlCls);          // JNI_LOCAL_REF_FIX: 一個 invoke 內
+                                          // firstOf() 可連打 N 個 URL x 2 UA，
+                                          // 唔 delete 會累積到 512 local ref 上限
     if (!conn || env->ExceptionCheck()) {
         env->ExceptionClear(); out.body = "openConnection failed"; return out;
     }
@@ -59,12 +67,19 @@ HttpResponse platformHttp(const HttpRequest& r) {
     jmethodID getIn     = mid("getInputStream", "()Ljava/io/InputStream;");
     jmethodID getErr    = mid("getErrorStream", "()Ljava/io/InputStream;");
     jmethodID disconnect= mid("disconnect", "()V");
+    jmethodID setFollow = mid("setInstanceFollowRedirects", "(Z)V");
+    jmethodID getHeader= mid("getHeaderField",
+                             "(Ljava/lang/String;)Ljava/lang/String;");
 
     jstring jm = env->NewStringUTF(r.method.c_str());
     env->CallVoidMethod(conn, setMethod, jm); env->DeleteLocalRef(jm);
     env->CallVoidMethod(conn, setTO, static_cast<jint>(r.timeoutMs));
     env->CallVoidMethod(conn, setRO, static_cast<jint>(r.timeoutMs));
     env->CallVoidMethod(conn, setCaches, JNI_FALSE);
+    // SECURITY_REDIRECT: HttpURLConnection 默認自動跟 301/302/307/308，
+    // 官方 host 一旦 302 去第三方就 bypass 咗 C++ 嘅 URL 白名單。
+    // 關掉自動跟隨，改由 C++ 讀 Location 並用 isSafeUrl() 複驗。
+    if (setFollow) env->CallVoidMethod(conn, setFollow, JNI_FALSE);
 
     auto setHeader = [&](const std::string& k, const std::string& v) {
         jstring jk = env->NewStringUTF(k.c_str());
@@ -103,11 +118,52 @@ HttpResponse platformHttp(const HttpRequest& r) {
             env->CallVoidMethod(os, write, jb);
             env->CallVoidMethod(os, close);
             env->DeleteLocalRef(jb); env->DeleteLocalRef(os);
+            env->DeleteLocalRef(osCls);
         } else env->ExceptionClear();
     }
 
     jint code = env->CallIntMethod(conn, getCode);
     if (env->ExceptionCheck()) { env->ExceptionClear(); code = 0; }
+
+    // ---- SECURITY_REDIRECT (2026-12-08) ---------------------------------
+    if (code >= 300 && code < 400) {
+        std::string loc;
+        if (getHeader) {
+            jstring jkey = env->NewStringUTF("Location");
+            jobject jval = env->CallObjectMethod(conn, getHeader, jkey);
+            env->DeleteLocalRef(jkey);
+            if (jval && !env->ExceptionCheck()) {
+                const char* p = env->GetStringUTFChars(static_cast<jstring>(jval), nullptr);
+                if (p) { loc = p; env->ReleaseStringUTFChars(static_cast<jstring>(jval), p); }
+                env->DeleteLocalRef(jval);
+            } else env->ExceptionClear();
+        }
+        env->CallVoidMethod(conn, disconnect);
+        env->DeleteLocalRef(c);
+        env->DeleteLocalRef(conn);
+        if (loc.empty()) {
+            out.code = static_cast<int>(code); out.ok = true;
+            out.body = "@ERR@redirect without Location"; return out;
+        }
+        // 相對 Location 只准留喺原本官方 host；絕對 URL 要過白名單。
+        std::string base = r.url;
+        size_t slash = base.find('/', 8);
+        if (slash != std::string::npos) base = base.substr(0, slash);
+        if (loc.rfind("https://", 0) != 0) {
+            loc = (loc.front() == '/') ? base + loc : base + "/" + loc;
+        }
+        if (kRedirectHop < 3 && isSafeUrl(loc)) {
+            HttpRequest next = r; next.url = loc;
+            ++kRedirectHop;
+            HttpResponse again = platformHttp(next);
+            --kRedirectHop;
+            return again;
+        }
+        out.code = static_cast<int>(code); out.ok = true;
+        out.body = "@ERR@unsafe redirect"; return out;
+    }
+    // ---------------------------------------------------------------------
+
     jobject in = (code >= 200 && code < 300)
         ? env->CallObjectMethod(conn, getIn) : env->CallObjectMethod(conn, getErr);
     if (env->ExceptionCheck()) { env->ExceptionClear(); in = nullptr; }
@@ -118,8 +174,11 @@ HttpResponse platformHttp(const HttpRequest& r) {
         jmethodID read = env->GetMethodID(inCls, "read", "([B)I");
         jmethodID close = env->GetMethodID(inCls, "close", "()V");
         jbyteArray buf = env->NewByteArray(8192);
-        const size_t cap = (code >= 200 && code < 300)
-            ? static_cast<size_t>(-1) : 8192;
+        // BODY_CAP: 2xx 原本無上限（static_cast<size_t>(-1)），一個壞端點
+        // 可以不斷 stream 到 OOM。32 MiB 足夠官方最大 RSTOP_BUS.xml(20 MB)，
+        // error stream 仍維持 8 KB cap。
+        const size_t kMaxBody = 32u * 1024u * 1024u;
+        const size_t cap = (code >= 200 && code < 300) ? kMaxBody : 8192;
         for (;;) {
             if (body.size() >= cap) break;
             jint n = env->CallIntMethod(in, read, buf);
@@ -134,8 +193,10 @@ HttpResponse platformHttp(const HttpRequest& r) {
         env->DeleteLocalRef(buf);
         env->CallVoidMethod(in, close);
         env->DeleteLocalRef(in);
+        env->DeleteLocalRef(inCls);
     }
     env->CallVoidMethod(conn, disconnect);
+    env->DeleteLocalRef(c);
     env->DeleteLocalRef(conn);
 
     out.code = static_cast<int>(code);

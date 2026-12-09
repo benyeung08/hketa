@@ -1,4 +1,5 @@
 #include "hketa_native.h"
+#include "hketa_perf.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -10,6 +11,7 @@
 #include "hketa_batch2.h"     // batch 2: ALL remaining classes, 0 PENDING
 #include "hketa_batch3.h"     // batch 3: platform layer (files / TLS / JSON / SHA-256)
 #include "hketa_traffic_news.h"  // TRAFFIC_NEWS_TICKER: TD Special Traffic News (C++17)
+#include "hketa_chat.h"           // ONLINE_CHAT_CPP: pure C++17 chat decision layer
 
 namespace hketa {
 
@@ -106,6 +108,14 @@ std::string status(const std::string& cls) {
 
 std::string invoke(const std::string& cls, const std::string& method,
                    const std::vector<std::string>& args) {
+    // ONLINE_CHAT_CPP: 獨立純 C++17 決策模組。刻意唔加落 23 列嘅歷史
+    // kApiRegistry，令 registry 繼續忠實反映 2026-12-06 嘅舊 api 掃描結果。
+    // DEVICE_PERF_2 (2026-12-08 審計修復): 上一輪 DevicePerf.kt 全程
+    // invoke("Perf", ...) 但 native dispatch + CMake 都冇接 hketa_perf.cpp，
+    // 令動態快取／sample／ETA 批次全部靜靜回落 default。呢度補返註冊。
+    if (cls == "Perf") return hketa::perf::invoke(method, args);
+
+    if (cls == "Chat") return chat::invoke(method, args);
     const ApiEntry* e = find(cls);
     if (!e) return "{\"state\":\"UNKNOWN\"}";
     if (cls == "CrossingWait")     return batch1::crossing::invoke(method, args);
