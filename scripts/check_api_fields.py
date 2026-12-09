@@ -1675,8 +1675,9 @@ check("drift errors include an exact fix hint", all(
                               '改成：android:roundIcon=',
                               'default_github_repo">benyeung08/hketa')))
 check("preflight tells user to full-sync, not patch one by one", all(
-      s in workflow for s in ("唔好逐個檔改", "git add . && git commit",
-                              "一次過拖「成個資料夾」")))
+      s in workflow for s in ("唔好逐個檔改", "git add -A && git commit",
+                              "一次過拖「成個資料夾」"))
+      and "git add . && git commit" not in workflow)
 fix_drift = read(ROOT / "scripts/fix_drift.py")
 DRIFT_REPAIR_DETAIL = (
     "→ scripts/fix_drift.py 唔見咗或仍係舊版；由完整 zip 覆蓋，"
@@ -6001,6 +6002,38 @@ check("APP_PRIVATE_STORE: 線路更新嘅所有官方原件落 filesDir、manife
       and "official_store_status" not in read(ROOT / "app/src/main/res/values/strings.xml")
       and len(list(UI.glob("*.kt"))) == 45,
       "官方原件未全數落盤／讀取入口缺失 → 由完整包覆蓋")
+
+
+# --- PREFLIGHT_MODERN_20261209: 對應 #1008 後續紅燈圖 ---------------------
+# 舊 preflight 對住新架構會噴幾十條「Xxx.java 仍係舊版」誤導訊息，而且收尾
+# 寫 git add .（唔會 stage 刪除舊 .java）。而家一條清晰殘留總括 + git add -A，
+# 並為 APP_PRIVATE_STORE（官方原件全落本 App 私有儲存 + 逐份讀返）加閘。
+_PF_LOCAL = read(ROOT / "scripts/preflight.py")
+check("PREFLIGHT_MODERN: 舊 .java 殘留一條清晰報錯、git add -A、APP_PRIVATE_STORE 雙份 preflight 都有閘",
+      all(s in workflow for s in (
+          "LEGACY_JAVA_RESIDUE", "APP_PRIVATE_STORE_20261209",
+          "store_drift", "officialStore()", "APP_PRIVATE_INTERNAL",
+          "official_catalog_manifest.json", "git add -A && git commit"))
+      and all(s in _PF_LOCAL for s in (
+          "LEGACY_JAVA_RESIDUE", "store_drift", "officialStore()",
+          "git add -A", "APP_PRIVATE_INTERNAL"))
+      and "HttpJson.java 仍係舊版" not in workflow
+      and "HttpJson.java 仍係舊版" not in _PF_LOCAL
+      and "由完整 zip 覆蓋 HttpJson.java" not in workflow,
+      "preflight 仍係舊 .java 訊息／缺 APP_PRIVATE_STORE 閘 → 由完整包覆蓋")
+
+
+# --- RES_SANITIZE_ALLOWLIST: Sanitize step 唔可以再刪走必要 res XML ---
+def _sanitize_allowlist():
+    w = read(ROOT / ".github/workflows/build-apk.yml")
+    i = w.index("EXPECTED = {")
+    j = w.index("}", i)
+    return set(re.findall(r'"(app/src/main/res/[^"]+\.xml)"', w[i:j]))
+
+_RES_XML = {str(p.relative_to(ROOT)) for p in (ROOT / "app/src/main/res").rglob("*.xml")}
+check("RES_SANITIZE_ALLOWLIST: 包內所有 res XML 都喺 Sanitize 白名單（唔會被 unlink）",
+      bool(_RES_XML) and _RES_XML.issubset(_sanitize_allowlist()),
+      "缺：" + ", ".join(sorted(_RES_XML - _sanitize_allowlist())))
 
 if failures:
     print(f"\n{len(failures)} check(s) failed: {', '.join(failures)}")
