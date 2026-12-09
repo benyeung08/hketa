@@ -154,8 +154,93 @@ int main(int argc, char** argv) {
        "F1 versionName 1.0.5");
     ck(has(cpp / "hketa_vulkan_android.cpp"), "F2 Vulkan platform layer present");
 
+    // ---- G. CONTRACT_REBUILD_20261209: 由 HKETA_LEGACY 還原嘅完整合約 ----
+    // 對應 build-release.log 全部 72 個 compileReleaseKotlin diagnostics。
+    auto inSection = [&](const std::string& from, const std::string& to) -> std::string {
+        size_t a = k.find("// ===== " + from + ".kt =====");
+        size_t b = k.find("// ===== " + to + ".kt =====", a);
+        return a == std::string::npos ? "" : k.substr(a, (b == std::string::npos ? k.size() : b) - a);
+    };
+    std::string app = inSection("AppUpdate", "AuditFixes");
+    std::string circ = inSection("CircularRoutes", "CrossingWait");
+    std::string cross = inSection("CrossingWait", "EtaModels");
+    std::string em = inSection("EtaModels", "EtaRepository");
+    std::string er = inSection("EtaRepository", "GeoStops");
+    std::string gov = inSection("GovServiceHours", "HkFlightsNative");
+    std::string lsh = inSection("LocalServiceHours", "LoopTermini");
+    std::string rds = inSection("RouteDataStore", "RouteFares");
+    std::string ts = inSection("TrafficSnapshots", "TimeUtils");  // last section -> tail
+    if (ts.empty()) ts = k.substr(k.find("// ===== TrafficSnapshots.kt ====="));
+
+    ck(app.find("fun interface Progress") != std::string::npos, "G1 AppUpdate.Progress fun interface (lambda callback)");
+    ck(app.find("fun hasApk(): Boolean") != std::string::npos, "G2 AppUpdate.Release.hasApk()");
+    ck(app.find("expectedSize: Long = 0L") != std::string::npos, "G3 downloadVerified defaults (4-arg call)");
+
+    ck(circ.find("fun displayBadge(company: String, route: String, dest: String?)") != std::string::npos,
+       "G4 CircularRoutes.displayBadge 3-arg overload");
+    ck(circ.find("fun summary(): String = s") != std::string::npos, "G5 CircularRoutes.Audit.summary()");
+    ck(circ.find("fun audit(stops: List<EtaModels.StopOption>") != std::string::npos,
+       "G6 CircularRoutes.audit accepts read-only List + Map");
+
+    ck(cross.find("val nameZh: String") != std::string::npos
+       && cross.find("val arrival: Int") != std::string::npos
+       && cross.find("val departure: Int") != std::string::npos
+       && cross.find("fun worst(): Int") != std::string::npos,
+       "G7 CrossingWait.Row rebuilt from hketa_batch1.cpp (nameZh/arrival/departure/worst)");
+    ck(cross.find("fun parse(json: String, visitor: Boolean): MutableList<Row>") != std::string::npos,
+       "G8 CrossingWait.parse returns its OWN Row (not LocalServiceHours.Row)");
+
+    ck(em.find("val loopLastSeq: Int = 0") != std::string::npos, "G9 StopOption.loopLastSeq default (9-arg constructor)");
+    ck(em.find("fun key(): String") != std::string::npos, "G10 EtaModels.StopOption.key()");
+
+    ck(er.find("fun stops(route: String, company: String)") != std::string::npos, "G11 EtaRepository.stops()");
+    ck(er.find("fun nearbyStops(") != std::string::npos, "G12 EtaRepository.nearbyStops()");
+    ck(er.find("fun directSelection(") != std::string::npos, "G13 EtaRepository.directSelection()");
+    ck(er.find("fun etaFor(stop: EtaModels.StopOption, includePartner: Boolean)") != std::string::npos,
+       "G14 EtaRepository.etaFor() 2 overloads");
+
+    ck(gov.find("fun label(): String") != std::string::npos, "G15 GovServiceHours.Headway.label()");
+    ck(gov.find("val headways: MutableList<GovServiceHours.Headway> = mutableListOf()") != std::string::npos,
+       "G16 GovServiceHours.Info.headways non-null");
+
+    ck(lsh.find("val sourceFile: String") != std::string::npos
+       && lsh.find("val sourceLabel: String") != std::string::npos
+       && lsh.find("val hasSnapshot: Boolean") != std::string::npos
+       && lsh.find("val csvOnly: Boolean") != std::string::npos
+       && lsh.find("val updatedAt: Long") != std::string::npos
+       && lsh.find("val rows: MutableList<Row>") != std::string::npos,
+       "G17 LocalServiceHours.Info rebuilt from HKETA_LEGACY");
+    ck(lsh.find("fun label(): String") != std::string::npos, "G18 LocalServiceHours.Row.label()");
+
+    ck(rds.find("val sources: MutableList<RouteDataStore.SourceStatus> = mutableListOf()") != std::string::npos,
+       "G19 RouteDataStore.Report.sources non-null");
+
+    ck(ts.find("fun filter(all: List<Camera>") != std::string::npos, "G20 TrafficSnapshots.filter accepts List");
+    ck(k.find("fun isLoop(stops: List<EtaModels.StopOption>") != std::string::npos, "G21 LoopTermini.isLoop accepts List");
+    ck(k.find("fun firstForRoute(etas: List<EtaModels.EtaItem>") != std::string::npos,
+       "G22 PredictedArrivals.firstForRoute accepts List");
+    ck(k.find("fun fareFor(catalog: Map<String,String>") != std::string::npos, "G23 RouteFares.fareFor accepts Map");
+    ck(k.find("CrossingWait.Row.fromPacked(s)") != std::string::npos
+       && k.find("-> CrossingWait.Row") != std::string::npos,
+       "G24 HketaCodec decoder knows CrossingWait.Row");
+
+    // ---- H. UI-side structural fixes ----
+    std::string rda = rd(ui / "RouteDetailActivity.kt");
+    size_t actEnd = rda.find("/** Timeline adapter");
+    size_t onD = rda.find("override fun onDestroy()");
+    ck(onD != std::string::npos && actEnd != std::string::npos && onD < actEnd,
+       "H1 onDestroy moved back INSIDE RouteDetailActivity (was in DetailStopAdapter)");
+    size_t selDecl = rda.find("val selectedPos = if (selectedId.isEmpty()) -1");
+    size_t keyUse = rda.find("+ selectedPos");
+    ck(selDecl != std::string::npos && keyUse != std::string::npos && selDecl < keyUse,
+       "H2 selectedPos declared BEFORE its use in predictKey");
+    std::string tnr = rd(ui / "TrafficNewsRepo.kt");
+    ck(tnr.find("private fun readCache(): Cache? {") != std::string::npos
+       && tnr.find("private fun readCache(): Cache? = try") == std::string::npos,
+       "H3 readCache uses block body (returns prohibited in expression body)");
+
     std::cout << "hketa_kotlin_contract OK: " << assertions
-              << " assertions | AAPT2 strings + nested-comment + delegate-shell + nullability"
+              << " assertions | AAPT2 + nested-comment + CONTRACT_REBUILD shell + UI structure"
               << " | g++ -Werror\n";
     return 0;
 }
