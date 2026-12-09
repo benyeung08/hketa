@@ -84,6 +84,10 @@ object HketaCodec {
             "CircularRoutes.Issue" -> CircularRoutes.Issue.fromPacked(s)
             "hk.eta.app.api.CircularRoutes.Audit" -> CircularRoutes.Audit.fromPacked(s)
             "CircularRoutes.Audit" -> CircularRoutes.Audit.fromPacked(s)
+            "hk.eta.app.api.CrossingWait.Row" -> CrossingWait.Row.fromPacked(s)
+            "CrossingWait.Row" -> CrossingWait.Row.fromPacked(s)
+            "hk.eta.app.api.GithubInstallStats.Result" -> GithubInstallStats.Result.fromPacked(s)
+            "GithubInstallStats.Result" -> GithubInstallStats.Result.fromPacked(s)
             "hk.eta.app.api.LocalServiceHours.Row" -> LocalServiceHours.Row.fromPacked(s)
             "LocalServiceHours.Row" -> LocalServiceHours.Row.fromPacked(s)
             "hk.eta.app.api.EtaModels.StopOption" -> EtaModels.StopOption.fromPacked(s)
@@ -140,6 +144,7 @@ object AppUpdate {
         val apkUrl: String,
         val apkSize: Long
     ) {
+        fun hasApk(): Boolean = apkName.isNotEmpty() && apkUrl.isNotEmpty()
         companion object {
             fun fromPacked(s: String): Release {
                 val f = s.split(HketaCodec.US.toString())
@@ -158,12 +163,14 @@ object AppUpdate {
         }
     }
 
-    class Progress
+    fun interface Progress {
+        operator fun invoke(done: Long, total: Long)
+    }
 
     fun latest(ownerRepo: String): Release = HketaCodec.native<Release>(call("latest", ownerRepo.toString()))
     fun compareVersions(current: String , latest : String?): Int = HketaCodec.asInt(call("compareVersions", current.toString(), latest.toString()))
     fun isSafeUrl(raw: String): Boolean = HketaCodec.asBool(call("isSafeUrl", raw.toString()))
-    fun downloadVerified(url: String , dir : java.io.File?, fileName: String?, progress: Progress, expectedSha256: String?, expectedSize: Long): java.io.File = HketaCodec.asFile(call("downloadVerified", url.toString(), dir.toString(), fileName.toString(), progress.toString(), expectedSha256.toString(), expectedSize.toString()))
+    fun downloadVerified(url: String, dir: java.io.File?, fileName: String?, progress: Progress, expectedSha256: String? = null, expectedSize: Long = 0L): java.io.File = HketaCodec.asFile(call("downloadVerified", url, dir.toString(), fileName.toString(), progress.toString(), expectedSha256.toString(), expectedSize.toString()))
     fun sha256FromNotes(notes: String): String = call("sha256FromNotes", notes.toString())
     fun humanSize(bytes: Long): String = call("humanSize", bytes.toString())
     fun nativeRoute(): String = HketaNative.status("AppUpdate")
@@ -216,10 +223,11 @@ object CircularRoutes {
         val missing: Int,
         val mismatch: Int,
         val foreign: Int,
-        val issues: MutableList<CircularRoutes.Issue>?,
+        val issues: MutableList<CircularRoutes.Issue> = mutableListOf(),
         val t: Int,
         val s: String
     ) {
+        fun summary(): String = s
         companion object {
             fun fromPacked(s: String): Audit {
                 val f = s.split(HketaCodec.US.toString())
@@ -230,7 +238,7 @@ object CircularRoutes {
             f.getOrElse(3){""}.toIntOrNull() ?: 0,
             f.getOrElse(4){""}.toIntOrNull() ?: 0,
             f.getOrElse(5){""}.toIntOrNull() ?: 0,
-            null,
+            mutableListOf(),
             f.getOrElse(7){""}.toIntOrNull() ?: 0,
             f.getOrElse(8){""}
                 )
@@ -242,12 +250,13 @@ object CircularRoutes {
     fun visibleHeaderActions(circular: Boolean): MutableList<String> = HketaCodec.strList(call("visibleHeaderActions", circular.toString()))
     fun showDirectionAction(circular: Boolean): Boolean = HketaCodec.asBool(call("showDirectionAction", circular.toString()))
     fun isCircularDest(dest: String): Boolean = HketaCodec.asBool(call("isCircularDest", dest.toString()))
-    fun anyCircularNote(stops: MutableList<EtaModels.StopOption>): Boolean = HketaCodec.asBool(call("anyCircularNote", stops.toString()))
-    fun isCircularSequence(stops: MutableList<EtaModels.StopOption>): Boolean = HketaCodec.asBool(call("isCircularSequence", stops.toString()))
+    fun anyCircularNote(stops: List<EtaModels.StopOption>): Boolean = HketaCodec.asBool(call("anyCircularNote", stops.toString()))
+    fun isCircularSequence(stops: List<EtaModels.StopOption>): Boolean = HketaCodec.asBool(call("isCircularSequence", stops.toString()))
     fun displayTitle(company: String , route : String?, dest: String?): String = call("displayTitle", company.toString(), route.toString(), dest.toString())
     fun styleLabel(company: String, route: String?): String = call("styleLabel", company.toString(), (route ?: ""))
     fun displayBadge(company: String , dest : String?): String = call("displayBadge", company.toString(), dest.toString())
-    fun audit(stops: MutableList<EtaModels.StopOption> , company : String?, officialNames: MutableMap<String,String>?): Audit = HketaCodec.native<Audit>(call("audit", stops.toString(), company.toString(), officialNames.toString()))
+    fun displayBadge(company: String, route: String, dest: String?): String = call("displayBadge", company, route, dest ?: "")
+    fun audit(stops: List<EtaModels.StopOption>, company: String, officialNames: Map<String,String>): Audit = HketaCodec.native<Audit>(call("audit", stops.toString(), company, officialNames.toString()))
     fun officialNames(company: String): MutableMap<String,String> = HketaCodec.map(call("officialNames", company.toString()))
 
     // HKETA_MEMBER_PATCH — 補齊 844 呼叫點用到嘅常數／nested 符號
@@ -262,32 +271,45 @@ object CrossingWait {
 
     private fun call(m: String, vararg a: String): String = HketaNative.invoke("CrossingWait", m, a)
 
+    // CONTRACT_REBUILD: from hketa_batch1.cpp crossing::Row
+    // {code,nameZh,nameEn,arrival,departure,reported} + Row::worst().
     data class Row(
-        val nameEn: String,
-        val departure: Int,
-        val reported: Boolean
+        val code: String = "",
+        val nameZh: String = "",
+        val nameEn: String = "",
+        val arrival: Int = -1,
+        val departure: Int = -1,
+        val reported: Boolean = false
     ) {
+        fun worst(): Int = maxOf(
+            if (arrival == 2) 3 else if (arrival == 1) 2 else if (arrival == 0) 1 else 0,
+            if (departure == 2) 3 else if (departure == 1) 2 else if (departure == 0) 1 else 0)
         companion object {
             fun fromPacked(s: String): Row {
                 val f = s.split(HketaCodec.US.toString())
                 return Row(
-            f.getOrElse(0){""},
-            f.getOrElse(1){""}.toIntOrNull() ?: 0,
-            f.getOrElse(2){""} == "1" || f.getOrElse(2){""} == "true"
+                    f.getOrElse(0){""}, f.getOrElse(1){""}, f.getOrElse(2){""},
+                    f.getOrElse(3){""}.toIntOrNull() ?: -1,
+                    f.getOrElse(4){""}.toIntOrNull() ?: -1,
+                    f.getOrElse(5){""} == "1"
                 )
             }
         }
     }
 
     fun bool(b: Boolean): String = call("bool", b.toString())
-    fun isVisitor(which: String): Boolean = HketaCodec.asBool(call("isVisitor", which.toString()))
-    fun endpoint(which: String): String = call("endpoint", which.toString())
+    fun isVisitor(which: String): Boolean = HketaCodec.asBool(call("isVisitor", which))
+    fun endpoint(which: String): String = call("endpoint", which)
     fun label(code: Int, visitor: Boolean): String = call("label", code.toString(), visitor.toString())
     fun tone(code: Int): String = call("tone", code.toString())
-    fun unpack(packed: String): MutableList<LocalServiceHours.Row> = HketaCodec.listOf<LocalServiceHours.Row>(call("unpack", packed.toString()))
-    fun pack(rows: MutableList<LocalServiceHours.Row>): String = call("pack", rows.toString())
-    fun parse(json: String , visitor : Boolean): MutableList<LocalServiceHours.Row> = HketaCodec.listOf<LocalServiceHours.Row>(call("parse", json.toString(), visitor.toString()))
-    fun busyCount(rows: MutableList<LocalServiceHours.Row>): Int = HketaCodec.asInt(call("busyCount", rows.toString()))
+    fun nameZh(code: String): String = call("nameZh", code)
+    fun nameEn(code: String): String = call("nameEn", code)
+    fun busyLevel(code: Int): Int = HketaCodec.asInt(call("busyLevel", code.toString()))
+    fun unpack(packed: String): MutableList<Row> = HketaCodec.listOf<Row>(call("unpack", packed))
+    fun pack(rows: List<Row>): String = call("pack", rows.toString())
+    fun parse(json: String, visitor: Boolean): MutableList<Row> = HketaCodec.listOf<Row>(call("parse", json, visitor.toString()))
+    fun busyCount(rows: List<Row>): Int = HketaCodec.asInt(call("busyCount", rows.toString()))
+
     fun nativeRoute(): String = HketaNative.status("CrossingWait")
 }
 
@@ -306,8 +328,9 @@ object EtaModels {
         val serviceType: Int,
         val ref: String,
         val note: String,
-        val loopLastSeq: Int
+        val loopLastSeq: Int = 0
     ) {
+        fun key(): String = "$company|$route|$bound|$stopId|$ref"
         companion object {
             fun fromPacked(s: String): StopOption {
                 val f = s.split(HketaCodec.US.toString())
@@ -382,6 +405,26 @@ object EtaRepository {
             }
         }
     }
+
+    // CONTRACT_REBUILD_20261209: from HKETA_LEGACY EtaRepository.java (17 public methods)
+    fun clearCaches(): Unit = call("clearCaches").let { }
+    fun stops(route: String, company: String): List<EtaModels.StopOption> = HketaCodec.listOf<EtaModels.StopOption>(call("stops", route, company))
+    fun nearbyStops(lat: Double, lng: Double, radiusMeters: Int, limit: Int): List<EtaModels.StopOption> = HketaCodec.listOf<EtaModels.StopOption>(call("nearbyStops", lat.toString(), lng.toString(), radiusMeters.toString(), limit.toString()))
+    fun etaFor(stop: EtaModels.StopOption): List<EtaModels.EtaItem> = HketaCodec.listOf<EtaModels.EtaItem>(call("etaFor", stop.toString()))
+    fun etaFor(stop: EtaModels.StopOption, includePartner: Boolean): List<EtaModels.EtaItem> = HketaCodec.listOf<EtaModels.EtaItem>(call("etaFor", stop.toString(), includePartner.toString()))
+    fun stopEta(stop: EtaModels.StopOption): List<EtaModels.EtaItem> = HketaCodec.listOf<EtaModels.EtaItem>(call("stopEta", stop.toString()))
+    fun batchStopEta(company: String, stopId: String): List<EtaModels.EtaItem> = HketaCodec.listOf<EtaModels.EtaItem>(call("batchStopEta", company, stopId))
+    fun gmbStopEta(stop: EtaModels.StopOption): List<EtaModels.EtaItem> = HketaCodec.listOf<EtaModels.EtaItem>(call("gmbStopEta", stop.toString()))
+    fun gmbRouteCode(routeId: String): String = call("gmbRouteCode", routeId)
+    fun directSelection(route: String, stopId: String, company: String): EtaModels.StopOption = HketaCodec.native<EtaModels.StopOption>(call("directSelection", route, stopId, company))
+    fun stopNames(company: String): Map<String, String> = HketaCodec.map(call("stopNames", company))
+    fun fetchStopName(company: String, stopId: String): String = call("fetchStopName", company, stopId)
+    fun parseCoord(raw: String): Double = HketaCodec.asDouble(call("parseCoord", raw))
+    fun stopName(company: String, stopId: String): String = call("stopName", company, stopId)
+    fun kmbStops(route: String, direction: String): List<EtaModels.StopOption> = HketaCodec.listOf<EtaModels.StopOption>(call("kmbStops", route, direction))
+    fun gmbVariants(route: String): List<GmbVariant> = HketaCodec.listOf<GmbVariant>(call("gmbVariants", route))
+    fun gmbStops(route: String): List<EtaModels.StopOption> = HketaCodec.listOf<EtaModels.StopOption>(call("gmbStops", route))
+    fun mtrStops(line: String): List<EtaModels.StopOption> = HketaCodec.listOf<EtaModels.StopOption>(call("mtrStops", line))
 
     // HKETA_MEMBER_PATCH — 補齊 844 呼叫點用到嘅常數／nested 符號
     val AUTO: String = "AUTO"
@@ -537,6 +580,7 @@ object GovServiceHours {
         val seconds: Long,
         val mins: Long
     ) {
+        fun label(): String = "$start–$end"
         companion object {
             fun fromPacked(s: String): Headway {
                 val f = s.split(HketaCodec.US.toString())
@@ -578,7 +622,7 @@ object GovServiceHours {
         val lastTrip: String,
         val serviceStart: String,
         val serviceEnd: String,
-        val headways: MutableList<GovServiceHours.Headway>?,
+        val headways: MutableList<GovServiceHours.Headway> = mutableListOf(),
         val routeCount: Int,
         val tripCount: Int,
         val specialDates: Int
@@ -595,7 +639,7 @@ object GovServiceHours {
             f.getOrElse(5){""},
             f.getOrElse(6){""},
             f.getOrElse(7){""},
-            null,
+            mutableListOf(),
             f.getOrElse(9){""}.toIntOrNull() ?: 0,
             f.getOrElse(10){""}.toIntOrNull() ?: 0,
             f.getOrElse(11){""}.toIntOrNull() ?: 0
@@ -663,9 +707,9 @@ object JointRoutes {
     private fun call(m: String, vararg a: String): String = HketaNative.invoke("JointRoutes", m, a)
 
     fun isJointCompany(company: String): Boolean = HketaCodec.asBool(call("isJointCompany", company.toString()))
-    fun preferKmbStops(stops: MutableList<EtaModels.StopOption>): MutableList<EtaModels.StopOption> = HketaCodec.listOf<EtaModels.StopOption>(call("preferKmbStops", stops.toString()))
+    fun preferKmbStops(stops: List<EtaModels.StopOption>): MutableList<EtaModels.StopOption> = HketaCodec.listOf<EtaModels.StopOption>(call("preferKmbStops", stops.toString()))
     fun operatorLabel(company: String): String = call("operatorLabel", company.toString())
-    fun augment(base: MutableList<EtaModels.EtaItem> , stop : EtaModels.StopOption, repo: EtaRepository): MutableList<EtaModels.EtaItem> = HketaCodec.listOf<EtaModels.EtaItem>(call("augment", base.toString(), stop.toString(), repo.toString()))
+    fun augment(base: List<EtaModels.EtaItem> , stop : EtaModels.StopOption, repo: EtaRepository): MutableList<EtaModels.EtaItem> = HketaCodec.listOf<EtaModels.EtaItem>(call("augment", base.toString(), stop.toString(), repo.toString()))
 
     // HKETA_MEMBER_PATCH — 補齊 844 呼叫點用到嘅常數／nested 符號
     val JOINT: String = "JOINT"
@@ -695,57 +739,58 @@ object LocalServiceHours {
 
     private fun call(m: String, vararg a: String): String = HketaNative.invoke("LocalServiceHours", m, a)
 
+    // CONTRACT_REBUILD: from HKETA_LEGACY LocalServiceHours.java
     data class Row(
-        val nameEn: String,
-        val departure: Int,
-        val reported: Boolean
+        val route: String = "",
+        val orig: String = "",
+        val dest: String = "",
+        val desc: String = "",
+        val bound: String = "",
+        val serviceType: String = "",
+        val journeyTime: String = ""
     ) {
+        fun label(): String = if (desc.isNotEmpty()) desc else "$orig → $dest"
         companion object {
             fun fromPacked(s: String): Row {
                 val f = s.split(HketaCodec.US.toString())
                 return Row(
-            f.getOrElse(0){""},
-            f.getOrElse(1){""}.toIntOrNull() ?: 0,
-            f.getOrElse(2){""} == "1" || f.getOrElse(2){""} == "true"
+                    f.getOrElse(0){""}, f.getOrElse(1){""}, f.getOrElse(2){""},
+                    f.getOrElse(3){""}, f.getOrElse(4){""}, f.getOrElse(5){""},
+                    f.getOrElse(6){""}
                 )
             }
         }
     }
 
     data class Info(
-        val available: Boolean,
-        val reason: String,
-        val lastUpdated: String,
-        val serviceDays: String,
-        val firstTrip: String,
-        val lastTrip: String,
-        val serviceStart: String,
-        val serviceEnd: String,
-        val headways: MutableList<GovServiceHours.Headway>?,
-        val routeCount: Int,
-        val tripCount: Int,
-        val specialDates: Int
+        val company: String = "",
+        val route: String = "",
+        val sourceFile: String = "",
+        val sourceLabel: String = "",
+        val hasSnapshot: Boolean = false,
+        val csvOnly: Boolean = false,
+        val updatedAt: Long = 0L,
+        val totalRecords: Int = 0,
+        val rows: MutableList<Row> = mutableListOf()
     ) {
+        fun noTimetable(): Boolean = rows.isEmpty()
         companion object {
             fun fromPacked(s: String): Info {
                 val f = s.split(HketaCodec.US.toString())
                 return Info(
-            f.getOrElse(0){""} == "1" || f.getOrElse(0){""} == "true",
-            f.getOrElse(1){""},
-            f.getOrElse(2){""},
-            f.getOrElse(3){""},
-            f.getOrElse(4){""},
-            f.getOrElse(5){""},
-            f.getOrElse(6){""},
-            f.getOrElse(7){""},
-            null,
-            f.getOrElse(9){""}.toIntOrNull() ?: 0,
-            f.getOrElse(10){""}.toIntOrNull() ?: 0,
-            f.getOrElse(11){""}.toIntOrNull() ?: 0
+                    f.getOrElse(0){""}, f.getOrElse(1){""}, f.getOrElse(2){""},
+                    f.getOrElse(3){""}, f.getOrElse(4){""} == "1",
+                    f.getOrElse(5){""} == "1",
+                    f.getOrElse(6){""}.toLongOrNull() ?: 0L,
+                    f.getOrElse(7){""}.toIntOrNull() ?: 0,
+                    mutableListOf()
                 )
             }
         }
     }
+
+    fun fileFor(company: String): String = call("fileFor", company)
+    fun labelFor(company: String): String = call("labelFor", company)
 
     fun lookup(company: String , route : String?): Info = HketaCodec.native<Info>(call("lookup", company.toString(), route.toString()))
     fun nativeRoute(): String = HketaNative.status("LocalServiceHours")
@@ -757,7 +802,7 @@ object LoopTermini {
     private fun call(m: String, vararg a: String): String = HketaNative.invoke("LoopTermini", m, a)
 
     fun isBusOrMinibus(company: String): Boolean = HketaCodec.asBool(call("isBusOrMinibus", company.toString()))
-    fun isLoop(stops: MutableList<EtaModels.StopOption> , dest : String?, company: String?): Boolean = HketaCodec.asBool(call("isLoop", stops.toString(), dest.toString(), company.toString()))
+    fun isLoop(stops: List<EtaModels.StopOption> , dest : String?, company: String?): Boolean = HketaCodec.asBool(call("isLoop", stops.toString(), dest.toString(), company.toString()))
     fun phaseTag(position: Int, size: Int, loop: Boolean): String = call("phaseTag", position.toString(), size.toString(), loop.toString())
     fun rowKey(stopId: String , seq : Int, serviceType: Int): String = call("rowKey", stopId.toString(), seq.toString(), serviceType.toString())
 
@@ -823,7 +868,7 @@ object PredictedArrivals {
     private fun call(m: String, vararg a: String): String = HketaNative.invoke("PredictedArrivals", m, a)
 
     fun targets(stopCount: Int, selectedIndex: Int, max: Int): Array<Int> = HketaCodec.intArray(call("targets", stopCount.toString(), selectedIndex.toString(), max.toString()))
-    fun firstForRoute(etas: MutableList<EtaModels.EtaItem> , route : String?): EtaModels.EtaItem = HketaCodec.native<EtaModels.EtaItem>(call("firstForRoute", etas.toString(), route.toString()))
+    fun firstForRoute(etas: List<EtaModels.EtaItem> , route : String?): EtaModels.EtaItem = HketaCodec.native<EtaModels.EtaItem>(call("firstForRoute", etas.toString(), route.toString()))
     fun minutesLabel(etaMillis: Long, nowMillis: Long): String = call("minutesLabel", etaMillis.toString(), nowMillis.toString())
     fun clockLabel(etaMillis: Long): String = call("clockLabel", etaMillis.toString())
 
@@ -870,7 +915,7 @@ object RouteDataStore {
         val okCount: Int,
         val total: Int,
         val records: Int,
-        val sources: MutableList<RouteDataStore.SourceStatus>?
+        val sources: MutableList<RouteDataStore.SourceStatus> = mutableListOf()
     ) {
         companion object {
             fun fromPacked(s: String): Report {
@@ -883,7 +928,7 @@ object RouteDataStore {
             f.getOrElse(4){""}.toIntOrNull() ?: 0,
             f.getOrElse(5){""}.toIntOrNull() ?: 0,
             f.getOrElse(6){""}.toIntOrNull() ?: 0,
-            null
+            mutableListOf()
                 )
             }
         }
@@ -948,7 +993,7 @@ object RouteFares {
     private fun call(m: String, vararg a: String): String = HketaNative.invoke("RouteFares", m, a)
 
     fun parseCatalog(text: String): MutableMap<String,String> = HketaCodec.map(call("parseCatalog", text.toString()))
-    fun fareFor(catalog: MutableMap<String,String> , company : String?, route: String?, bound: String?): String = call("fareFor", catalog.toString(), company.toString(), route.toString(), bound.toString())
+    fun fareFor(catalog: Map<String,String> , company : String?, route: String?, bound: String?): String = call("fareFor", catalog.toString(), company.toString(), route.toString(), bound.toString())
 
     // HKETA_MEMBER_PATCH — 補齊 844 呼叫點用到嘅常數／nested 符號
     val LIVE_FILE: String = "official_fares_live.txt"
@@ -1037,9 +1082,9 @@ object TrafficSnapshots {
     fun maxConcurrent(): Int = HketaCodec.asInt(call("maxConcurrent"))
     fun maxRedirects(): Int = HketaCodec.asInt(call("maxRedirects"))
     fun unpack(packed: String): MutableList<Camera> = HketaCodec.listOf<Camera>(call("unpack", packed.toString()))
-    fun pack(all: MutableList<Camera>): String = call("pack", all.toString())
+    fun pack(all: List<Camera>): String = call("pack", all.toString())
     fun parse(catalog: String): MutableList<Camera> = HketaCodec.listOf<Camera>(call("parse", catalog.toString()))
-    fun filter(all: MutableList<Camera> , group : String?): MutableList<Camera> = HketaCodec.listOf<Camera>(call("filter", all.toString(), group.toString()))
+    fun filter(all: List<Camera> , group : String?): MutableList<Camera> = HketaCodec.listOf<Camera>(call("filter", all.toString(), group.toString()))
 
     // HKETA_MEMBER_PATCH — 補齊 844 呼叫點用到嘅常數／nested 符號
     val GROUP_ALL: String = "ALL"

@@ -291,9 +291,10 @@ object TrafficNewsRepo {
 
     private fun cacheFile(): File? = appContext?.let { File(it.filesDir, "traffic_news_cache.txt") }
 
-    private fun readCache(): Cache? = try {
-        val f = cacheFile() ?: return null
-        if (!f.exists()) return null
+    private fun readCache(): Cache? {
+        return try {
+            val f = cacheFile() ?: return null
+            if (!f.exists()) return null
         val parts = f.readText().split("\n", limit = 4)
         if (parts.size == 4) {
             Cache(
@@ -303,8 +304,9 @@ object TrafficNewsRepo {
         } else if (parts.size == 2) {
             // Backward compatible with the earlier 2-line format.
             Cache(parts[0].toLongOrNull() ?: 0L, "", 2, parts[1])
-        } else null
-    } catch (e: Exception) { null }
+            } else null
+        } catch (e: Exception) { null }
+    }
 
     private fun writeCache(tag: String, gen: Int, rows: String, at: Long) {
         try {

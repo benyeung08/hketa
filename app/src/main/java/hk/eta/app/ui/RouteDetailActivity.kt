@@ -617,6 +617,12 @@ class RouteDetailActivity : AppCompatActivity() {
             next
         }
 
+        // CONTRACT_REBUILD: selectedPos 必須喺 key 之前算好（舊版用咗未宣告嘅變數）。
+        val tappedValid = tappedPos in visible.indices &&
+            visible[tappedPos].stopId == selectedId
+        val selectedPos = if (selectedId.isEmpty()) -1
+            else if (tappedValid) tappedPos
+            else visible.indexOfFirst { it.stopId == selectedId }
         // SECOND_STOP_PREDICTIONS：第二站起逐站查官方即時 ETA（唔係推算），
         // 用 key 去重，避免 state patch 觸發嘅 render 又再打一次 API。
         val key = visible.joinToString("|") { it.stopId } +
@@ -630,11 +636,6 @@ class RouteDetailActivity : AppCompatActivity() {
         // 都係兩列；selectedPos 令兩列唔會同時被 highlight。
         // LOOP_TERMINI_FIX: 優先沿用用户實際撳嘅列（首尾同 stopId 都啱），
         // 只喺位置失效／站序變咗先 fallback 至按 id 搵。
-        val tappedValid = tappedPos in visible.indices &&
-            visible[tappedPos].stopId == selectedId
-        val selectedPos = if (selectedId.isEmpty()) -1
-            else if (tappedValid) tappedPos
-            else visible.indexOfFirst { it.stopId == selectedId }
         adapter.submit(visible, selectedId, trips, state.stopPredictions, circular, selectedPos)
         // PERF_RENDER_MEMO: footer 已喺上面 render 過，呢度唔再重畫一次。
 
@@ -650,6 +651,11 @@ class RouteDetailActivity : AppCompatActivity() {
             emptyNotified = true
             Toast.makeText(this, R.string.detail_no_stops, Toast.LENGTH_SHORT).show()
         }
+    }
+
+    override fun onDestroy() {
+        trafficNewsBar?.close()
+        super.onDestroy()
     }
 }
 
@@ -901,11 +907,6 @@ class DetailStopAdapter(
         holder.predictNa.visibility = View.GONE
         holder.predictMin.l10nText = pred.first
         holder.predictClock.l10nText = pred.second
-    }
-
-    override fun onDestroy() {
-        trafficNewsBar?.close()
-        super.onDestroy()
     }
 
 }
