@@ -732,3 +732,10 @@ HK ETA — HKETA_NATIVE BATCH 4 完整包（2026-12-09）
   · 驗證：三閘 255 檔／565 條 0 FAIL／YAML、
       C++ 44 檔 -Werror（另 14 組 harness）、十四組 harness（新 device_matrix）、
       gate rc=1→0、解壓 45 檔 parity 全綠
+  · 📦 APP_PRIVATE_STORE（2026-12-09）
+      線路更新下載嘅所有官方原件（8 目錄 + ROUTE_BUS/ROUTE_GMB/
+      STOP_GMB.xml + 合成車資 + 小巴座標 + meta + 3 派生 + 交通快訊）
+      全數落 Application.filesDir 私有儲存，Android 7–17 (API 24-37) 通用；
+      official_catalog_manifest.json 逐份 bytes + SHA-256；
+      officialStore() 逐份 readFile() 讀返、officialStoreRead(rel) 守衛；
+      設定頁顯示「已讀取 N/18 份」，全程 Dispatchers.IO。
