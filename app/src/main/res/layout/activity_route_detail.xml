@@ -9,9 +9,12 @@
   with a red route line and the current-stop bubble. No map SDK / tiles /
   network map request / Google attribution is used.
 
-  Honest placeholders: fare and predicted alighting time are NOT in the
-  public ETA APIs, so they render as "—" with an explicit footer note
-  instead of invented numbers like "$5.6" or "15:31".
+  ROUTE_FARES / honest placeholders: the real-time ETA APIs carry no price,
+  but the TD "Routes and Fares of Public Transport" dataset DOES publish
+  FULL_FARE. The adapter binds that official number (or an honest price range)
+  as 車資 $X.X; routes missing from the 2026-11-18 snapshot keep 車資 —.
+  Predicted alighting time is genuinely absent, so it stays "—" instead of
+  an invented "15:31".
 
   DETAIL_STOP_BLACK / DETAIL_ALL_BLACK: the whole screen has a fixed WHITE
   background, so stop names AND every auxiliary label (fare / alight / minutes
@@ -116,6 +119,8 @@
             android:scaleType="fitCenter"
             android:src="@drawable/ic_detail_direction" />
     </LinearLayout>
+    <!-- TRAFFIC_NEWS_TICKER: 全部頁面顯示交通快訊 -->
+    <include layout="@layout/traffic_news_bar" />
 
     <!-- ===== NO_MAP_PANEL：用一條紅色路線 + 站名氣泡取代 Google 地圖 ===== -->
     <LinearLayout
@@ -179,6 +184,11 @@
             android:textSize="15sp"
             android:textStyle="bold" />
     </LinearLayout>
+
+    <!-- NEARBY_SOURCE_CARD: 撳「定位附近路線」其中一條路線入嚟，
+         喺第一張圖（路線詳情）上面顯示返第二張圖（附近站 ETA 卡）。
+         搜尋頁入口唔帶 EXTRA -> Activity 設 GONE，畫面零變化。 -->
+    <include layout="@layout/nearby_source_card" />
 
     <!-- ===== 主體：左側四個 chip + 右側站序時間軸 ===== -->
     <LinearLayout

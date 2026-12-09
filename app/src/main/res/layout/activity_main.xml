@@ -97,6 +97,9 @@
         android:textColor="@color/muted"
         android:textSize="10sp" />
 
+    <!-- TRAFFIC_NEWS_TICKER: 喺 tab FrameLayout 之外 → 五個 page 全部共用同一條實時快訊 -->
+    <include layout="@layout/traffic_news_bar" />
+
     <!-- 4 tab pages; visibility is switched by MainActivity -->
     <FrameLayout
         android:layout_width="match_parent"
@@ -878,7 +881,10 @@
 
         </LinearLayout>
 
-        <!-- ====== 應用程式設置（原「更多」；長免責聲明已搬入 SettingsActivity） ====== -->
+        <!-- ====== 關於應用程式（原「應用程式設置」；長免責聲明已搬入 SettingsActivity） ======
+     ABOUT_APP_PAGE / GITHUB_INSTALL_STATS: 本頁另加「v1.0.5 更新功能內容」（隨包
+     assets/release_notes_v1.0.5.txt，離線可睇）同「基於 GitHub 嘅累計安裝裝置
+     數量」（優先讀 install_stats.json，回落官方 Release APK download_count）。 -->
         <LinearLayout
             android:id="@+id/pageMore"
             android:layout_width="match_parent"
@@ -918,6 +924,112 @@
                 android:textColor="@color/muted"
                 android:textSize="11sp" />
 
+            <!-- ABOUT_APP_PAGE / GITHUB_DOWNLOAD_STATS：
+                 關於應用程式頁新增「v1.0.5 更新功能內容」+「用 GitHub 做後端顯示
+                 實時累計下載數量」（原「累計安裝裝置數量」已依需求改為下載數量）。
+                 R.id tvInstall* / btnInstall* 沿用歷史命名，顯示語義係下載次數。
+                 用固定高度 ScrollView 裝住，唔撐爆原有 pageMore 版面；
+                 全部沿用既有 bg_card / bg_chip / @color，0 新色值／drawable。 -->
+            <ScrollView
+                android:id="@+id/aboutExtraScroll"
+                android:layout_width="match_parent"
+                android:layout_height="200dp"
+                android:layout_marginStart="12dp"
+                android:layout_marginTop="10dp"
+                android:layout_marginEnd="12dp"
+                android:background="@drawable/bg_card"
+                android:fillViewport="false">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <TextView
+                        android:id="@+id/tvAboutNotesTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/about_notes_title"
+                        android:textColor="@color/text"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvAboutNotesBody"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:lineSpacingExtra="2dp"
+                        android:text="@string/about_notes_loading"
+                        android:textColor="@color/muted"
+                        android:textSize="11sp" />
+
+                    <TextView
+                        android:id="@+id/btnAboutNotesToggle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/bg_chip"
+                        android:paddingStart="10dp"
+                        android:paddingTop="5dp"
+                        android:paddingEnd="10dp"
+                        android:paddingBottom="5dp"
+                        android:text="@string/about_notes_expand"
+                        android:textColor="@color/text"
+                        android:textSize="11sp" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="10dp"
+                        android:layout_marginBottom="8dp"
+                        android:background="@color/divider" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/about_download_title"
+                        android:textColor="@color/text"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvInstallCount"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/about_download_loading"
+                        android:textColor="@color/brand"
+                        android:textSize="26sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvInstallMeta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:lineSpacingExtra="2dp"
+                        android:text="@string/about_download_loading_meta"
+                        android:textColor="@color/muted"
+                        android:textSize="11sp" />
+
+                    <TextView
+                        android:id="@+id/btnInstallRefresh"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_chip_selected"
+                        android:paddingStart="12dp"
+                        android:paddingTop="6dp"
+                        android:paddingEnd="12dp"
+                        android:paddingBottom="6dp"
+                        android:text="@string/about_download_refresh"
+                        android:textColor="@color/text"
+                        android:textSize="11sp" />
+                </LinearLayout>
+            </ScrollView>
+
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnFavList"
                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"
@@ -943,6 +1055,224 @@
                 android:textSize="12sp" />
         </LinearLayout>
 
+        <!-- ====== 口岸交通：入境處官方陸路邊境管制站輪候時間 ====== -->
+        <LinearLayout
+            android:id="@+id/pageCrossing"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:paddingBottom="220dp"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingStart="16dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="16dp"
+                android:text="@string/crossing_title"
+                android:textColor="@color/text"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="6dp"
+                android:text="@string/crossing_source"
+                android:textColor="@color/muted"
+                android:textSize="11sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="6dp">
+
+                <TextView
+                    android:id="@+id/crossingChipVisitor"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_chip_selected"
+                    android:paddingStart="12dp"
+                    android:paddingTop="6dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="6dp"
+                    android:text="@string/crossing_visitor"
+                    android:textColor="@color/text"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/crossingChipResident"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_chip"
+                    android:paddingStart="12dp"
+                    android:paddingTop="6dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="6dp"
+                    android:text="@string/crossing_resident"
+                    android:textColor="@color/muted"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/crossingRefresh"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_chip"
+                    android:paddingStart="12dp"
+                    android:paddingTop="6dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="6dp"
+                    android:text="@string/crossing_refresh"
+                    android:textColor="@color/muted"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/crossingStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="4dp"
+                android:text="@string/crossing_loading"
+                android:textColor="@color/muted"
+                android:textSize="12sp" />
+
+            <ScrollView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:fillViewport="false">
+
+                <LinearLayout
+                    android:id="@+id/crossingRows"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp" />
+            </ScrollView>
+        </LinearLayout>
+
+        <!-- ====== 路況快拍：運輸署官方交通情況快拍圖像 ====== -->
+        <LinearLayout
+            android:id="@+id/pageSnapshot"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:paddingBottom="220dp"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingStart="16dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="16dp"
+                android:text="@string/snapshot_title"
+                android:textColor="@color/text"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="6dp"
+                android:text="@string/snapshot_source"
+                android:textColor="@color/muted"
+                android:textSize="11sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="6dp">
+
+                <TextView
+                    android:id="@+id/snapshotChipPort"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_chip_selected"
+                    android:paddingStart="12dp"
+                    android:paddingTop="6dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="6dp"
+                    android:text="@string/snapshot_port"
+                    android:textColor="@color/text"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/snapshotChipRoad"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_chip"
+                    android:paddingStart="12dp"
+                    android:paddingTop="6dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="6dp"
+                    android:text="@string/snapshot_road"
+                    android:textColor="@color/muted"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/snapshotChipAll"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_chip"
+                    android:paddingStart="12dp"
+                    android:paddingTop="6dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="6dp"
+                    android:text="@string/snapshot_all"
+                    android:textColor="@color/muted"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/snapshotRefresh"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_chip"
+                    android:paddingStart="12dp"
+                    android:paddingTop="6dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="6dp"
+                    android:text="@string/snapshot_refresh"
+                    android:textColor="@color/muted"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/snapshotStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="4dp"
+                android:text="@string/snapshot_loading"
+                android:textColor="@color/muted"
+                android:textSize="12sp" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/snapshotRecycler"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false" />
+        </LinearLayout>
+
     </FrameLayout>
 
     </LinearLayout>
@@ -951,14 +1281,18 @@
     <!--
       NAV_GEOMETRY / NAV_OVERLAY_POSITION: 對照截圖嘅深灰黑「藥丸」導航欄 ——
       高 56dp、水平置中、左右收窄（NavGlass.geometry() 按屏寬動態調整）、
-      NAV_NO_FAV_TAB: 導航欄只係「主頁／搜尋／應用程式設置」三分頁，
-      「★ 收藏」tab 已取消（收藏頁改由設定頁「★ 我的收藏」掣進入）。
+      CROSSING_SNAPSHOT_TABS: 導航欄而家係「主頁／搜尋／口岸交通／路況快拍／
+      關於應用程式」五分頁；後兩粒對應 pageCrossing / pageSnapshot，全部共用
+      同一個 NavGlass 玻璃藥丸同 NavLiquid 液態層。
+      NAV_NO_FAV_TAB: 「★ 收藏」tab 已取消（收藏頁改由設定頁「★ 我的收藏」掣進入）。
       全圓角 (radius = 28dp = 高度一半)。
       ★ 位置改咗：唔再係貼底 8dp 嘅「佔位列」，而係 FrameLayout 嘅
         overlay（layout_gravity=bottom|center_horizontal），並由
         NavGlass.geometry() 按螢幕高度上移到離底約 12%（48–160dp）。
         所以膠囊後面同下面都見到內容，同截圖一致。
-      選中 tab 係內嵌深色 pill + 藍色字，未選中係淺灰字。
+      NAV_FLIGHT_TAB: 玻璃欄而家六粒（主頁／搜尋／口岸／快拍／航班／關於）；
+       航班粒開獨立 FlightActivity，唔係 MainActivity 嘅 page index。
+       選中 tab 係內嵌深色 pill + 藍色字，未選中係淺灰字。
       外觀（深色／高對比／減少動態）仍由 NavGlass 跟隨系統設定改變。
     -->
     <LinearLayout
@@ -983,8 +1317,10 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
+            android:ellipsize="end"
             android:gravity="center"
             android:lineSpacingExtra="1dp"
+            android:maxLines="2"
             android:text="@string/tab_home"
             android:textColor="@color/nav_tab_active"
             android:textSize="10sp"
@@ -996,9 +1332,64 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
+            android:ellipsize="end"
             android:gravity="center"
             android:lineSpacingExtra="1dp"
+            android:maxLines="2"
             android:text="@string/tab_search"
+            android:textColor="@color/nav_tab_muted"
+            android:textSize="10sp" />
+
+        <TextView
+            android:id="@+id/tabCrossing"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:lineSpacingExtra="1dp"
+            android:maxLines="2"
+            android:text="@string/tab_crossing"
+            android:textColor="@color/nav_tab_muted"
+            android:textSize="10sp" />
+
+        <TextView
+            android:id="@+id/tabSnapshot"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:lineSpacingExtra="1dp"
+            android:maxLines="2"
+            android:text="@string/tab_snapshot"
+            android:textColor="@color/nav_tab_muted"
+            android:textSize="10sp" />
+
+        <TextView
+            android:id="@+id/tabFlight"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:lineSpacingExtra="1dp"
+            android:maxLines="2"
+            android:text="@string/tab_flight"
+            android:textColor="@color/nav_tab_muted"
+            android:textSize="10sp" />
+
+        <!-- ONLINE_CHAT: 玻璃懸浮導航欄第 7 粒「聊天」-->
+        <TextView
+            android:id="@+id/tabChat"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:lineSpacingExtra="1dp"
+            android:maxLines="2"
+            android:text="@string/tab_chat"
             android:textColor="@color/nav_tab_muted"
             android:textSize="10sp" />
 
@@ -1007,8 +1398,10 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
+            android:ellipsize="end"
             android:gravity="center"
             android:lineSpacingExtra="1dp"
+            android:maxLines="2"
             android:text="@string/tab_more"
             android:textColor="@color/nav_tab_muted"
             android:textSize="10sp" />
@@ -1017,7 +1410,7 @@
     <!--
       NAV_LIQUID: 疊喺玻璃藥丸上面嘅「液態」層 —— 同 bottomTabs 用完全
       相同嘅幾何（NavGlass.geometry() 會一併重算），但 clickable=false，
-      觸控照舊穿透落四個分頁。
+      觸控照舊穿透落六粒分頁。
         · navLiquidRim   ：由上淡出嘅折射亮邊 + 1dp 內描邊
         · navLiquidSheen：168dp 白色漸變高光，由 NavGlass 用
                           ValueAnimator 左右來回流動（API 31+ 加 RenderEffect）
