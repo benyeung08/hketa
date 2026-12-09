@@ -9,7 +9,7 @@
 #  2. 自己 code 入面唯一「按名」存取嘅係 Java 資料層（下面第一條已 keep）；
 #  3. manifest 嘅 application / activity / provider 目標要保留。
 # 刻意唔加 -dontoptimize、唔關 android.enableR8.fullMode（官方兩個都係反模式）。
--keep class hk.eta.app.HkEtaApp { *; }
+-keep class hk.eta.app.ui.HkEtaApp { *; }
 -keep class hk.eta.app.ui.MainActivity { *; }
 -keep class hk.eta.app.ui.SettingsActivity { *; }
 -keep class hk.eta.app.ui.RouteDetailActivity { *; }
