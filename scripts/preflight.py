@@ -358,9 +358,49 @@ def main() -> int:
             "可能只上傳了部分檔案。"
         )
 
+    # CONTENT DRIFT — 內容仍係舊版比對（等價視圖 fallback）
     # Content drift: the file exists but is still an OLD version. This is what
     # happened when the new check_api_fields.py was uploaded together with an
     # old .gitignore and old AndroidManifest.xml (2 FAILs at line ~140).
+    # APP_PRIVATE_STORE_20261209 — 官方原件全落 filesDir + 逐份讀返
+    store_drift = [
+        ("app/src/main/java/hk/eta/app/ui/HketaApi.kt", "officialStore()",
+         "HketaApi.kt 缺 officialStore()（讀取所有已下載官方資料）",
+         "由完整 zip 覆蓋 ui/HketaApi.kt"),
+        ("app/src/main/cpp/hketa_batch3.cpp", "official_catalog_manifest.json",
+         "hketa_batch3.cpp 缺官方目錄 manifest（bytes+SHA-256）",
+         "由完整 zip 覆蓋 hketa_batch3.cpp"),
+        ("app/src/main/cpp/hketa_batch3.cpp", '"officialStoreRead"',
+         "hketa_batch3.cpp 缺安全單檔讀取守衛",
+         "由完整 zip 覆蓋 hketa_batch3.cpp"),
+        ("app/src/main/cpp/hketa_refresh.cpp", "APP_PRIVATE_INTERNAL",
+         "hketa_refresh.cpp 缺 app-private 儲存根宣告（Android 7–17）",
+         "由完整 zip 覆蓋 hketa_refresh.cpp"),
+        ("app/src/main/cpp/hketa_refresh.cpp", "STOP_GMB.xml",
+         "hketa_refresh.cpp 缺三份官方 XML 原件清單",
+         "由完整 zip 覆蓋 hketa_refresh.cpp"),
+        ("app/src/main/java/hk/eta/app/ui/SettingsActivity.kt",
+         "📦 filesDir/route_data",
+         "SettingsActivity.kt 缺「已讀取 N/18 份」狀態列",
+         "由完整 zip 覆蓋 SettingsActivity.kt"),
+    ]
+    for path, needle, msg, fix in store_drift:
+        p = ROOT / path
+        if p.is_file() and needle not in p.read_text(encoding="utf-8"):
+            problems.append(f"檔案存在但內容仍係舊版：{msg} → 修復：{fix}")
+
+    # LEGACY_JAVA_RESIDUE — 完整包 0 個 .java；一條清晰報錯取代幾十條誤導
+    legacy = sorted((ROOT / "app/src/main/java").rglob("*.java"))
+    if legacy:
+        problems.append(
+            f"舊架構殘留 {len(legacy)} 個 .java（完整包應為 0，決策層已全改 C++17）：")
+        for p in legacy[:8]:
+            problems.append(f"  - {p.relative_to(ROOT)}")
+        if len(legacy) > 8:
+            problems.append(f"  ... 另外 {len(legacy) - 8} 個")
+        problems.append("修復：解壓完整 zip 覆蓋後用 git add -A（唔係 git add .），"
+                        "把「刪除舊 .java」都 commit 入去再 push")
+
     drift = [
         (".gitignore", "/app/hketa-release.keystore",
          ".gitignore 缺 /app/hketa-release.keystore",
@@ -379,16 +419,16 @@ def main() -> int:
         # 城巴站名 / 403 後備修復
         ("app/src/main/java/hk/eta/app/ui/HketaApi.kt",
          "USER_AGENT_BROWSER",
-         "HttpJson.java 仍係舊版（缺 403／HTML 重試）",
-         "由完整 zip 覆蓋 HttpJson.java"),
+         "HttpJson delegate（ui/HketaApi.kt）仍係舊版（缺 403／HTML 重試）",
+         "由完整 zip 覆蓋 ui/HketaApi.kt"),
         ("app/src/main/java/hk/eta/app/ui/HketaApi.kt",
          "stopCacheStatus",
-         "RouteDataStore.java 仍係舊版（仍打唔存在嘅城巴全量站點 URL）",
-         "由完整 zip 覆蓋 RouteDataStore.java"),
+         "RouteDataStore delegate（ui/HketaApi.kt）仍係舊版（仍打唔存在嘅城巴全量站點 URL）",
+         "由完整 zip 覆蓋 ui/HketaApi.kt"),
         ("app/src/main/java/hk/eta/app/ui/HketaApi.kt",
          "fetchStopName",
-         "EtaRepository.java 仍係舊版（城巴會繼續顯示純站號）",
-         "由完整 zip 覆蓋 EtaRepository.java"),
+         "EtaRepository delegate（ui/HketaApi.kt）仍係舊版（城巴會繼續顯示純站號）",
+         "由完整 zip 覆蓋 ui/HketaApi.kt"),
         ("app/src/main/java/hk/eta/app/ui/SettingsActivity.kt",
          "s.skipped",
          "SettingsActivity.kt 仍係舊版（選用來源會誤報失敗）",
@@ -544,8 +584,8 @@ def main() -> int:
         # 搜尋主頁預載 + 搜尋結果列開路線詳情
         ("app/src/main/java/hk/eta/app/ui/HketaApi.kt",
          "public static List<Result> preload()",
-         "RouteSearch.java 仍係舊版（缺搜尋主頁預載官方路線）",
-         "由完整 zip 覆蓋 RouteSearch.java"),
+         "RouteSearch delegate（ui/HketaApi.kt）仍係舊版（缺搜尋主頁預載官方路線）",
+         "由完整 zip 覆蓋 ui/HketaApi.kt"),
         ("app/src/main/java/hk/eta/app/ui/EtaViewModel.kt",
          "RouteSearch.preload()",
          "EtaViewModel.kt 仍係舊版（空白輸入仍清空搜尋結果）",
@@ -653,8 +693,8 @@ def main() -> int:
         # DIRECTION_TITLE_SYNC: 撳 ⇅ 之後紅頂標題要跟住方向轉。
         ("app/src/main/java/hk/eta/app/ui/HketaApi.kt",
          "public static String destFor(String company, String route, String bound)",
-         "RouteSearch.java 仍係舊版（切換方向後紅頂標題唔會轉）",
-         "由完整 zip 覆蓋 RouteSearch.java"),
+         "RouteSearch delegate（ui/HketaApi.kt）仍係舊版（切換方向後紅頂標題唔會轉）",
+         "由完整 zip 覆蓋 ui/HketaApi.kt"),
         ("app/src/main/java/hk/eta/app/ui/RouteDetailActivity.kt",
          "syncDirectionTitle(state)",
          "RouteDetailActivity.kt 仍係舊版（切換方向後標題停留喺入頁方向）",
@@ -675,24 +715,24 @@ def main() -> int:
         # API_AUDIT: 真實官方 API 相容修復（6 組）
         ("app/src/main/java/hk/eta/app/ui/HketaApi.kt",
          "https://rt.data.gov.hk/v2/transport/citybus/route/CTB/",
-         "RouteDataStore.java 仍係舊版（城巴目錄缺結尾斜線，會 timeout）",
-         "由完整 zip 覆蓋 RouteDataStore.java"),
+         "RouteDataStore delegate（ui/HketaApi.kt）仍係舊版（城巴目錄缺結尾斜線，會 timeout）",
+         "由完整 zip 覆蓋 ui/HketaApi.kt"),
         ("app/src/main/java/hk/eta/app/ui/HketaApi.kt",
          "splitEnds(name)",
-         "RouteSearch.java 仍係舊版（NLB ' > ' 分隔符未處理）",
-         "由完整 zip 覆蓋 RouteSearch.java"),
+         "RouteSearch delegate（ui/HketaApi.kt）仍係舊版（NLB ' > ' 分隔符未處理）",
+         "由完整 zip 覆蓋 ui/HketaApi.kt"),
         ("app/src/main/java/hk/eta/app/ui/HketaApi.kt",
          "kmbServiceTypes(route, direction)",
-         "EtaRepository.java 仍係舊版（KMB service_type 硬編 /1）",
-         "由完整 zip 覆蓋 EtaRepository.java"),
+         "EtaRepository delegate（ui/HketaApi.kt）仍係舊版（KMB service_type 硬編 /1）",
+         "由完整 zip 覆蓋 ui/HketaApi.kt"),
         ("app/src/main/java/hk/eta/app/ui/HketaApi.kt",
          'e.getMessage().startsWith("HTTP 422")',
-         "HttpJson.java 仍係舊版（422 仍會無謂重試 UA）",
-         "由完整 zip 覆蓋 HttpJson.java"),
+         "HttpJson delegate（ui/HketaApi.kt）仍係舊版（422 仍會無謂重試 UA）",
+         "由完整 zip 覆蓋 ui/HketaApi.kt"),
         ("app/src/main/java/hk/eta/app/ui/HketaApi.kt",
          "downloadVerified(",
-         "AppUpdate.java 仍係舊版（無 APK size / sha256 校驗）",
-         "由完整 zip 覆蓋 AppUpdate.java"),
+         "AppUpdate delegate（ui/HketaApi.kt）仍係舊版（無 APK size / sha256 校驗）",
+         "由完整 zip 覆蓋 ui/HketaApi.kt"),
         ("app/src/main/java/hk/eta/app/ui/SettingsActivity.kt",
          "AppUpdate.downloadVerified(",
          "SettingsActivity.kt 仍係舊版（未改用校驗版下載）",
@@ -700,8 +740,8 @@ def main() -> int:
         # STRICT_OPERATOR_SEPARATION: route-aware joint label + 單一公司分離。
         ("app/src/main/java/hk/eta/app/ui/HketaApi.kt",
          "GovServiceHours.Brand.jointNote(r.route)",
-         "RouteSearch.java 仍係舊版（龍運聯營 note 仍寫城巴/九巴）",
-         "由完整 zip 覆蓋 RouteSearch.java"),
+         "RouteSearch delegate（ui/HketaApi.kt）仍係舊版（龍運聯營 note 仍寫城巴/九巴）",
+         "由完整 zip 覆蓋 ui/HketaApi.kt"),
         ("app/src/main/java/hk/eta/app/ui/CardAdapters.kt",
          "GovServiceHours.Brand.jointLabel(item.route)",
          "CardAdapters.kt 仍係舊版（聯營後備 note 未分龍運）",
@@ -717,16 +757,16 @@ def main() -> int:
 # KMB_LWB_SPLIT: 九巴／龍運按政府 GTFS agency 分開顯示。
         ("app/src/main/java/hk/eta/app/ui/HketaApi.kt",
          "public static final class Brand",
-         "GovServiceHours.java 仍係舊版（缺 KMB_LWB_SPLIT 歸屬判定）",
-         "由完整 zip 覆蓋 GovServiceHours.java"),
+         "GovServiceHours delegate（ui/HketaApi.kt）仍係舊版（缺 KMB_LWB_SPLIT 歸屬判定）",
+         "由完整 zip 覆蓋 ui/HketaApi.kt"),
         ("app/src/main/java/hk/eta/app/ui/HketaApi.kt",
          'GovServiceHours.Brand.label(company, "")',
-         "JointRoutes.java 仍係舊版（仍一律顯示混合嘅九巴／龍運標籤）",
-         "由完整 zip 覆蓋 JointRoutes.java"),
+         "JointRoutes delegate（ui/HketaApi.kt）仍係舊版（仍一律顯示混合嘅九巴／龍運標籤）",
+         "由完整 zip 覆蓋 ui/HketaApi.kt"),
         ("app/src/main/java/hk/eta/app/ui/HketaApi.kt",
          "styleLabel(String company, String route)",
-         "CircularRoutes.java 仍係舊版（龍運循環線仍寫九巴循環線）",
-         "由完整 zip 覆蓋 CircularRoutes.java"),
+         "CircularRoutes delegate（ui/HketaApi.kt）仍係舊版（龍運循環線仍寫九巴循環線）",
+         "由完整 zip 覆蓋 ui/HketaApi.kt"),
         ("app/src/main/java/hk/eta/app/ui/SearchAdapters.kt",
          "GovServiceHours.Brand.badge(company, route)",
          "SearchAdapters.kt 仍係舊版（搜尋列 badge 未分九巴／龍運）",
@@ -745,8 +785,8 @@ def main() -> int:
          "由完整 zip 覆蓋 MainActivity.kt"),
         ("app/src/main/java/hk/eta/app/ui/HketaApi.kt",
          "ALL_ROUTES_LIMIT = Integer.MAX_VALUE",
-         "RouteSearch.java 仍係舊版（頭 24 列配額 cut 走港鐵／輕鐵／小巴）",
-         "由完整 zip 覆蓋 RouteSearch.java"),
+         "RouteSearch delegate（ui/HketaApi.kt）仍係舊版（頭 24 列配額 cut 走港鐵／輕鐵／小巴）",
+         "由完整 zip 覆蓋 ui/HketaApi.kt"),
         # ALL_ROUTES: 其餘三個核心檔 + 文案都要係「全部路線」版，
         # 否則逐個 upload 會出現「新 RouteSearch 配舊 UI 層」嘅混檔。
         ("app/src/main/java/hk/eta/app/ui/NearbyMoreRoutes.kt",
@@ -792,12 +832,12 @@ def main() -> int:
         # SINGLE_OPERATOR_DISPLAY: 單一列唔可以再靠目錄交疊升級做聯營。
         ("app/src/main/java/hk/eta/app/ui/HketaApi.kt",
          "JointRoutes.displayCompany(rowCompanies, r.company)",
-         "RouteSearch.java 仍係舊版（單一列會被誤顯示成兩間服務商）",
-         "由完整 zip 覆蓋 RouteSearch.java"),
+         "RouteSearch delegate（ui/HketaApi.kt）仍係舊版（單一列會被誤顯示成兩間服務商）",
+         "由完整 zip 覆蓋 ui/HketaApi.kt"),
         ("app/src/main/java/hk/eta/app/ui/HketaApi.kt",
          "public static boolean bothOperatorsPresent(Set<String> companies)",
-         "JointRoutes.java 仍係舊版（缺「真兩間先顯示兩間」純決策）",
-         "由完整 zip 覆蓋 JointRoutes.java"),
+         "JointRoutes delegate（ui/HketaApi.kt）仍係舊版（缺「真兩間先顯示兩間」純決策）",
+         "由完整 zip 覆蓋 ui/HketaApi.kt"),
         ("RELEASE_NOTES_v1.0.3.md",
          "**⑦ 單一服務商只顯示一間（SINGLE_OPERATOR_DISPLAY）**",
          "RELEASE_NOTES_v1.0.3.md 仍係舊版（缺單一服務商顯示說明）",
@@ -805,8 +845,8 @@ def main() -> int:
         # CIRCULAR_TWO_ACTIONS: 循環線紅頂欄三顆 -> 兩顆。
         ("app/src/main/java/hk/eta/app/ui/HketaApi.kt",
          "public static boolean showDirectionAction(boolean circular)",
-         "CircularRoutes.java 仍係舊版（缺循環線兩顆動作純決策）",
-         "由完整 zip 覆蓋 CircularRoutes.java"),
+         "CircularRoutes delegate（ui/HketaApi.kt）仍係舊版（缺循環線兩顆動作純決策）",
+         "由完整 zip 覆蓋 ui/HketaApi.kt"),
         ("app/src/main/java/hk/eta/app/ui/RouteDetailActivity.kt",
          "CircularRoutes.showDirectionAction(circular)",
          "RouteDetailActivity.kt 仍係舊版（循環線仍顯示第三顆方向掣）",
@@ -831,8 +871,8 @@ def main() -> int:
         # CIRCULAR_TWO_ACTIONS: 循環線只有日曆＋通知兩顆（單一來源）。
         ("app/src/main/java/hk/eta/app/ui/HketaApi.kt",
          "public static List<String> visibleHeaderActions(boolean circular)",
-         "CircularRoutes.java 仍係舊版（缺「循環線只有兩顆圖標」純決策）",
-         "由完整 zip 覆蓋 CircularRoutes.java"),
+         "CircularRoutes delegate（ui/HketaApi.kt）仍係舊版（缺「循環線只有兩顆圖標」純決策）",
+         "由完整 zip 覆蓋 ui/HketaApi.kt"),
         ("app/src/main/java/hk/eta/app/ui/RouteDetailActivity.kt",
          "actions.contains(CircularRoutes.ACTION_CALENDAR)",
          "RouteDetailActivity.kt 仍係舊版（循環線兩顆未顯式設 VISIBLE）",
@@ -840,8 +880,8 @@ def main() -> int:
         # LOCAL_SERVICE_HOURS: 服務時間及班次由本地路線資料獲取。
         ("app/src/main/java/hk/eta/app/ui/HketaApi.kt",
          "public static Info lookup(String company, String route)",
-         "LocalServiceHours.java 唔見咗／仍係舊版（日曆未讀本機路線資料）",
-         "由完整 zip 覆蓋 LocalServiceHours.java"),
+         "LocalServiceHours delegate（ui/HketaApi.kt）唔見咗／仍係舊版（日曆未讀本機路線資料）",
+         "由完整 zip 覆蓋 ui/HketaApi.kt"),
         ("app/src/main/java/hk/eta/app/ui/RouteDetailActivity.kt",
          "LocalServiceHours.lookup(company, route)",
          "RouteDetailActivity.kt 仍係舊版（日曆圖標仍讀即時 ETA）",
@@ -854,24 +894,24 @@ def main() -> int:
         # GOV_IN_ROUTE_UPDATE: 政府班次資料係「線路資料更新」正式來源。
         ("app/src/main/java/hk/eta/app/ui/HketaApi.kt",
          "public static final String SOURCE_FILE",
-         "GovServiceHours.java 仍係舊版（政府班次資料未加入更新線路資料）",
-         "由完整 zip 覆蓋 GovServiceHours.java"),
+         "GovServiceHours delegate（ui/HketaApi.kt）仍係舊版（政府班次資料未加入更新線路資料）",
+         "由完整 zip 覆蓋 ui/HketaApi.kt"),
         ("app/src/main/java/hk/eta/app/ui/HketaApi.kt",
          "statuses.add(refreshGovServiceHours(pool, ctx.getFilesDir()));",
-         "RouteDataStore.java 仍係舊版（政府班次資料未計入更新報告／meta）",
-         "由完整 zip 覆蓋 RouteDataStore.java"),
+         "RouteDataStore delegate（ui/HketaApi.kt）仍係舊版（政府班次資料未計入更新報告／meta）",
+         "由完整 zip 覆蓋 ui/HketaApi.kt"),
         ("app/src/main/java/hk/eta/app/ui/HketaApi.kt",
          "public static final String DATASET_ID",
-         "GovServiceHours.java 唔見咗／仍係舊版（日曆未接政府公開班次資料）",
-         "由完整 zip 覆蓋 GovServiceHours.java"),
+         "GovServiceHours delegate（ui/HketaApi.kt）唔見咗／仍係舊版（日曆未接政府公開班次資料）",
+         "由完整 zip 覆蓋 ui/HketaApi.kt"),
         ("app/src/main/java/hk/eta/app/ui/HketaApi.kt",
          "private static SourceStatus refreshGovServiceHours(",
-         "RouteDataStore.java 仍係舊版（未下載政府 GTFS 班次資料）",
-         "由完整 zip 覆蓋 RouteDataStore.java"),
+         "RouteDataStore delegate（ui/HketaApi.kt）仍係舊版（未下載政府 GTFS 班次資料）",
+         "由完整 zip 覆蓋 ui/HketaApi.kt"),
         ("app/src/main/java/hk/eta/app/ui/HketaApi.kt",
          "public static final String[] LRT_ROUTES",
-         "MtrCatalog.java 仍係舊版（港鐵類別缺輕鐵路線號碼表）",
-         "由完整 zip 覆蓋 MtrCatalog.java"),
+         "MtrCatalog delegate（ui/HketaApi.kt）仍係舊版（港鐵類別缺輕鐵路線號碼表）",
+         "由完整 zip 覆蓋 ui/HketaApi.kt"),
         ("app/src/main/res/values/strings.xml",
          "港鐵類別：重鐵／輕鐵路線",
          "strings.xml 仍係舊版（港鐵／小巴類別提示未還原）",
@@ -989,16 +1029,16 @@ def main() -> int:
         # 聯營巴士路線：城巴/九巴 + 每班次公司標籤（JOINT_KMB_CTB）
         ('app/src/main/java/hk/eta/app/ui/HketaApi.kt',
          'JOINT_KMB_CTB',
-         'JointRoutes.java 唔見咗或仍係舊版（缺聯營路線目錄判斷）',
-         '由完整 zip 覆蓋 JointRoutes.java（新增檔）'),
+         'JointRoutes delegate（ui/HketaApi.kt）唔見咗或仍係舊版（缺聯營路線目錄判斷）',
+         '由完整 zip 覆蓋 ui/HketaApi.kt（新增檔）'),
         ('app/src/main/java/hk/eta/app/ui/HketaApi.kt',
          'private static List<Result> markJoint',
-         'RouteSearch.java 仍係舊版（搜尋／預載未合併聯營列）',
-         '由完整 zip 覆蓋 RouteSearch.java'),
+         'RouteSearch delegate（ui/HketaApi.kt）仍係舊版（搜尋／預載未合併聯營列）',
+         '由完整 zip 覆蓋 ui/HketaApi.kt'),
         ('app/src/main/java/hk/eta/app/ui/HketaApi.kt',
          'JointRoutes.augment',
-         'EtaRepository.java 仍係舊版（未合併另一間公司嘅班次）',
-         '由完整 zip 覆蓋 EtaRepository.java'),
+         'EtaRepository delegate（ui/HketaApi.kt）仍係舊版（未合併另一間公司嘅班次）',
+         '由完整 zip 覆蓋 ui/HketaApi.kt'),
         ('app/src/main/java/hk/eta/app/ui/App1933Format.kt',
          'val operatorText: String',
          'App1933Format.kt 仍係舊版（聯營會拆做兩張卡／班次無公司）',
@@ -1035,8 +1075,8 @@ def main() -> int:
         # 聯營站名統一用九巴站名（JOINT_KMB_NAME）
         ('app/src/main/java/hk/eta/app/ui/HketaApi.kt',
          'preferKmbStops',
-         'JointRoutes.java 仍係舊版（缺九巴站名優先邏輯）',
-         '由完整 zip 覆蓋 JointRoutes.java'),
+         'JointRoutes delegate（ui/HketaApi.kt）仍係舊版（缺九巴站名優先邏輯）',
+         '由完整 zip 覆蓋 ui/HketaApi.kt'),
         ('app/src/main/java/hk/eta/app/ui/EtaViewModel.kt',
          'JOINT_KMB_NAME',
          'EtaViewModel.kt 仍係舊版（詳情頁／主頁聯營站名未用九巴）',
@@ -1066,8 +1106,8 @@ def main() -> int:
         # 只有城巴路線／城巴獨有站用城巴站名（CTB_ONLY_NAME）
         ('app/src/main/java/hk/eta/app/ui/HketaApi.kt',
          'CTB_ONLY_NAME',
-         'JointRoutes.java 仍係舊版（城巴獨有站仍會被改成九巴站名）',
-         '由完整 zip 覆蓋 JointRoutes.java'),
+         'JointRoutes delegate（ui/HketaApi.kt）仍係舊版（城巴獨有站仍會被改成九巴站名）',
+         '由完整 zip 覆蓋 ui/HketaApi.kt'),
         ('app/src/main/java/hk/eta/app/ui/App1933Format.kt',
          'fun resolveStopDisplay(',
          'App1933Format.kt 仍係舊版（未逐張卡分辨城巴／聯營站名）',
@@ -1075,8 +1115,8 @@ def main() -> int:
         # 循環線各家方式 + 站名核對（CIRCULAR_ROUTES）
         ('app/src/main/java/hk/eta/app/ui/HketaApi.kt',
          'markCircular',
-         'RouteSearch.java 仍係舊版（循環線未標記／仍被合併做聯營）',
-         '由完整 zip 覆蓋 RouteSearch.java'),
+         'RouteSearch delegate（ui/HketaApi.kt）仍係舊版（循環線未標記／仍被合併做聯營）',
+         '由完整 zip 覆蓋 ui/HketaApi.kt'),
         ('app/src/main/java/hk/eta/app/ui/EtaViewModel.kt',
          'CircularRoutes.isCircularSequence',
          'EtaViewModel.kt 仍係舊版（循環線站序仍會被九巴化／未做站名核對）',
@@ -1120,16 +1160,16 @@ def main() -> int:
         # GMB_CIRCULAR_ETA
         ('app/src/main/java/hk/eta/app/ui/HketaApi.kt',
          'GMB_CIRCULAR_ETA',
-         'GmbCircularEta.java 唔見咗或仍係舊版（綠小巴循環線班次去重／首末站分離失效）',
+         'GmbCircularEta delegate（ui/HketaApi.kt）唔見咗或仍係舊版（綠小巴循環線班次去重／首末站分離失效）',
          '由完整 zip 覆蓋 app/src/main/java/hk/eta/app/ui/HketaApi.kt'),
         ('app/src/main/java/hk/eta/app/ui/HketaApi.kt',
          'GmbCircularEta.select(',
-         'EtaRepository.java 仍係舊版（gmbEta 未用選班次層，會顯示三個同一班次）',
-         '由完整 zip 覆蓋 EtaRepository.java'),
+         'EtaRepository delegate（ui/HketaApi.kt）仍係舊版（gmbEta 未用選班次層，會顯示三個同一班次）',
+         '由完整 zip 覆蓋 ui/HketaApi.kt'),
         ('app/src/main/java/hk/eta/app/ui/HketaApi.kt',
          'getLoopLastSeq()',
-         'EtaModels.java 仍係舊版（StopOption 缺 loopLastSeq，最後一站無法分離）',
-         '由完整 zip 覆蓋 EtaModels.java'),
+         'EtaModels delegate（ui/HketaApi.kt）仍係舊版（StopOption 缺 loopLastSeq，最後一站無法分離）',
+         '由完整 zip 覆蓋 ui/HketaApi.kt'),
         # RELEASE_NOTES_v1.0.1
         ('RELEASE_NOTES_v1.0.1.md', '## English',
          'v1.0.1 Release 說明唔見咗或得中文（缺 English 對稱版）',
@@ -1189,8 +1229,8 @@ def main() -> int:
          'MIGRATION_STATUS.md 缺檔或仍係舊版（無誠實分批聲明）',
          '由完整 zip 覆蓋 MIGRATION_STATUS.md'),
         ('app/src/main/java/hk/eta/app/ui/HketaApi.kt', 'nativeRoute()',
-         'HttpJson.java 仍係舊版（未接入 HketaNative registry）',
-         '由完整 zip 覆蓋 HttpJson.java'),
+         'HttpJson delegate（ui/HketaApi.kt）仍係舊版（未接入 HketaNative registry）',
+         '由完整 zip 覆蓋 ui/HketaApi.kt'),
         # FLIGHT_NATIVE_CPP / NAV_FLIGHT_TAB：航班查閱搬到玻璃欄第 6 粒，API 由 C++17 負責
         ('app/src/main/java/hk/eta/app/ui/HketaApi.kt', 'System.loadLibrary("hkflights")',
          'HkFlightsNative.java 缺檔或仍係舊版（JNI 宣告類未加入）',
@@ -1237,7 +1277,7 @@ def main() -> int:
          '由完整 zip 覆蓋 LocaleHelper.kt'),
         ('app/src/main/java/hk/eta/app/ui/HketaApi.kt', 'TAG_ZH_HANS',
          'L10n.java 仍係英文-only 舊版（無繁簡對照表）',
-         '由完整 zip 覆蓋 L10n.java'),
+         '由完整 zip 覆蓋 ui/HketaApi.kt'),
         ('app/src/main/java/hk/eta/app/ui/MainActivity.kt', '.l10nText =',
          'MainActivity.kt 仍係舊版（.text 未導入 L10n 翻譯）',
          '由完整 zip 覆蓋 MainActivity.kt'),
@@ -1246,7 +1286,7 @@ def main() -> int:
          '由完整 zip 覆蓋 values-en/strings.xml'),
         ('app/src/main/java/hk/eta/app/ui/HketaApi.kt', 'public final class L10n',
          'L10n.java 缺檔或仍係舊版（runtime 中文字串未翻譯）',
-         '由完整 zip 覆蓋 L10n.java'),
+         '由完整 zip 覆蓋 ui/HketaApi.kt'),
         ('app/src/main/java/hk/eta/app/ui/LocaleHelper.kt', 'MODE_EN = "en"',
          'LocaleHelper.kt 缺檔或仍係舊版（無 in-app 語言切換）',
          '由完整 zip 覆蓋 LocaleHelper.kt'),
@@ -1266,7 +1306,7 @@ def main() -> int:
         ('app/src/main/java/hk/eta/app/ui/HketaApi.kt',
          'SEMANTICS = "realtime_cumulative_download_count"',
          'GithubInstallStats.java 缺檔或仍係舊版（仲係累計安裝裝置數量／代理指標）',
-         '由完整 zip 覆蓋 GithubInstallStats.java'),
+         '由完整 zip 覆蓋 ui/HketaApi.kt'),
         ('app/src/main/java/hk/eta/app/ui/AboutAppPage.kt',
          'GithubInstallStats.parseReleases(releases)',
          'AboutAppPage.kt 缺檔或仍係舊版（未改為實時 GitHub 下載統計）',
@@ -1324,7 +1364,7 @@ def main() -> int:
         ('app/src/main/java/hk/eta/app/ui/HketaApi.kt',
          'CPQueueTimeV.json',
          'CrossingWait.java 缺檔或仍係舊版（冇入境處官方端點）',
-         '由完整 zip 覆蓋 CrossingWait.java'),
+         '由完整 zip 覆蓋 ui/HketaApi.kt'),
         ('app/src/main/java/hk/eta/app/ui/HketaApi.kt',
          'tdcctv.data.one.gov.hk',
          'TrafficSnapshots.java 缺檔或仍係舊版（冇運輸署官方快拍端點）',
@@ -1354,11 +1394,11 @@ def main() -> int:
         # OFFICIAL_FARE_AUTO_UPDATE：更新線路資料入面獨立、全自動車資來源
         ('app/src/main/java/hk/eta/app/ui/HketaApi.kt', 'buildLiveCatalog(',
          'RouteFares.java 缺自動更新決策層（官方更新唔會同步）',
-         '由完整 zip 覆蓋 RouteFares.java'),
+         '由完整 zip 覆蓋 ui/HketaApi.kt'),
         ('app/src/main/java/hk/eta/app/ui/HketaApi.kt',
          'statuses.add(refreshOfficialFares(dir, FARE_FORCE.getAndSet(false)));',
-         'RouteDataStore.java 仍係舊版（冇獨立全自動官方車資來源）',
-         '由完整 zip 覆蓋 RouteDataStore.java：refreshOfficialFares + FARE_SOURCE'),
+         'RouteDataStore delegate（ui/HketaApi.kt）仍係舊版（冇獨立全自動官方車資來源）',
+         '由完整 zip 覆蓋 ui/HketaApi.kt：refreshOfficialFares + FARE_SOURCE'),
         ('app/src/main/java/hk/eta/app/ui/SettingsActivity.kt',
          'RouteDataStore.requestFareForce()',
          'SettingsActivity.kt 仍係舊版（手動更新唔會強制重查車資／唔顯示狀態）',
@@ -1371,8 +1411,8 @@ def main() -> int:
          'fare_catalog.txt 唔見咗或唔係運輸署官方車資快照（會變返一律「車資 —」）',
          '由完整 zip 覆蓋 fare_catalog.txt'),
         ('app/src/main/java/hk/eta/app/ui/HketaApi.kt', 'ROUTE_FARES',
-         'RouteFares.java 唔見咗（官方車資查表決策層缺失）',
-         '由完整 zip 覆蓋 RouteFares.java'),
+         'RouteFares delegate（ui/HketaApi.kt）唔見咗（官方車資查表決策層缺失）',
+         '由完整 zip 覆蓋 ui/HketaApi.kt'),
         ('app/src/main/java/hk/eta/app/ui/RouteDetailActivity.kt', 'FareBook',
          'RouteDetailActivity.kt 仍係舊版（ROUTE_FARES）：寫死「車資 —」',
          '由完整 zip 覆蓋 RouteDetailActivity.kt：FareBook + detail_fare_value'),
@@ -1435,7 +1475,7 @@ def main() -> int:
         # SECOND_STOP_PREDICTIONS
         ('app/src/main/java/hk/eta/app/ui/HketaApi.kt',
          'MAX_STOPS = 18',
-         'PredictedArrivals.java 唔見咗或仍係舊版（第二站起預計到站決策層失效）',
+         'PredictedArrivals delegate（ui/HketaApi.kt）唔見咗或仍係舊版（第二站起預計到站決策層失效）',
          '由完整 zip 覆蓋 app/src/main/java/hk/eta/app/ui/HketaApi.kt'),
         ('app/src/main/res/layout/item_detail_stop.xml',
          'android:id="@+id/predictContainer"',
@@ -1448,11 +1488,11 @@ def main() -> int:
         # AUDIT_FIX
         ('app/src/main/java/hk/eta/app/ui/HketaApi.kt',
          'MAX_GTFS_ATTEMPTS = 2',
-         'AuditFixes.java 唔見咗或仍係舊版（審計修復決策層失效）',
+         'AuditFixes delegate（ui/HketaApi.kt）唔見咗或仍係舊版（審計修復決策層失效）',
          '由完整 zip 覆蓋 app/src/main/java/hk/eta/app/ui/HketaApi.kt'),
         ('app/src/main/java/hk/eta/app/ui/HketaApi.kt',
          'MTR_BUS_CACHE.put(route, root)',
-         'EtaRepository.java 仍係舊版（MTRB 18 次重複 POST 未修）',
+         'EtaRepository delegate（ui/HketaApi.kt）仍係舊版（MTRB 18 次重複 POST 未修）',
          '由完整 zip 覆蓋 app/src/main/java/hk/eta/app/ui/HketaApi.kt'),
         ('app/src/main/java/hk/eta/app/ui/EtaViewModel.kt',
          'AuditFixes.SelectedIndex.shouldSkip(found)',
@@ -1496,6 +1536,7 @@ def main() -> int:
         if not view or needle not in view:
             problems.append(f"檔案存在但內容仍係舊版：{msg} → 修復：{fix}")
 
+    # BINARY INTEGRITY — keystore / PNG 二進位簽章
     # Binary integrity: existence + non-empty is not enough for a keystore or
     # a PNG that may have been mangled by a web-upload / text editor.
     ks = ROOT / "app/hketa-debug.keystore"
@@ -1523,8 +1564,12 @@ def main() -> int:
         print("::error::HK ETA 上傳完整性檢查失敗")
         for line in problems:
             print(f"::error::{line}")
+        # CONTENT DRIFT / BINARY INTEGRITY / LEGACY_JAVA_RESIDUE 三組檢查喺上面。
         print("\n建議：改用 git push 上傳整個資料夾，唔好用 GitHub 網頁「Add files via upload」逐個拖：")
-        print("  git add . && git commit -m 'Update' && git push")
+        print("  git add -A && git commit -m 'Update' && git push")
+        print("  ⚠️ zip 若解壓後多咗一層 hketa/，preflight 會報『檔案存在但內容仍係舊版』；")
+        print("     要 strip 外層，或直接解壓到 repo 根。原始碼得十幾檔即係未完整覆蓋。")
+        print("  ⚠️ 唔好逐個檔改：一次過拖「成個資料夾」，連 .github/ 同 .gitignore 都要傳。")
         return 1
 
     print(f"preflight OK：{len(REQUIRED)} 個必要檔案齊全，{len(java_kt)} 個原始碼檔案。")

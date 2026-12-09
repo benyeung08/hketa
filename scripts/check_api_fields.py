@@ -544,6 +544,10 @@ http_java = read(JVM_SHELL / "HttpJson.kt")
 manifest_text = read(MANIFEST)
 app_gradle = read(ROOT / "app/build.gradle.kts")
 workflow = read(ROOT / ".github/workflows/build-apk.yml")
+# PREFLIGHT_SINGLE_SOURCE_20261209 — step01 而家 delegate 到 scripts/preflight.py。
+# 舊斷組原本直接讀 workflow 內嵌清單；改用聯集，等「檢查邏輯」同「檔案」唔漂移。
+_PF_ALL = workflow + "\n" + read(ROOT / "scripts/preflight.py")
+
 check("KMB base URL", "https://data.etabus.gov.hk/v1/transport/kmb" in repo_java)
 check("Citybus base URL", "https://rt.data.gov.hk/v2/transport/citybus" in repo_java)
 check("NLB base URL", "https://rt.data.gov.hk/v2/transport/nlb" in repo_java)
@@ -1651,18 +1655,19 @@ check("preflight runs first in CI",
       "Preflight - verify uploaded files" in workflow
       and workflow.index("Preflight - verify uploaded files")
       < workflow.index("JDK 17"))
-check("CI preflight is self-contained (no dependency on scripts/)",
-      "SELF_CONTAINED_PREFLIGHT" in workflow
-      and "python3 - <<'PY'" in workflow
-      and "if [ ! -f scripts/preflight.py ]" not in workflow
-      and "python3 scripts/preflight.py" not in workflow)
+check("CI preflight is single-source (step01 delegates to scripts/preflight.py)",
+      "PREFLIGHT_SINGLE_SOURCE_20261209" in workflow
+      and "python3 scripts/preflight.py" in workflow
+      and "grep -q 'APP_PRIVATE_STORE_20261209' scripts/preflight.py" in workflow
+      and "for path, needle, msg, fix in drift:" not in workflow
+      and "APP_PRIVATE_STORE_20261209" in read(ROOT / "scripts/preflight.py"))
 check("inline preflight lists every missing file", all(
-      s in workflow for s in ("缺少 ", "多咗一層 hketa/", "原始碼得",
+      s in _PF_ALL for s in ("缺少 ", "多咗一層 hketa/", "原始碼得",
                               "scripts/check_api_fields.py",
                               "app/hketa-debug.keystore",
                               "ic_launcher_foreground.png")))
 check("inline preflight catches OLD-content drift", all(
-      s in workflow for s in ("CONTENT DRIFT", "內容仍係舊版",
+      s in _PF_ALL for s in ("CONTENT DRIFT", "內容仍係舊版",
                               "/app/hketa-release.keystore",
                               'android:roundIcon="@mipmap/ic_launcher_round"',
                               "hketaDev", "benyeung08/hketa")))
@@ -1671,13 +1676,13 @@ check("local preflight mirrors drift checks", all(
       ("Content drift", "/app/hketa-release.keystore",
        "ic_launcher_round", "hketaDev", "benyeung08/hketa")))
 check("drift errors include an exact fix hint", all(
-      s in workflow for s in ("→ 修復：", "加一行：/app/hketa-release.keystore",
+      s in _PF_ALL for s in ("→ 修復：", "加一行：/app/hketa-release.keystore",
                               '改成：android:roundIcon=',
                               'default_github_repo">benyeung08/hketa')))
 check("preflight tells user to full-sync, not patch one by one", all(
-      s in workflow for s in ("唔好逐個檔改", "git add -A && git commit",
+      s in _PF_ALL for s in ("唔好逐個檔改", "git add -A && git commit",
                               "一次過拖「成個資料夾」"))
-      and "git add . && git commit" not in workflow)
+      and "git add . && git commit" not in _PF_ALL)
 fix_drift = read(ROOT / "scripts/fix_drift.py")
 DRIFT_REPAIR_DETAIL = (
     "→ scripts/fix_drift.py 唔見咗或仍係舊版；由完整 zip 覆蓋，"
@@ -1766,7 +1771,7 @@ check("error distiller matches real failure categories", all(
                                  "Keystore", "Could not resolve",
                                  "SDK location", "GITHUB_STEP_SUMMARY")))
 check("preflight validates keystore + PNG binary signatures", all(
-      s in workflow for s in ("BINARY INTEGRITY", "\\x30\\x82", "89PNG",
+      s in _PF_ALL for s in ("BINARY INTEGRITY", "\\x30\\x82", "89PNG",
                               "mipmap-*/ic_launcher*.png")))
 check("local preflight mirrors binary checks", all(
       s in read(ROOT / "scripts/preflight.py") for s in
@@ -2601,9 +2606,9 @@ check("V105_VERSION_BUMP: update_pill preview matches gradle 1.0.5 / 6",
       and 'versionName = "1.0.5"' in app_gradle
       and "1.0.4" not in app_gradle)
 check("V105_VERSION_BUMP: both drift gates require the bumped gradle needle",
-      'versionName = "1.0.5"' in workflow
+      'versionName = "1.0.5"' in _PF_ALL
       and 'versionName = "1.0.5"' in read(ROOT / "scripts/preflight.py")
-      and "versionCode = 6 / versionName" in workflow
+      and "versionCode = 6 / versionName" in _PF_ALL
       and "versionCode = 6 / versionName" in read(ROOT / "scripts/preflight.py"))
 
 check("signature strings all defined", all(
@@ -4477,13 +4482,13 @@ check("RELEASE_NOTES_v1.0.5.md verification numbers match the CURRENT repo (no s
           "yaml.safe_load", "LoopTerminiHarness", "RouteFaresHarness")))
 check("RELEASE_NOTES_v1.0.5.md is REQUIRED by both preflights and guarded by drift needles",
       '"RELEASE_NOTES_v1.0.5.md"' in read(ROOT / "scripts/preflight.py")
-      and "'RELEASE_NOTES_v1.0.5.md'" in workflow
-      and "RELEASE_NOTES_v1.0.5.md', 'Version bump complete'" in workflow
+      and "'RELEASE_NOTES_v1.0.5.md'" in _PF_ALL
+      and "RELEASE_NOTES_v1.0.5.md', 'Version bump complete'" in _PF_ALL
       and "RELEASE_NOTES_v1.0.5.md', 'Version bump complete'" in read(ROOT / "scripts/preflight.py")
-      and 'versionName = "1.0.5"' in workflow
+      and 'versionName = "1.0.5"' in _PF_ALL
       and 'versionName = "1.0.5"' in read(ROOT / "scripts/preflight.py")
-      and "versionCode = 6 / versionName" in workflow
-      and "收錄範圍：2026-12-06（v1.0.4 之後）至 2026-12-09（今日）" in workflow
+      and "versionCode = 6 / versionName" in _PF_ALL
+      and "收錄範圍：2026-12-06（v1.0.4 之後）至 2026-12-09（今日）" in _PF_ALL
       and "收錄範圍：2026-12-06（v1.0.4 之後）至 2026-12-09（今日）" in read(ROOT / "scripts/preflight.py"))
 check("RELEASE_NOTES_v1.0.5.md lists honest limitations (no compile / no device / old CI run)",
       all(s in _v105_text for s in (
@@ -5167,16 +5172,17 @@ check("NO_FACADE_FOLDER: facade/ 已刪、25 個 .kt 平鋪根目錄、package �
       and "NON_UI_KT_ZERO" in read(ROOT / "MIGRATION_STATUS.md")
       and "NO_FACADE_FOLDER" in read(ROOT / "scripts/check_api_fields.py")
       and "NON_UI_KT_ZERO" in read(ROOT / "scripts/check_api_fields.py")
-      and "NO_FACADE_FOLDER" in read(ROOT / ".github/workflows/build-apk.yml"))
+      and "NO_FACADE_FOLDER" in read(ROOT / "MIGRATION_STATUS.md")
+      and "PREFLIGHT_SINGLE_SOURCE_20261209" in workflow)
 
 check("NO_FACADE_FOLDER: 全部三閘／說明／assets 路徑已由 facade/ 改為根目錄",
       _NF_OLD not in read(ROOT / "scripts/preflight.py")
-      and _NF_OLD not in read(ROOT / ".github/workflows/build-apk.yml")
+      and _NF_OLD not in _PF_ALL
       and _NF_OLD not in read(ROOT / "scripts/check_api_fields.py")
       and ("app/src/main/java/hk/eta/app/" + "facade/") not in read(ROOT / "scripts/check_api_fields.py")
       and ("app/src/main/java/hk/eta/app/" + "HttpJson.kt") not in read(ROOT / "scripts/preflight.py")
       and "app/src/main/java/hk/eta/app/ui/HketaApi.kt" in read(ROOT / "scripts/preflight.py")
-      and "app/src/main/java/hk/eta/app/ui/HketaApi.kt" in read(ROOT / ".github/workflows/build-apk.yml")
+      and "app/src/main/java/hk/eta/app/ui/HketaApi.kt" in _PF_ALL
       and not (ROOT / "app/src/main/java/hk/eta/app/HketaNative.kt").exists()
       and "facade 資料夾已取消" in read(ROOT / "app/src/main/assets/release_notes_v1.0.5.txt"))
 
@@ -5613,7 +5619,7 @@ check("FOLD_CONFIG: 四個獨立 Activity 摺疊／旋轉／分割唔重建，�
       and "DevicePerf.applyToRoot(root)" in _DP2_H
       and "density" not in _DP2_MAN.split('<activity',1)[1].split('android:name=".ui.SettingsActivity"')[1][:400]
       and "ConfigChangeHelper.kt" in _DP2_PF
-      and "ConfigChangeHelper.kt" in _DP2_WF)
+      and "ConfigChangeHelper.kt" in _DP2_PF)  # PREFLIGHT_SINGLE_SOURCE
 
 check("SECURITY_HOST_ALLOWLIST: C++ safeUrl 由只驗 https 改成官方 host 白名單 + 拒 userinfo/IP",
       "officialHosts()" in _DP2_B3 and "bool isSafeUrl(" in _DP2_B3
@@ -5705,7 +5711,7 @@ check("DEVICE_AUDIT: FONT_SCALE_A11Y + 摺疊／平板 configChanges 已接線",
       and "ConfigChangeHelper.onChanged" in read(UI / "FlightActivity.kt")
       and "ConfigChangeHelper.onChanged" in read(UI / "ChatActivity.kt")
       and (UI / "ConfigChangeHelper.kt").is_file()
-      and "ConfigChangeHelper.kt" in _DA_WF
+      and "ConfigChangeHelper.kt" in _DA_PF_SCRIPT  # PREFLIGHT_SINGLE_SOURCE
       and "ConfigChangeHelper.kt" in _DA_PF_SCRIPT)
 
 check("DEVICE_AUDIT: PACKAGE_PARITY — 45 個 ui/*.kt 全部入包（舊 zip 漏 ConfigChangeHelper）",
@@ -6009,17 +6015,16 @@ check("APP_PRIVATE_STORE: 線路更新嘅所有官方原件落 filesDir、manife
 # 寫 git add .（唔會 stage 刪除舊 .java）。而家一條清晰殘留總括 + git add -A，
 # 並為 APP_PRIVATE_STORE（官方原件全落本 App 私有儲存 + 逐份讀返）加閘。
 _PF_LOCAL = read(ROOT / "scripts/preflight.py")
-check("PREFLIGHT_MODERN: 舊 .java 殘留一條清晰報錯、git add -A、APP_PRIVATE_STORE 雙份 preflight 都有閘",
+check("PREFLIGHT_MODERN: 舊 .java 殘留一條清晰報錯、git add -A、APP_PRIVATE_STORE 閘喺單一來源",
       all(s in workflow for s in (
+          "PREFLIGHT_SINGLE_SOURCE_20261209", "python3 scripts/preflight.py",
+          "git add -A", "APP_PRIVATE_STORE_20261209"))
+      and all(s in read(ROOT / "scripts/preflight.py") for s in (
           "LEGACY_JAVA_RESIDUE", "APP_PRIVATE_STORE_20261209",
           "store_drift", "officialStore()", "APP_PRIVATE_INTERNAL",
-          "official_catalog_manifest.json", "git add -A && git commit"))
-      and all(s in _PF_LOCAL for s in (
-          "LEGACY_JAVA_RESIDUE", "store_drift", "officialStore()",
-          "git add -A", "APP_PRIVATE_INTERNAL"))
+          "official_catalog_manifest.json", "git add -A"))
       and "HttpJson.java 仍係舊版" not in workflow
-      and "HttpJson.java 仍係舊版" not in _PF_LOCAL
-      and "由完整 zip 覆蓋 HttpJson.java" not in workflow,
+      and "HttpJson.java 仍係舊版" not in read(ROOT / "scripts/preflight.py"),
       "preflight 仍係舊 .java 訊息／缺 APP_PRIVATE_STORE 閘 → 由完整包覆蓋")
 
 
@@ -6034,6 +6039,16 @@ _RES_XML = {str(p.relative_to(ROOT)) for p in (ROOT / "app/src/main/res").rglob(
 check("RES_SANITIZE_ALLOWLIST: 包內所有 res XML 都喺 Sanitize 白名單（唔會被 unlink）",
       bool(_RES_XML) and _RES_XML.issubset(_sanitize_allowlist()),
       "缺：" + ", ".join(sorted(_RES_XML - _sanitize_allowlist())))
+
+
+# --- PREFLIGHT_SINGLE_SOURCE: workflow step01 唔可以再內嵌複製一份 drift 清單 ---
+_WF01 = read(ROOT / ".github/workflows/build-apk.yml")
+check("PREFLIGHT_SINGLE_SOURCE: step01 delegate 到 scripts/preflight.py，唔再內嵌漂移 drift",
+      "PREFLIGHT_SINGLE_SOURCE_20261209" in _WF01
+      and "python3 scripts/preflight.py" in _WF01
+      and "for path, needle, msg, fix in drift:" not in _WF01
+      and "APP_PRIVATE_STORE_20261209" in read(ROOT / "scripts/preflight.py"),
+      "workflow 內嵌 preflight 又漂移 → 由完整包覆蓋 .github/workflows/build-apk.yml")
 
 if failures:
     print(f"\n{len(failures)} check(s) failed: {', '.join(failures)}")
