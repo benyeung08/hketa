@@ -548,6 +548,14 @@ workflow = read(ROOT / ".github/workflows/build-apk.yml")
 # 舊斷組原本直接讀 workflow 內嵌清單；改用聯集，等「檢查邏輯」同「檔案」唔漂移。
 _PF_ALL = workflow + "\n" + read(ROOT / "scripts/preflight.py")
 
+# WEB_UPLOAD_NORMALIZE_20261209 — normalize step 會合法引用舊 facade/.java 路徑
+# 做「清理」，唔係殘留。其他斷組若查「舊路徑應完全消失」要睇剔走後嘅 workflow。
+_WF_CLEAN = workflow
+_ns = _WF_CLEAN.find('- name: Normalize uploaded tree')
+if _ns >= 0:
+    _ne = _WF_CLEAN.find('- name: Preflight', _ns)
+    _WF_CLEAN = _WF_CLEAN[:_ns] + _WF_CLEAN[_ne:]
+
 check("KMB base URL", "https://data.etabus.gov.hk/v1/transport/kmb" in repo_java)
 check("Citybus base URL", "https://rt.data.gov.hk/v2/transport/citybus" in repo_java)
 check("NLB base URL", "https://rt.data.gov.hk/v2/transport/nlb" in repo_java)
@@ -5175,9 +5183,27 @@ check("NO_FACADE_FOLDER: facade/ 已刪、25 個 .kt 平鋪根目錄、package �
       and "NO_FACADE_FOLDER" in read(ROOT / "MIGRATION_STATUS.md")
       and "PREFLIGHT_SINGLE_SOURCE_20261209" in workflow)
 
+# --- NO_FACADE_FOLDER_DIAG_20261209：圖68「1 check failed」逐項定位（只印，唔改結果）---
+_NF_ASSET = ROOT / "app/src/main/assets/release_notes_v1.0.5.txt"
+_NF_HITS = []
+if _NF_OLD in read(ROOT / "scripts/preflight.py"): _NF_HITS.append("preflight.py 仍有舊 facade 路徑")
+if _NF_OLD in _WF_CLEAN: _NF_HITS.append("workflow（剔走 normalize 後）仍有舊 facade 路徑")
+if _NF_OLD in read(ROOT / "scripts/check_api_fields.py"): _NF_HITS.append("checker 仍有舊 facade 路徑")
+if ("app/src/main/java/hk/eta/app/" + "HttpJson.kt") in read(ROOT / "scripts/preflight.py"):
+    _NF_HITS.append("preflight.py 仍有舊 HttpJson.kt 路徑")
+if "app/src/main/java/hk/eta/app/ui/HketaApi.kt" not in read(ROOT / "scripts/preflight.py"):
+    _NF_HITS.append("preflight.py 缺 ui/HketaApi.kt")
+if (ROOT / "app/src/main/java/hk/eta/app/HketaNative.kt").exists():
+    _NF_HITS.append("殘留 HketaNative.kt")
+if (not _NF_ASSET.is_file()) or "facade 資料夾已取消" not in read(_NF_ASSET):
+    _NF_HITS.append("assets/release_notes_v1.0.5.txt 仍係舊內容（缺『facade 資料夾已取消』）")
+if _NF_HITS:
+    print("::warning::NO_FACADE_FOLDER 中槍子條件：" + "；".join(_NF_HITS))
+    print("::warning::修復：上載 HKETA_SELF_HEAL.cpp 放 repo 根；或單獨覆蓋 app/src/main/assets/release_notes_v1.0.5.txt")
+
 check("NO_FACADE_FOLDER: 全部三閘／說明／assets 路徑已由 facade/ 改為根目錄",
       _NF_OLD not in read(ROOT / "scripts/preflight.py")
-      and _NF_OLD not in _PF_ALL
+      and _NF_OLD not in _WF_CLEAN  # normalize step 嘅清理路徑係合法引用
       and _NF_OLD not in read(ROOT / "scripts/check_api_fields.py")
       and ("app/src/main/java/hk/eta/app/" + "facade/") not in read(ROOT / "scripts/check_api_fields.py")
       and ("app/src/main/java/hk/eta/app/" + "HttpJson.kt") not in read(ROOT / "scripts/preflight.py")
@@ -6049,6 +6075,16 @@ check("PREFLIGHT_SINGLE_SOURCE: step01 delegate 到 scripts/preflight.py，唔�
       and "for path, needle, msg, fix in drift:" not in _WF01
       and "APP_PRIVATE_STORE_20261209" in read(ROOT / "scripts/preflight.py"),
       "workflow 內嵌 preflight 又漂移 → 由完整包覆蓋 .github/workflows/build-apk.yml")
+
+
+check("WEB_UPLOAD_NORMALIZE: 只上載覆蓋檔都唔使重新傳 248 檔，runner 自動 flatten/清舊檔",
+      "WEB_UPLOAD_NORMALIZE_20261209" in workflow
+      and "Normalize uploaded tree (web-upload friendly)" in workflow
+      and "flattened hketa/ -> repo root" in workflow
+      and "app/src/main/java/**/*.java" in workflow
+      and "python3 scripts/preflight.py" in workflow
+      and "PREFLIGHT_SINGLE_SOURCE_20261209" in workflow,
+      "workflow 缺 auto-normalize → 網頁上載舊樹會再噴圖65 嗰幾十條紅字")
 
 if failures:
     print(f"\n{len(failures)} check(s) failed: {', '.join(failures)}")
