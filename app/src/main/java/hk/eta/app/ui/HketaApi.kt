@@ -130,14 +130,14 @@ object AppUpdate {
     private fun call(m: String, vararg a: String): String = HketaNative.invoke("AppUpdate", m, a)
 
     data class Release(
-        val tag: String?,
-        val name: String?,
-        val notes: String?,
-        val htmlUrl: String?,
-        val publishedAt: String?,
+        val tag: String,
+        val name: String,
+        val notes: String,
+        val htmlUrl: String,
+        val publishedAt: String,
         val prerelease: Boolean,
-        val apkName: String?,
-        val apkUrl: String?,
+        val apkName: String,
+        val apkUrl: String,
         val apkSize: Long
     ) {
         companion object {
@@ -191,10 +191,10 @@ object CircularRoutes {
     private fun call(m: String, vararg a: String): String = HketaNative.invoke("CircularRoutes", m, a)
 
     data class Issue(
-        val stopId: String?,
-        val displayName: String?,
-        val officialName: String?,
-        val kind: String?
+        val stopId: String,
+        val displayName: String,
+        val officialName: String,
+        val kind: String
     ) {
         companion object {
             fun fromPacked(s: String): Issue {
@@ -245,7 +245,7 @@ object CircularRoutes {
     fun anyCircularNote(stops: MutableList<EtaModels.StopOption>): Boolean = HketaCodec.asBool(call("anyCircularNote", stops.toString()))
     fun isCircularSequence(stops: MutableList<EtaModels.StopOption>): Boolean = HketaCodec.asBool(call("isCircularSequence", stops.toString()))
     fun displayTitle(company: String , route : String?, dest: String?): String = call("displayTitle", company.toString(), route.toString(), dest.toString())
-    fun styleLabel(company: String): String = call("styleLabel", company.toString())
+    fun styleLabel(company: String, route: String?): String = call("styleLabel", company.toString(), (route ?: ""))
     fun displayBadge(company: String , dest : String?): String = call("displayBadge", company.toString(), dest.toString())
     fun audit(stops: MutableList<EtaModels.StopOption> , company : String?, officialNames: MutableMap<String,String>?): Audit = HketaCodec.native<Audit>(call("audit", stops.toString(), company.toString(), officialNames.toString()))
     fun officialNames(company: String): MutableMap<String,String> = HketaCodec.map(call("officialNames", company.toString()))
@@ -263,7 +263,7 @@ object CrossingWait {
     private fun call(m: String, vararg a: String): String = HketaNative.invoke("CrossingWait", m, a)
 
     data class Row(
-        val nameEn: String?,
+        val nameEn: String,
         val departure: Int,
         val reported: Boolean
     ) {
@@ -297,15 +297,15 @@ object EtaModels {
     private fun call(m: String, vararg a: String): String = HketaNative.invoke("EtaModels", m, a)
 
     data class StopOption(
-        val company: String?,
-        val route: String?,
-        val bound: String?,
+        val company: String,
+        val route: String,
+        val bound: String,
         val seq: Int,
-        val stopId: String?,
-        val stopName: String?,
+        val stopId: String,
+        val stopName: String,
         val serviceType: Int,
-        val ref: String?,
-        val note: String?,
+        val ref: String,
+        val note: String,
         val loopLastSeq: Int
     ) {
         companion object {
@@ -328,16 +328,16 @@ object EtaModels {
     }
 
     data class EtaItem(
-        val company: String?,
-        val route: String?,
-        val stopId: String?,
-        val destTc: String?,
-        val etaIso: String?,
+        val company: String,
+        val route: String,
+        val stopId: String,
+        val destTc: String,
+        val etaIso: String,
         val etaMillis: Long,
         val etaSeq: Int,
-        val remarkTc: String?,
-        val dir: String?,
-        val dataTimestampIso: String?
+        val remarkTc: String,
+        val dir: String,
+        val dataTimestampIso: String
     ) {
         companion object {
             fun fromPacked(s: String): EtaItem {
@@ -367,9 +367,9 @@ object EtaRepository {
     private fun call(m: String, vararg a: String): String = HketaNative.invoke("EtaRepository", m, a)
 
     data class GmbVariant(
-        val routeId: String?,
+        val routeId: String,
         val routeSeq: Int,
-        val note: String?
+        val note: String
     ) {
         companion object {
             fun fromPacked(s: String): GmbVariant {
@@ -404,11 +404,11 @@ object GeoStops {
     private fun call(m: String, vararg a: String): String = HketaNative.invoke("GeoStops", m, a)
 
     data class NearStop(
-        val company: String?,
-        val stopId: String?,
-        val name: String?,
-        val ref: String?,
-        val note: String?,
+        val company: String,
+        val stopId: String,
+        val name: String,
+        val ref: String,
+        val note: String,
         val lat: Double,
         val lng: Double
     ) {
@@ -455,12 +455,12 @@ object GithubInstallStats {
 
     data class Result(
         val count: Long,
-        val source: String?,
-        val updatedAt: String?,
+        val source: String,
+        val updatedAt: String,
         val releaseCount: Int,
         val apkCount: Int,
         val ok: Boolean,
-        val note: String?
+        val note: String
     ) {
         companion object {
             fun fromPacked(s: String): Result {
@@ -480,13 +480,13 @@ object GithubInstallStats {
 
     fun validRepo(ownerRepo: String): Boolean = HketaCodec.asBool(call("validRepo", ownerRepo.toString()))
     fun releasesUrl(ownerRepo: String): String = call("releasesUrl", ownerRepo.toString())
-    fun failure(note: String): RouteSearch.Result = HketaCodec.native<RouteSearch.Result>(call("failure", note.toString()))
-    fun cached(count: Long, source: String , updatedAt : String?): RouteSearch.Result = HketaCodec.native<RouteSearch.Result>(call("cached", count.toString(), source.toString(), updatedAt.toString()))
-    fun parseReleases(json: String): RouteSearch.Result = HketaCodec.native<RouteSearch.Result>(call("parseReleases", json.toString()))
+    fun failure(note: String): Result = HketaCodec.native<Result>(call("failure", note.toString()))
+    fun cached(count: Long, source: String , updatedAt : String?): Result = HketaCodec.native<Result>(call("cached", count.toString(), source.toString(), updatedAt.toString()))
+    fun parseReleases(json: String): Result = HketaCodec.native<Result>(call("parseReleases", json.toString()))
     fun allowRefresh(lastAttemptMs: Long, nowMs: Long): Boolean = HketaCodec.asBool(call("allowRefresh", lastAttemptMs.toString(), nowMs.toString()))
-    fun headline(r: RouteSearch.Result): String = call("headline", r.toString())
-    fun sourceKey(r: RouteSearch.Result): String = call("sourceKey", r.toString())
-    fun breakdown(r: RouteSearch.Result): String = call("breakdown", r.toString())
+    fun headline(r: Result): String = call("headline", r.toString())
+    fun sourceKey(r: Result): String = call("sourceKey", r.toString())
+    fun breakdown(r: Result): String = call("breakdown", r.toString())
 
     // HKETA_MEMBER_PATCH — 補齊 844 呼叫點用到嘅常數／nested 符號
     val SOURCE_DOWNLOADS: String = "github_release_download_count"
@@ -499,13 +499,13 @@ object GmbCircularEta {
     private fun call(m: String, vararg a: String): String = HketaNative.invoke("GmbCircularEta", m, a)
 
     data class Raw(
-        val group: String?,
+        val group: String,
         val routeSeq: Int,
         val stopSeq: Int,
-        val etaIso: String?,
+        val etaIso: String,
         val millis: Long,
         val etaSeq: Int,
-        val remark: String?
+        val remark: String
     ) {
         companion object {
             fun fromPacked(s: String): Raw {
@@ -532,8 +532,8 @@ object GovServiceHours {
     private fun call(m: String, vararg a: String): String = HketaNative.invoke("GovServiceHours", m, a)
 
     data class Headway(
-        val start: String?,
-        val end: String?,
+        val start: String,
+        val end: String,
         val seconds: Long,
         val mins: Long
     ) {
@@ -553,7 +553,7 @@ object GovServiceHours {
     data class SourceOutcome(
         val ok: Boolean,
         val count: Int,
-        val error: String?,
+        val error: String,
         val skipped: Boolean
     ) {
         companion object {
@@ -571,13 +571,13 @@ object GovServiceHours {
 
     data class Info(
         val available: Boolean,
-        val reason: String?,
-        val lastUpdated: String?,
-        val serviceDays: String?,
-        val firstTrip: String?,
-        val lastTrip: String?,
-        val serviceStart: String?,
-        val serviceEnd: String?,
+        val reason: String,
+        val lastUpdated: String,
+        val serviceDays: String,
+        val firstTrip: String,
+        val lastTrip: String,
+        val serviceStart: String,
+        val serviceEnd: String,
         val headways: MutableList<GovServiceHours.Headway>?,
         val routeCount: Int,
         val tripCount: Int,
@@ -696,7 +696,7 @@ object LocalServiceHours {
     private fun call(m: String, vararg a: String): String = HketaNative.invoke("LocalServiceHours", m, a)
 
     data class Row(
-        val nameEn: String?,
+        val nameEn: String,
         val departure: Int,
         val reported: Boolean
     ) {
@@ -714,13 +714,13 @@ object LocalServiceHours {
 
     data class Info(
         val available: Boolean,
-        val reason: String?,
-        val lastUpdated: String?,
-        val serviceDays: String?,
-        val firstTrip: String?,
-        val lastTrip: String?,
-        val serviceStart: String?,
-        val serviceEnd: String?,
+        val reason: String,
+        val lastUpdated: String,
+        val serviceDays: String,
+        val firstTrip: String,
+        val lastTrip: String,
+        val serviceStart: String,
+        val serviceEnd: String,
         val headways: MutableList<GovServiceHours.Headway>?,
         val routeCount: Int,
         val tripCount: Int,
@@ -773,9 +773,9 @@ object MtrCatalog {
     private fun call(m: String, vararg a: String): String = HketaNative.invoke("MtrCatalog", m, a)
 
     data class Station(
-        val code: String?,
-        val nameTc: String?,
-        val nameEn: String?
+        val code: String,
+        val nameTc: String,
+        val nameEn: String
     ) {
         companion object {
             fun fromPacked(s: String): Station {
@@ -790,11 +790,11 @@ object MtrCatalog {
     }
 
     data class NearbySeed(
-        val company: String?,
-        val id: String?,
-        val name: String?,
-        val ref: String?,
-        val note: String?,
+        val company: String,
+        val id: String,
+        val name: String,
+        val ref: String,
+        val note: String,
         val lat: Double,
         val lng: Double
     ) {
@@ -838,11 +838,11 @@ object RouteDataStore {
     private fun call(m: String, vararg a: String): String = HketaNative.invoke("RouteDataStore", m, a)
 
     data class SourceStatus(
-        val file: String?,
-        val label: String?,
+        val file: String,
+        val label: String,
         val ok: Boolean,
         val count: Int,
-        val error: String?,
+        val error: String,
         val at: Long,
         val skipped: Boolean
     ) {
@@ -865,7 +865,7 @@ object RouteDataStore {
     data class Report(
         val busy: Boolean,
         val skipped: Boolean,
-        val message: String?,
+        val message: String,
         val updatedAt: Long,
         val okCount: Int,
         val total: Int,
@@ -961,25 +961,26 @@ object RouteSearch {
     private fun call(m: String, vararg a: String): String = HketaNative.invoke("RouteSearch", m, a)
 
     data class Result(
-        val count: Long,
-        val source: String?,
-        val updatedAt: String?,
-        val releaseCount: Int,
-        val apkCount: Int,
-        val ok: Boolean,
-        val note: String?
+        val company: String,
+        val route: String,
+        val dest: String,
+        val bound: String,
+        val serviceType: Int,
+        val note: String,
+        val exact: Boolean,
+        val joint: Boolean,
+        val circular: Boolean,
+        val style: String
     ) {
         companion object {
             fun fromPacked(s: String): Result {
                 val f = s.split(HketaCodec.US.toString())
                 return Result(
-            f.getOrElse(0){""}.toLongOrNull() ?: 0L,
-            f.getOrElse(1){""},
-            f.getOrElse(2){""},
-            f.getOrElse(3){""}.toIntOrNull() ?: 0,
-            f.getOrElse(4){""}.toIntOrNull() ?: 0,
-            f.getOrElse(5){""} == "1" || f.getOrElse(5){""} == "true",
-            f.getOrElse(6){""}
+                    f.getOrElse(0){""}, f.getOrElse(1){""}, f.getOrElse(2){""},
+                    f.getOrElse(3){""}, f.getOrElse(4){""}.toIntOrNull() ?: 0,
+                    f.getOrElse(5){""}, f.getOrElse(6){""} == "1",
+                    f.getOrElse(7){""} == "1", f.getOrElse(8){""} == "1",
+                    f.getOrElse(9){""}
                 )
             }
         }

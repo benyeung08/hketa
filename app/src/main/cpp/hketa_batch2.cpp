@@ -156,7 +156,7 @@ static long long parseCompact(const std::string& in) {
 static std::string hhmm(long long ms) {
     if (ms <= 0) return "--:--";
     long long sec = ms / 1000 + 8 * 3600;
-    long long day = sec / 86400; long long rem = sec % 86400;
+    [[maybe_unused]] long long day = sec / 86400; long long rem = sec % 86400;
     if (rem < 0) { rem += 86400; --day; }
     int h = static_cast<int>(rem / 3600), mi = static_cast<int>((rem % 3600) / 60);
     char b[16]; std::snprintf(b, sizeof(b), "%02d:%02d", h, mi);
@@ -732,7 +732,7 @@ static std::string tagOf(const std::vector<std::string>& a) {
     return a.empty() ? std::string("system") : a[0];
 }
 static std::string normalise(const std::string& s) {
-    std::string o; int n = 0;
+    std::string o; [[maybe_unused]] int n = 0;
     for (char c : s) { if (std::isdigit(static_cast<unsigned char>(c))) { n++; o += '#'; } else o += c; }
     return o;
 }

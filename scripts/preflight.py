@@ -30,6 +30,7 @@ REQUIRED = [
     "app/src/main/cpp/hketa_vulkan.h",
     "app/src/main/cpp/hketa_vulkan.cpp",
     "app/src/main/cpp/hketa_vulkan_android.cpp",
+    "app/src/main/cpp/hketa_kotlin_contract_test.cpp",
     "app/src/main/cpp/hketa_vulkan_test.cpp",
     # DEVICE_AUDIT_20261208
     "app/src/main/cpp/hketa_refresh.h",

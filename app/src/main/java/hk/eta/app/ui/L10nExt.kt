@@ -13,7 +13,7 @@ import hk.eta.app.api.L10n
  * Deliberately a NEW property name (not an override of `text`): framework
  *
  * setText() is called directly, so there is no recursion and no reflection.
- * Same package as all ui/*.kt -> no imports needed at call sites.
+ * Same package as all ui Kotlin sources -> no imports needed at call sites.
  */
 var TextView.l10nText: CharSequence?
     get() = text

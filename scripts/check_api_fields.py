@@ -6086,6 +6086,23 @@ check("WEB_UPLOAD_NORMALIZE: 只上載覆蓋檔都唔使重新傳 248 檔，runn
       and "PREFLIGHT_SINGLE_SOURCE_20261209" in workflow,
       "workflow 缺 auto-normalize → 網頁上載舊樹會再噴圖65 嗰幾十條紅字")
 
+
+# --- KOTLIN_CONTRACT_20261209: 第一次真 compileReleaseKotlin / AAPT2 嘅合約 ---
+_KC_CPP = CPP / "hketa_kotlin_contract_test.cpp"
+check("KOTLIN_CONTRACT_20261209: C++ harness 審 AAPT2 字串／巢狀註釋／delegate 殼 nullability",
+      _KC_CPP.is_file()
+      and "KOTLIN_CONTRACT_20261209" in read(_KC_CPP)
+      and "HKETA_KOTLIN_CONTRACT" in read(ROOT / ".github/workflows/build-apk.yml")
+      and "hketa_kotlin_contract_test.cpp" in read(ROOT / "scripts/preflight.py")
+      and "ui/*.kt" not in read(UI / "L10nExt.kt")
+      and 'formatted="false"' in read(RES / "values-en/strings.xml")
+      and "{str}" not in read(RES / "values-en/strings.xml")
+      and "import hk.eta.app.api.AppUpdatePrefs" not in read(UI / "AboutAppPage.kt")
+      and "RouteSearch.Result" not in
+          read(UI / "HketaApi.kt").split("// ===== GithubInstallStats.kt =====")[1]
+                                  .split("// ===== GmbCircularEta.kt =====")[0],
+      "Kotlin/AAPT2 合約漂移 → 由完整包覆蓋 4 個檔")
+
 if failures:
     print(f"\n{len(failures)} check(s) failed: {', '.join(failures)}")
     sys.exit(1)

@@ -7,7 +7,6 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import hk.eta.app.R
-import hk.eta.app.api.AppUpdatePrefs
 import hk.eta.app.api.GithubInstallStats
 import hk.eta.app.api.HttpJson
 import kotlinx.coroutines.CoroutineScope
