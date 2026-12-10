@@ -6154,6 +6154,15 @@ check("HKETA_VALUES_EN_GUARD_20261210: workflow 必須無條件寫返 values-en�
       and read(ROOT / "app/src/main/res/values-en/strings.xml").count("<string name=") == 366,
       "guard 漂移 → 覆蓋 workflow 一次")
 
+
+# --- RES_CACHE_BUST_20261210: AAPT2 讀嘅係 merged.dir 增量產物，唔清會復用舊 {str} ---
+check("RES_CACHE_BUST_20261210: GUARD 必須清 Gradle mergeReleaseResources 增量產物",
+      "RES_CACHE_BUST_20261210" in read(ROOT / ".github/workflows/build-apk.yml")
+      and "-path '*mergeReleaseResources*' -delete" in read(ROOT / ".github/workflows/build-apk.yml")
+      and "J5" in read(CPP / "hketa_kotlin_contract_test.cpp")
+      and "{str}" not in read(ROOT / "app/src/main/res/values-en/strings.xml"),
+      "cache bust 漂移 → 覆蓋 workflow 一次")
+
 if failures:
     print(f"\n{len(failures)} check(s) failed: {', '.join(failures)}")
     sys.exit(1)

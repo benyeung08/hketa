@@ -279,8 +279,12 @@ int main(int argc, char** argv) {
        && end.find("nav_glass_hint\" formatted=\"false\"") != std::string::npos,
        "J4 repo 內 values-en 本身係 366 個正確 name（同 guard base64 對照）");
 
+    ck(wf.find("RES_CACHE_BUST_20261210") != std::string::npos
+       && wf.find("-path '*mergeReleaseResources*' -delete") != std::string::npos,
+       "J5 GUARD 必須清 Gradle resource 增量產物，否則 merged.dir 仍拎舊 {str}");
+
     std::cout << "hketa_kotlin_contract OK: " << assertions
-              << " assertions | AAPT2 + CONTRACT_REBUILD + NO_REUPLOAD + TAR_UTIME_FIX + VALUES_EN_GUARD + UI structure"
+              << " assertions | AAPT2 + CONTRACT_REBUILD + NO_REUPLOAD + TAR_UTIME_FIX + VALUES_EN_GUARD + RES_CACHE_BUST + UI structure"
               << " | g++ -Werror\n";
     return 0;
 }
