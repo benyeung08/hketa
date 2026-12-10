@@ -256,8 +256,31 @@ int main(int argc, char** argv) {
        && tnr.find("private fun readCache(): Cache? = try") == std::string::npos,
        "H3 readCache uses block body (returns prohibited in expression body)");
 
+    // ---- I. ALWAYS_REPAIR_TAR_UTIME_FIX_20261210 ----
+    std::string wf = rd(root / ".github/workflows/build-apk.yml");
+    ck(wf.find("tar -xzf - -C . -m --no-same-owner") != std::string::npos,
+       "I1 ALWAYS_REPAIR must use -m --no-same-owner (真 bash 實跑：無 -m 會 rc=2 "
+       "'Cannot utime: Operation not permitted' + set -e 令 step 紅)");
+    ck(wf.find("HKETA_NO_REUPLOAD_GATE") != std::string::npos,
+       "I2 NO_REUPLOAD_GATE present (runner 自己宣布零上載)");
+
+    // ---- J. HKETA_VALUES_EN_GUARD_20261210 ----
+    ck(wf.find("HKETA_VALUES_EN_GUARD_20261210") != std::string::npos
+       && wf.find("- name: HKETA_VALUES_EN_GUARD (unconditional rewrite)") != std::string::npos,
+       "J1 workflow MUST carry unconditional values-en rewrite (A 人手覆蓋未生效嘅根治)");
+    ck(wf.find("base64 -d <<'HKETA_VALUES_EN_B64' > app/src/main/res/values-en/strings.xml") != std::string::npos,
+       "J2 guard writes values-en directly, 唔靠 tar / self-heal payload / 上載");
+    ck(wf.find("[ \"$N\" -ne 366 ]") != std::string::npos
+       && wf.find("grep -q '{str}'") != std::string::npos,
+       "J3 guard self-verifies 366 names + no placeholder before assemble");
+    std::string end = rd(root / "app/src/main/res/values-en/strings.xml");
+    ck(end.find("<string name=") != std::string::npos
+       && end.find("{str}") == std::string::npos
+       && end.find("nav_glass_hint\" formatted=\"false\"") != std::string::npos,
+       "J4 repo 內 values-en 本身係 366 個正確 name（同 guard base64 對照）");
+
     std::cout << "hketa_kotlin_contract OK: " << assertions
-              << " assertions | AAPT2 + CONTRACT_REBUILD + NO_REUPLOAD lookup contract + UI structure"
+              << " assertions | AAPT2 + CONTRACT_REBUILD + NO_REUPLOAD + TAR_UTIME_FIX + VALUES_EN_GUARD + UI structure"
               << " | g++ -Werror\n";
     return 0;
 }

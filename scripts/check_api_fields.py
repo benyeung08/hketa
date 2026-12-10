@@ -6134,6 +6134,26 @@ check("NO_REUPLOAD_20261209: GovServiceHours.lookup 返回自己 Info + CI 自�
       and "NO_REUPLOAD_20261209" in read(CPP / "hketa_kotlin_contract_test.cpp"),
       "合約漂移 → 只需覆蓋 workflow 一次，HKETA_ALWAYS_REPAIR 會自己還原")
 
+
+# --- ALWAYS_REPAIR_TAR_UTIME_FIX_20261210: 真 bash 實跑抓到 rc=2 ---
+check("ALWAYS_REPAIR_TAR_UTIME_FIX_20261210: workflow tar 必須 -m --no-same-owner，否則 set -e 令 step 紅",
+      "tar -xzf - -C . -m --no-same-owner" in read(ROOT / ".github/workflows/build-apk.yml")
+      and "ALWAYS_REPAIR_TAR_UTIME_FIX_20261210" in read(ROOT / ".github/workflows/build-apk.yml")
+      and "I1" in read(CPP / "hketa_kotlin_contract_test.cpp")
+      and "HKETA_NO_REUPLOAD_GATE" in read(ROOT / ".github/workflows/build-apk.yml"),
+      "tar utime 防護漂移 → 覆蓋 workflow 一次")
+
+
+# --- HKETA_VALUES_EN_GUARD_20261210: A 人手覆蓋未生效 → workflow 自己寫 ---
+check("HKETA_VALUES_EN_GUARD_20261210: workflow 必須無條件寫返 values-en，唔靠上載",
+      "HKETA_VALUES_EN_GUARD_20261210" in read(ROOT / ".github/workflows/build-apk.yml")
+      and "- name: HKETA_VALUES_EN_GUARD (unconditional rewrite)" in read(ROOT / ".github/workflows/build-apk.yml")
+      and "base64 -d <<'HKETA_VALUES_EN_B64' > app/src/main/res/values-en/strings.xml" in read(ROOT / ".github/workflows/build-apk.yml")
+      and "J1" in read(CPP / "hketa_kotlin_contract_test.cpp")
+      and "{str}" not in read(ROOT / "app/src/main/res/values-en/strings.xml")
+      and read(ROOT / "app/src/main/res/values-en/strings.xml").count("<string name=") == 366,
+      "guard 漂移 → 覆蓋 workflow 一次")
+
 if failures:
     print(f"\n{len(failures)} check(s) failed: {', '.join(failures)}")
     sys.exit(1)
