@@ -145,7 +145,7 @@
     <string name="disclaimer_lead">This unofficial app uses public open data only and recreates the APP1933 layout and arrival format.</string>
     <string name="disclaimer_excluded">Not included (needs official private services or a member account): AI route advice, live occupancy, predicted alighting time, KMB monthly pass, club1933 membership, game room, bot1933 live chat, street view / walking navigation, pet bus and ads.</string>
     <string name="disclaimer_section">About this app</string>
-    <string name="about_notes_title">🆕 What\'s new in v1.0.5</string>
+    <string name="about_notes_title">🆕 What's new in v1.0.5</string>
     <string name="about_notes_loading">Loading bundled release notes…</string>
     <string name="about_notes_expand">Expand all ▾</string>
     <string name="about_notes_collapse">Collapse ▴</string>
@@ -204,7 +204,7 @@
     <string name="circular_kmb_style">KMB circular route</string>
     <string name="circular_ctb_style">Citybus circular route</string>
     <string name="circular_name_check">Stop-name check</string>
-    <string name="circular_name_hint">Circular-route stop names are checked against official data; they are never invented or swapped with another operator\'s names</string>
+    <string name="circular_name_hint">Circular-route stop names are checked against official data; they are never invented or swapped with another operator's names</string>
     <string name="joint_route_label">Citybus/KMB</string>
     <string name="joint_route_note">Jointly operated · Citybus/KMB</string>
     <string name="joint_trip_prefix">This trip: </string>
@@ -242,7 +242,7 @@
     <string name="detail_calendar_no_headway">Government schedule data has no headway column (fixed departure times are provided instead).</string>
     <string name="detail_calendar_special">Special service days / excluded dates: </string>
     <string name="detail_calendar_no_gov">Government schedule data has no entry for this route: </string>
-    <string name="detail_calendar_gov_note">Data updates every two weeks; temporary diversions follow the operator\'s announcements. Post-midnight times are marked (+1).</string>
+    <string name="detail_calendar_gov_note">Data updates every two weeks; temporary diversions follow the operator's announcements. Post-midnight times are marked (+1).</string>
     <string name="detail_calendar_next">Route departures recorded in local data (direction / service type): </string>
     <string name="detail_calendar_no_timetable">Service hours &amp; frequency follow government open data; the local official catalogue is only a fallback, no invented timetable.</string>
     <string name="detail_calendar_no_eta">No catalogue row for this route in local route data.</string>
@@ -285,7 +285,7 @@
     <string name="search_cat_tram">Tram</string>
     <string name="search_cat_taxi">Taxi</string>
     <string name="search_cat_nplb">Red minibus</string>
-    <string name="search_cat_resident">Residents\' bus</string>
+    <string name="search_cat_resident">Residents' bus</string>
     <string name="search_chip_all">All bus categories</string>
     <string name="search_chip_ctb">Citybus</string>
     <string name="search_chip_kmb">KMB</string>
