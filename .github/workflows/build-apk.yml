@@ -37,6 +37,9 @@ jobs:
       # 寫入後 delete 晒殘留 .java、facade、tools、誤放嘅 hketa/ 外層。
       # 唔使重新上載 248 檔大包，亦唔使本機 git add -A（GitHub 網頁 upload 只加唔刪）。
       - name: HKETA_CXX_SELFHEAL (uploaded C++ replaces stale Java/.kt)
+        # CI_SUPPLY_CHAIN_GUARD: PR 上唔好 g++ 編譯並執行 repo 入面嘅 C++ payload。
+        # 同 repo 內嘅 PR 仍然拎到可寫 GITHUB_TOKEN，呢個 guard 係必要防線。
+        if: github.event_name != 'pull_request'
         run: |
           set -e
           # WEB_UPLOAD_FIND_PAYLOAD_20261209 — 上一版只搜 2 個固定位置；
@@ -59,6 +62,7 @@ jobs:
       # 而且最易多咗一層 hketa/。呢步喺 preflight 之前自動把 repo tree 修正成
       # 完整包等價狀態，令「只上載幾個覆蓋檔」都唔使重新傳 248 檔大包。
       - name: Normalize uploaded tree (web-upload friendly)
+        if: github.event_name != 'pull_request'
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -97,6 +101,7 @@ jobs:
           PY
 
       - name: HKETA_ALWAYS_REPAIR (embedded contract, upload-independent)
+        if: github.event_name != 'pull_request'
         run: |
           set -e
           # ALWAYS_REPAIR_TAR_UTIME_FIX_20261210 — 實跑 bash 抓到 rc=2：
@@ -2597,6 +2602,7 @@ jobs:
       # 呢個 step 無條件、唔靠 tar、唔靠 self-heal payload、唔靠任何上載，
       # 直接由 workflow 內嵌 base64 寫返 366 個 name 嘅正確英文檔。
       - name: HKETA_VALUES_EN_GUARD (unconditional rewrite)
+        if: github.event_name != 'pull_request'
         run: |
           set -e
           mkdir -p app/src/main/res/values-en
@@ -3156,6 +3162,7 @@ jobs:
       # ASSET_CONTENT_DRIFT_20261209 — 圖68 真因：preflight 只查檔存在，
       # static 最後一組會讀 assets 入面一句話；網頁 upload 只加唔刪就留低舊內容。
       - name: Repair content drift (asset + stale root .kt)
+        if: github.event_name != 'pull_request'
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -3206,6 +3213,7 @@ jobs:
       # resolve」得返 1 條 FAIL。呢步喺 static check 之前自動清走唔喺最終版
       # 清單嘅多餘 XML（只刪 res/ 下嘅多餘檔，唔郁 source、唔改 checker）。
       - name: Sanitize stray uploaded res XML
+        if: github.event_name != 'pull_request'
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -3372,6 +3380,11 @@ jobs:
               app/src/main/cpp/hketa_gmb_nearby.cpp \
               app/src/main/cpp/hketa_transport_framework.cpp
           /tmp/hketa_batch3_test
+          g++ -std=c++17 -Wall -Wextra -Werror -O2 -I app/src/main/cpp \
+              -o /tmp/hketa_refresh_policy_test \
+              app/src/main/cpp/hketa_refresh_policy_test.cpp \
+              app/src/main/cpp/hketa_refresh_policy.cpp
+          /tmp/hketa_refresh_policy_test .
           test "$(find app/src/main/java/hk/eta/app/ui -name '*.kt' | wc -l)" -eq 45
 
       # ANDROID_7_17_AUDIT: API 24–37 直板／摺疊／平板矩陣 + 已落地優化接線
