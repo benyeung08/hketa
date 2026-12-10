@@ -6124,6 +6124,16 @@ check("CONTRACT_REBUILD_20261209: 12 類合約還原 + 3 個 UI 結構修復 + w
       and _CRB_RDA.find("override fun onDestroy()") < _CRB_RDA.find("/** Timeline adapter"),
       "合約重建漂移 → 上載新 workflow（HKETA_ALWAYS_REPAIR 會自己寫返正確檔）")
 
+
+# --- NO_REUPLOAD_20261209: log 23 個 gov.* e: 全部由一行返回型別引起 ---
+check("NO_REUPLOAD_20261209: GovServiceHours.lookup 返回自己 Info + CI 自檢宣布唔使再上載",
+      "): GovServiceHours.Info = HketaCodec.native<GovServiceHours.Info>" in read(UI / "HketaApi.kt")
+      and '"GovServiceHours.Info" -> GovServiceHours.Info.fromPacked(s)' in read(UI / "HketaApi.kt")
+      and "NO_REUPLOAD_NEEDED" in read(ROOT / ".github/workflows/build-apk.yml")
+      and "G25" in read(CPP / "hketa_kotlin_contract_test.cpp")
+      and "NO_REUPLOAD_20261209" in read(CPP / "hketa_kotlin_contract_test.cpp"),
+      "合約漂移 → 只需覆蓋 workflow 一次，HKETA_ALWAYS_REPAIR 會自己還原")
+
 if failures:
     print(f"\n{len(failures)} check(s) failed: {', '.join(failures)}")
     sys.exit(1)

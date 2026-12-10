@@ -106,6 +106,8 @@ object HketaCodec {
             "GovServiceHours.Headway" -> GovServiceHours.Headway.fromPacked(s)
             "hk.eta.app.api.GovServiceHours.SourceOutcome" -> GovServiceHours.SourceOutcome.fromPacked(s)
             "GovServiceHours.SourceOutcome" -> GovServiceHours.SourceOutcome.fromPacked(s)
+            "hk.eta.app.api.GovServiceHours.Info" -> GovServiceHours.Info.fromPacked(s)
+            "GovServiceHours.Info" -> GovServiceHours.Info.fromPacked(s)
             "hk.eta.app.api.LocalServiceHours.Info" -> LocalServiceHours.Info.fromPacked(s)
             "LocalServiceHours.Info" -> LocalServiceHours.Info.fromPacked(s)
             "hk.eta.app.api.MtrCatalog.Station" -> MtrCatalog.Station.fromPacked(s)
@@ -648,7 +650,7 @@ object GovServiceHours {
         }
     }
 
-    fun lookup(dir: java.io.File , company : String?, route: String?, bound: String?): LocalServiceHours.Info = HketaCodec.native<LocalServiceHours.Info>(call("lookup", dir.toString(), company.toString(), route.toString(), bound.toString()))
+    fun lookup(dir: java.io.File , company : String?, route: String?, bound: String?): GovServiceHours.Info = HketaCodec.native<GovServiceHours.Info>(call("lookup", dir.toString(), company.toString(), route.toString(), bound.toString()))
 
     // HKETA_MEMBER_PATCH — 補齊 844 呼叫點用到嘅常數／nested 符號
     val SOURCE_FILE: String = "service_hours_gtfs"

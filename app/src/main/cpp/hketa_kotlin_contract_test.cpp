@@ -1,3 +1,4 @@
+// NO_REUPLOAD_20261209 — Kotlin 合約由 workflow 內嵌還原，之後同類錯誤唔使再上載。
 // KOTLIN_CONTRACT_20261209 — 用 g++ -Werror 真跑，審住第一次真
 // compileReleaseKotlin / mergeReleaseResources 揭露出嘅全部結構性錯誤。
 // 純 C++17（std::filesystem / string / vector / regex），零 Android / JNI / 第三方。
@@ -224,6 +225,22 @@ int main(int argc, char** argv) {
        && k.find("-> CrossingWait.Row") != std::string::npos,
        "G24 HketaCodec decoder knows CrossingWait.Row");
 
+    ck(gov.find("fun lookup(dir: java.io.File") != std::string::npos
+       && gov.find("): GovServiceHours.Info = HketaCodec.native<GovServiceHours.Info>") != std::string::npos,
+       "G25 GovServiceHours.lookup MUST return GovServiceHours.Info "
+       "(was LocalServiceHours.Info -> 23 'Unresolved reference' on gov.*)");
+    ck(k.find("\"GovServiceHours.Info\" -> GovServiceHours.Info.fromPacked(s)") != std::string::npos,
+       "G26 HketaCodec decoder knows GovServiceHours.Info (runtime cast)");
+    ck(gov.find("val lastUpdated: String") != std::string::npos
+       && gov.find("val serviceDays: String") != std::string::npos
+       && gov.find("val firstTrip: String") != std::string::npos
+       && gov.find("val lastTrip: String") != std::string::npos
+       && gov.find("val serviceStart: String") != std::string::npos
+       && gov.find("val serviceEnd: String") != std::string::npos
+       && gov.find("val specialDates: Int") != std::string::npos
+       && gov.find("val reason: String") != std::string::npos,
+       "G27 GovServiceHours.Info fields intact for RouteDetailActivity 440-482");
+
     // ---- H. UI-side structural fixes ----
     std::string rda = rd(ui / "RouteDetailActivity.kt");
     size_t actEnd = rda.find("/** Timeline adapter");
@@ -240,7 +257,7 @@ int main(int argc, char** argv) {
        "H3 readCache uses block body (returns prohibited in expression body)");
 
     std::cout << "hketa_kotlin_contract OK: " << assertions
-              << " assertions | AAPT2 + nested-comment + CONTRACT_REBUILD shell + UI structure"
+              << " assertions | AAPT2 + CONTRACT_REBUILD + NO_REUPLOAD lookup contract + UI structure"
               << " | g++ -Werror\n";
     return 0;
 }
