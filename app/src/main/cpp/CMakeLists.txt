@@ -10,8 +10,13 @@ project(hketa_flights LANGUAGES CXX)
 # -z max-page-size=16384；顯式固定，唔靠工具鏈默認，覆蓋全部 SHARED lib。
 # API 24–34 (4 KB) 裝置一樣兼容（16 KB 對齊 ELF 可喺 4 KB 內核載入）。
 if(ANDROID)
+    # ANDROID_15_16KB_COMMON_PAGE — 只設 max-page-size 時 lld 仍可能用
+    # 4 KB common page 排 LOAD segment，zipalign -c -P 16 / llvm-objdump -p
+    # 會報「APK does not support 16 KB devices」。兩個 flag 一齊固定，
+    # 覆蓋 hkflights / hketa / hketa_vulkan 三個 SHARED lib；
+    # API 24–34 (4 KB kernel) 一樣可向後載入。
     set(CMAKE_SHARED_LINKER_FLAGS
-        "${CMAKE_SHARED_LINKER_FLAGS} -Wl,-z,max-page-size=16384")
+        "${CMAKE_SHARED_LINKER_FLAGS} -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384")
 endif()
 
 add_library(hkflights SHARED
@@ -75,7 +80,8 @@ add_library(hketa SHARED
         ../java/hk/eta/app/api/RouteSearch.cpp
         ../java/hk/eta/app/api/TimeUtils.cpp
         ../java/hk/eta/app/api/TrafficSnapshots.cpp
-        hketa_refresh.cpp)
+        hketa_refresh.cpp
+        hketa_refresh_policy.cpp)
 
 if(HKETA_PURE_CPP)
     find_package(OpenSSL REQUIRED)
