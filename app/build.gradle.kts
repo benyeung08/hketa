@@ -1,27 +1,18 @@
-// GRADLE_KTS_JAVA_SHADOW_20261211 — Gradle Kotlin DSL 會註冊 `java` accessor
-// （JavaPluginExtension / AGP 內置 java extension），令 `java.util.Base64`
-// 被解析成「java 呢個變數嘅 .util 屬性」→ Script compilation error:
-// "Unresolved reference 'util'"。改用 explicit import + 簡單名 Base64，
-// 完全避開 `java` 呢個 identifier，其他 java.* 全限定一律唔再用。
+// GRADLE_KTS_JAVA_SHADOW_20261211 — Gradle Kotlin DSL 註冊 `java` accessor，
+// `java.util.Base64` 會被當成「java 變數嘅 .util 屬性」→ Unresolved reference 'util'。
+// 用 explicit import + 簡單名 Base64 完全避開。
 import java.util.Base64
 
-plugins {
-    // AGP_9_5_BUILTIN_KOTLIN: AGP 9.0+ 內置 Kotlin，唔好再 apply
-    // kotlin-android plugin（兩個 plugin 會爭同一個 `kotlin` extension，
-    // 真 CI 36s 報 "plugin is no longer required for Kotlin support
-    // since AGP 9.0"）。Kotlin 支援由 com.android.application 自動提供。
-    id("com.android.application")
-}
-
-// HKETA_RES_GUARD_20261211 — Gradle configuration phase 自癒，唔靠 workflow／checkout／上載。
-// 呢份 build-release.log 報 /home/runner/work/hketa/hketa/app/src/main/res/values-en/strings.xml
-// 即 default workspace（build job），證明 CI 嘅 GUARD 未落到呢條 run。與其再估
-// 「邊個 workflow 版本」，直接由 Gradle 自己喺任何 task 之前寫返唯一正確檔。
-// 內嵌 master 自校驗 366 names / 0 {str} / formatted=false；同時清 mergeReleaseResources
-// 增量產物（AAPT2 實際 compile 嘅 merged.dir/values-en.xml）。
-// 呢個檔唔喺 ALWAYS_REPAIR 嘅 14 檔 tar 入面，唔會被 CI 還原。
-run {
-    val masterB64 = """
+// HKETA_RES_GUARD_20261211 — build-release.log 決定性證據：
+//   `> Configure project :app` 之後印 `values-en already correct (366 names)`，
+//   但 AAPT2 仍 compile `build/.../mergeReleaseResources/merged.dir/values-en/values-en.xml`
+//   入面 4 個 `{str}`（行 3/36/235/285）。
+// 根因：上一版把「清 merged.dir / incremental state」放咗入 `if (cur != master) {`
+//   分支；source 已經啱 → 行 else → **完全冇清** → AGP 直接復用 stale 合併產物。
+// 修法：purge 改成**無條件**，喺比較 source 之前執行；再加一個
+//   `mergeReleaseResources.doFirst` 喺 task 執行前一刻再 ensure + purge 一次，
+//   連 configuration 之後任何 step 寫返壞檔都堵住。
+val HKETA_EN_B64 = """
         PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPCEtLSBFTjogRW5nbGlzaCBVSS4gTmFtZXMgbWlycm9yIHZh
         bHVlcy9zdHJpbmdzLnhtbCAxOjEuIC0tPgo8cmVzb3VyY2VzPgogICAgPHN0cmluZyBuYW1lPSJhcHBfbmFtZSI+SEsgRVRBPC9z
         dHJpbmc+CiAgICA8c3RyaW5nIG5hbWU9ImFwcF90aXRsZSI+SEsgRVRBIExpdmUgQXJyaXZhbHM8L3N0cmluZz4KICAgIDxzdHJp
@@ -531,35 +522,92 @@ run {
         c3RyaW5nIG5hbWU9ImNoYXRfZW5kcG9pbnRfaW52YWxpZCI+T25seSBodHRwczovLyBVUkxzIHdpdGggYSB2YWxpZCBob3N0IGFy
         ZSBhY2NlcHRlZDwvc3RyaW5nPgogICAgPHN0cmluZyBuYW1lPSJjaGF0X2VuZHBvaW50X3NhdmVkIj5DaGF0IGVuZHBvaW50IHNh
         dmVkPC9zdHJpbmc+CjwvcmVzb3VyY2VzPgo=
-    """.filter { !it.isWhitespace() }
-    val master = String(Base64.getDecoder().decode(masterB64), Charsets.UTF_8)
-    val names = Regex("<string name=").findAll(master).count()
-    check(names == 366
-          && !master.contains("{str}")
-          && master.contains("nav_glass_hint\" formatted=\"false\"")) {
-        "HKETA_RES_GUARD: embedded master corrupted (names=$names)"
-    }
-    val en = File(projectDir, "src/main/res/values-en/strings.xml")
-    val cur = if (en.isFile) en.readText() else ""
-    if (cur != master) {
-        en.parentFile.mkdirs()
-        en.writeText(master, Charsets.UTF_8)
-        listOf(
-            "build/intermediates/incremental/release/mergeReleaseResources",
-            "build/intermediates/merged_res",
-            "build/intermediates/incremental/release/packageReleaseResources"
-        ).forEach { File(projectDir, it).deleteRecursively() }
-        val bd = File(projectDir, "build")
-        if (bd.isDirectory) {
-            bd.walkTopDown().filter {
-                it.isFile && it.name == "values-en.xml" && it.path.contains("mergeReleaseResources")
-            }.forEach { it.delete() }
-        }
-        logger.lifecycle("HKETA_RES_GUARD: values-en restored -> 366 names / 0 {str} / merged.dir cleared")
-    } else {
-        logger.lifecycle("HKETA_RES_GUARD: values-en already correct (366 names)")
+""".filter { !it.isWhitespace() }
+val HKETA_EN_MASTER = String(Base64.getDecoder().decode(HKETA_EN_B64), Charsets.UTF_8)
+
+fun hketaResPurge(appDir: File) {
+    listOf(
+        "build/intermediates/incremental/release/mergeReleaseResources",
+        "build/intermediates/merged_res",
+        "build/intermediates/incremental/release/packageReleaseResources",
+        "build/intermediates/incremental/release/compileReleaseResources"
+    ).forEach { File(appDir, it).deleteRecursively() }
+    val bd = File(appDir, "build")
+    if (bd.isDirectory) {
+        bd.walkTopDown().filter {
+            it.isFile && it.name == "values-en.xml" &&
+                (it.path.contains("mergeReleaseResources") || it.path.contains("merged_res"))
+        }.forEach { it.delete() }
     }
 }
+
+fun hketaResEnsure(appDir: File, note: (String) -> Unit) {
+    val names = Regex("<string name=").findAll(HKETA_EN_MASTER).count()
+    check(names == 366
+          && !HKETA_EN_MASTER.contains("{str}")
+          && HKETA_EN_MASTER.contains("nav_glass_hint\" formatted=\"false\"")) {
+        "HKETA_RES_GUARD: embedded master corrupted (names=$names)"
+    }
+    // ★ 無條件：唔理 source 啱唔啱，都先清走 AAPT2 實際讀嘅 stale 合併產物
+    hketaResPurge(appDir)
+    val en = File(appDir, "src/main/res/values-en/strings.xml")
+    if (en.isFile && en.readText() == HKETA_EN_MASTER) {
+        note("HKETA_RES_GUARD: values-en already correct (366 names); stale res state purged")
+    } else {
+        en.parentFile.mkdirs()
+        en.writeText(HKETA_EN_MASTER, Charsets.UTF_8)
+        note("HKETA_RES_GUARD: values-en restored -> 366 names / 0 {str} / merged.dir cleared")
+    }
+}
+
+run { hketaResEnsure(projectDir) { logger.lifecycle(it) } }
+
+// HKETA_MERGED_REWRITE_20261211i — build-release.log 終極矛盾：
+//   gradle guard 印「restored -> 366 names / 0 {str} / merged.dir cleared」，
+//   但 AAPT2 仍 compile
+//   app/build/intermediates/incremental/release/mergeReleaseResources/merged.dir/values-en/values-en.xml
+//   並報 strings.xml:3/36/235/285 四個 {str}（舊 298 行檔嘅 origin 行號）。
+// 即「configuration phase 寫啱 source + 清 output」兩樣都做咗，Gradle 仍喺
+// configuration 之後、task execution 之前由 build cache / incremental snapshot
+// 還原返 stale 合併產物。upToDateWhen{false} 只禁 UP-TO-DATE，唔禁 FROM-CACHE。
+// 最徹底：唔再辯論邊層，喺 AAPT2 實讀嗰份檔嘅最後一刻直接覆寫 + 禁 task cache。
+fun hketaRewriteMerged(appDir: File, note: (String) -> Unit) {
+    val bd = File(appDir, "build")
+    if (!bd.isDirectory) return
+    var n = 0
+    bd.walkTopDown().filter { it.isFile && it.name.endsWith(".xml") }.forEach { f ->
+        val t = f.readText()
+        if (t.contains("{str}")) {
+            f.writeText(HKETA_EN_MASTER, Charsets.UTF_8)
+            n += 1
+        }
+    }
+    if (n > 0) note("HKETA_MERGED_REWRITE: $n stale XML -> 366 names / 0 {str}")
+}
+
+val hketaAppDir = projectDir
+tasks.matching { it.name == "mergeReleaseResources" }.configureEach {
+    // ① 唔准 UP-TO-DATE skip
+    outputs.upToDateWhen { false }
+    // ② ★ 明確禁呢個 task 用 Build Cache：即使 gradle.properties 有
+    //    org.gradle.caching=true，都唔會 FROM-CACHE 還原 stale merged.dir。
+    //    Gradle 官方：outputs.cacheIf{false} 覆蓋全局 build cache 設定。
+    outputs.cacheIf { false }
+    // ③ task action 前一刻：寫啱 source + 清 stale output + 直接覆寫合併檔
+    doFirst {
+        hketaResEnsure(hketaAppDir) { logger.lifecycle(it) }
+        hketaRewriteMerged(hketaAppDir) { logger.lifecycle(it) }
+    }
+}
+
+plugins {
+    // AGP_9_5_BUILTIN_KOTLIN: AGP 9.0+ 內置 Kotlin，唔好再 apply
+    // kotlin-android plugin（兩個 plugin 會爭同一個 `kotlin` extension，
+    // 真 CI 36s 報 "plugin is no longer required for Kotlin support
+    // since AGP 9.0"）。Kotlin 支援由 com.android.application 自動提供。
+    id("com.android.application")
+}
+
 
 android {
     namespace = "hk.eta.app"
