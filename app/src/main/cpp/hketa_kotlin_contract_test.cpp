@@ -292,8 +292,24 @@ int main(int argc, char** argv) {
        && wf.find("-path '*mergeReleaseResources*' -delete") != std::string::npos,
        "J5 GUARD 必須清 Gradle resource 增量產物，否則 merged.dir 仍拎舊 {str}");
 
+    // J6_20261211 — workflow_dispatch 仲有第二個 job backfill-published-release，
+    // 用 git worktree add 拎已發佈 tag source，跳過晒 build job 嘅 guard/static/harness。
+    // 必須都有 BACKFILL guard，唔係又會撞 3/36/235/285 四個 {str}。
+    ck(wf.find("- name: HKETA_BACKFILL_VALUES_EN_GUARD (published-tag source)") != std::string::npos
+       && wf.find("HKETA_BACKFILL_VALUES_EN_B64") != std::string::npos
+       && wf.find("$SRC/app/src/main/res/values-en/strings.xml") != std::string::npos
+       && wf.find("BACKFILL_VALUES_EN_GUARD OK") != std::string::npos,
+       "J6 backfill published-tag source must be guarded (workflow_dispatch builds old tag)");
+
+    // J7_20261211 — GitHub Actions 對含 ${{ }} 嘅 run block 有 21000 字符上限。
+    // backfill guard 必須把 ${{ steps.src.outputs.src }} 放喺 step env，唔放喺 run；
+    // 同埋 b64 拆細行，唔准再出現 50836 chars 單行。
+    ck(wf.find("SRC: ${{ steps.src.outputs.src }}") != std::string::npos
+       && wf.find("HKETA_WORKFLOW_BUILD=20261211f") != std::string::npos,
+       "J7 backfill guard must keep ${{ }} in env and split b64 (GitHub 21000 expression cap)");
+
     std::cout << "hketa_kotlin_contract OK: " << assertions
-              << " assertions | AAPT2 + CONTRACT_REBUILD + NO_REUPLOAD + TAR_UTIME_FIX + VALUES_EN_GUARD + RES_CACHE_BUST + UI structure"
+              << " assertions | AAPT2 + CONTRACT_REBUILD + NO_REUPLOAD + TAR_UTIME_FIX + VALUES_EN_GUARD + RES_CACHE_BUST + BACKFILL_GUARD + EXPRESSION_SAFE + UI structure"
               << " | g++ -Werror\n";
     return 0;
 }

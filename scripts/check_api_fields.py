@@ -6228,6 +6228,82 @@ except Exception:
 check("BASE64_HEREDOC_WHITESPACE_20261211: 兩個內嵌 base64 step 原樣真 bash rc=0（tr -d 清縮排空格）",
       _b64_ok, "base64 heredoc 漂移 → 覆蓋 workflow 一次")
 
+# --- BACKFILL_VALUES_EN_GUARD_20261211: workflow_dispatch 第二個 job 都要修 ---
+# 根因：backfill-published-release 用 git worktree add 拎「已發佈 tag」嘅 source，
+# 完全跳過 build job 嘅 ALWAYS_REPAIR / VALUES_EN_GUARD / static / harness，
+# 所以 log 仍見 3/36/235/285 四個 {str}。呢條驗第二個 job 都有 guard，
+# 而且兩份 b64 逐 byte 相同、payload 366 names / 0 {str}。
+try:
+    import re as _re3, yaml as _y3, base64 as _b643
+    _wft3 = (ROOT / ".github/workflows/build-apk.yml").read_text(encoding="utf-8")
+    _y3s = _y3.safe_load(_wft3)
+    _bf = _y3s["jobs"].get("backfill-published-release", {})
+    _bst = _bf.get("steps", [])
+    _grun = next((s.get("run", "") for s in _bst
+                  if "HKETA_BACKFILL_VALUES_EN_GUARD" in str(s.get("name", ""))), "")
+    _arun = next((s.get("run", "") for s in _bst
+                  if "Assemble signed release APK (backfill)" in str(s.get("name", ""))), "")
+
+    def _b64_after(text, marker):
+        # EXPRESSION_LENGTH_20261211：b64 拆成多行（每行 < 21000），
+        # regex 要抓到 heredoc 結束標記之前嘅全部內容再 strip 空白。
+        mm = _re3.search(r"<<'" + _re3.escape(marker) + r"'\s*\|\s*base64 -di[^\n]*\n(.*?)\n\s*" + _re3.escape(marker),
+                         text, _re3.S)
+        return "".join(mm.group(1).split()) if mm else ""
+    _b1 = _b64_after(_wft3, "HKETA_VALUES_EN_B64")
+    _b2 = _b64_after(_wft3, "HKETA_BACKFILL_VALUES_EN_B64")
+    _dec = _b643.b64decode(_b2) if _b2 else b""
+    _ok3 = (bool(_grun)
+            and "HKETA_BACKFILL_VALUES_EN_B64" in _grun
+            and "$SRC/app/src/main/res/values-en/strings.xml" in _grun
+            and "BACKFILL_VALUES_EN_GUARD OK" in _grun
+            and "grep -qF '{str}'" in _arun
+            and bool(_b1) and _b1 == _b2
+            and _dec.count(b"{str}") == 0
+            and _dec.count(b"<string name=") == 366
+            and _bf.get("if") == "github.event_name == 'workflow_dispatch'")
+except Exception:
+    _ok3 = False
+check("BACKFILL_VALUES_EN_GUARD_20261211: workflow_dispatch 補舊 tag 都要由 workflow 自己寫返 366 names（唔只 build job）",
+      _ok3, "backfill job 漏 guard → 覆蓋 workflow 一次")
+
+# --- WORKFLOW_EXPRESSION_LENGTH_20261211: GitHub 對含 ${{ }} 嘅 run 有 21000 上限 ---
+# 圖（Invalid workflow file L911 Col14: Exceeded max expression length 21000）：
+# 上一版 backfill guard 個 run 同時有 SRC="${{ steps.src.outputs.src }}"
+# 同一條 50836 chars 單行 base64 → GitHub parser 把成個 expression context
+# 計長度即爆。build job 兩條超長 b64 冇 ${{ }} 所以一直冇事。
+# 修法：${{ }} 移去 step env:，b64 拆每行 100 chars。呢條斷組兩邊都驗。
+try:
+    import yaml as _y4
+    _y4s = _y4.safe_load((ROOT / ".github/workflows/build-apk.yml").read_text(encoding="utf-8"))
+    _ok4 = True
+    _viol = []
+    for _jn, _jj in _y4s["jobs"].items():
+        for _i, _ss in enumerate(_jj.get("steps", []), 1):
+            _rr = _ss.get("run", "") or ""
+            if not _rr:
+                continue
+            _mx = max((len(_x) for _x in _rr.splitlines()), default=0)
+            if "${{" in _rr and (len(_rr) >= 21000 or _mx >= 21000):
+                _ok4 = False
+                _viol.append("%s step%d total=%d maxline=%d" % (_jn, _i, len(_rr), _mx))
+    _bg = next((s for s in _y4s["jobs"]["backfill-published-release"]["steps"]
+                if "HKETA_BACKFILL_VALUES_EN_GUARD" in str(s.get("name", ""))), {})
+    _brun = _bg.get("run", "")
+    _benv = _bg.get("env", {}) or {}
+    _ok4 = (_ok4
+            and not _viol
+            and "${{" not in _brun
+            and "SRC" in _benv
+            and "steps.src.outputs.src" in str(_benv.get("SRC", ""))
+            and "$SRC/app/src/main/res/values-en/strings.xml" in _brun
+            and "HKETA_BACKFILL_VALUES_EN_B64" in _brun
+            and max((len(_x) for _x in _brun.splitlines()), default=0) < 21000)
+except Exception:
+    _ok4 = False
+check("WORKFLOW_EXPRESSION_LENGTH_20261211: 含 ${{ }} 嘅 run 唔准 >=21000 chars；backfill guard 嘅 ${{ }} 必須喺 env（唔喺 run）",
+      _ok4, "workflow expression 超長 → 覆蓋 workflow 一次")
+
 if failures:
     print(f"\n{len(failures)} check(s) failed: {', '.join(failures)}")
     sys.exit(1)
