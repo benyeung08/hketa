@@ -1895,18 +1895,31 @@ check("MAVEN_429_RETRY: CI caches Gradle dependencies instead of re-downloading"
 check("MAVEN_429_RETRY: BOTH assemble steps retry transient 429 / 5xx / timeout",
       all(s in workflow for s in (
           "for attempt in 1 2 3; do", "Too Many Requests",
-          "Received status code 5[0-9][0-9]", "delay=$((attempt * 30))",
+          "Received status code 5[0-9][0-9]", "delay=$((attempt * 90))",
           'if [ "$ok" -ne 1 ]; then exit 1; fi'))
+      and "delay=$((attempt * 30))" not in workflow
       and workflow.count("for attempt in 1 2 3; do") >= 2
       and workflow.count('if [ "$ok" -ne 1 ]; then exit 1; fi') >= 2)
+# MAVEN_CENTRAL_MIRROR_20261210 — 真正根治：唔靠重試，改由公共鏡像供
+# Maven Central 座標，避開共享 egress IP 嘅 429；mirror 必須排喺
+# mavenCentral() 前，且 pluginManagement / dependencyResolutionManagement
+# 兩個 block 都有，AGP 嘅 google() 仍保留。
+check("MAVEN_CENTRAL_MIRROR: settings.gradle.kts routes Central via public mirror",
+      "MAVEN_CENTRAL_MIRROR_20261210" in workflow
+      and "MAVEN_CENTRAL_MIRROR_20261210" in read(ROOT / "settings.gradle.kts")
+      and read(ROOT / "settings.gradle.kts").count(
+          "https://maven-central-eu.storage-download.googleapis.com/maven2/") == 2
+      and "hketa_dependency_resilience_test" in workflow)
 check("MAVEN_429_RETRY: non-network failures are NOT retried (real error shows)",
       "Gradle 失敗唔係依賴下載問題，唔重試" in workflow
       and "交畀下一個 step 顯示真正錯誤" in workflow
       and workflow.count("Gradle 失敗唔係依賴下載問題，唔重試") >= 2)
-check("MAVEN_429_RETRY: distiller recognises 429 and says just Re-run jobs",
+check("MAVEN_429_RETRY: distiller recognises 429 and points at mirror + Re-run all jobs",
       "Received status code 429|Too Many Requests|status code 429" in distiller
       and "共享出口 IP 被限流" in distiller
-      and "唔使改任何檔" in distiller)
+      and "MAVEN_CENTRAL_MIRROR_20261210" in distiller
+      and "Re-run all jobs" in distiller
+      and "90s／180s" in distiller)
 check("CI builds a SIGNED RELEASE (production) APK, not just debug",
       all(s in workflow for s in (
           "Assemble signed release APK", "gradle assembleRelease",

@@ -52,11 +52,14 @@ PATTERNS = [
 HINTS = [
     # MAVEN_429_RETRY — put FIRST so it wins over the generic "Could not
     # resolve" hint when both patterns are present in the same log.
-    ("Too Many Requests", "Maven Central 回 HTTP 429「Too Many Requests」（例如 jsr305-3.0.2.pom）："
-     "呢個係 GitHub Actions 共享出口 IP 被限流，**唔係 code 錯、唔係上傳唔完整、唔係簽名問題**。"
-     "workflow 已經自動重試 3 次（30s／60s 退避）＋ setup-java Gradle 依賴快取；"
-     "若 3 次都失敗，等幾分鐘再撳 Re-run jobs 就得，唔使改任何檔。"),
-    ("status code 429", "同上：Maven Central 429 限流，直接 Re-run jobs；唔好改 source。"),
+    ("Too Many Requests", "Maven Central 回 HTTP 429「Too Many Requests」（例如 jopt-simple-4.9.pom）："
+     "呢個係 GitHub Actions 共享出口 IP 被限流，**唔係 code 錯、唔係上傳唔完整、唔係簽名問題**，"
+     "而且一次 429 會令 Gradle 把成個 repo 標記 disabled，後面「46 more failures」係連鎖唔係 46 個錯。"
+     "根治係 settings.gradle.kts 把 Google hosted Maven Central mirror 放首位（MAVEN_CENTRAL_MIRROR_20261210）；"
+     "workflow 已自動重試 3 次（90s／180s 退避，過早重試只會令 block 加長）＋ setup-java Gradle 依賴快取。"
+     "若 3 次都失敗：確認 settings.gradle.kts 已上 mirror，等 10–30 分鐘撳 Re-run all jobs（唔係 Re-run jobs），"
+     "唔使改任何 App 程式碼。"),
+    ("status code 429", "同上：Maven Central 429 限流；先確認 mirror 已上，等夠再 Re-run all jobs，唔好改 source。"),
     ("Unresolved reference", "Kotlin 編譯錯誤：九成係新舊檔案混住（例如新 SettingsActivity 配舊 AppUpdatePrefs）。"
      "唯一解法：由 hketa-github.zip 全量 git push，唔好逐個檔 upload。"),
     ("cannot find symbol", "Java 編譯錯誤：同上，檢查是否只更新咗部分 .java 檔。"),
