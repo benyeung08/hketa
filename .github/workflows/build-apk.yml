@@ -165,6 +165,16 @@ jobs:
                  app/build/intermediates/incremental/release/packageReleaseResources 2>/dev/null || true
           find app/build -type f -name 'values-en.xml' -path '*mergeReleaseResources*' -delete 2>/dev/null || true
           rm -rf app/build 2>/dev/null || true
+           # HKETA_GRADLE_STATE_PURGE_20261211j — setup-java@v5 內建 Gradle
+           # cache 喺 step 22 restore 返 ~/.gradle/caches（含 AGP incremental
+           # merge state），跨 run 持久化。h 版只清 build-cache-1 +
+           # configuration-cache + app/build，其餘 version-specific state 留低
+           # → AAPT2 仍讀到舊 merged.dir（origin 3/36/235/285）。
+           # 保留 modules-2（dependency jars，避免重新下載撞 429）。
+           find "$HOME/.gradle/caches" -mindepth 1 -maxdepth 1 -type d \
+                ! -name 'modules-2' -exec rm -rf {} + 2>/dev/null || true
+           rm -rf .gradle 2>/dev/null || true
+           echo "::notice::HKETA_GRADLE_STATE_PURGE_20261211j — Gradle incremental state cleared"
           mkdir -p app/build
           echo "::notice::HKETA_INPUT_NONCE OK — input changed + app/build purged"
           echo "::notice::RES_CACHE_BUST OK — AAPT2 cannot reuse stale merged.dir"
