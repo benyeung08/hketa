@@ -706,11 +706,32 @@ jobs:
         id: assemble_release
         run: |
           set -o pipefail
+          # HKETA_NO_BUILD_CACHE_20261211h — build-release.log 決定性矛盾：
+          #   gradle guard 印「restored -> 366 names / 0 {str} / merged.dir cleared」，
+          #   但 AAPT2 仍報 strings.xml:3/36/235/285 四個 {str}。
+          # 3/36/235/285 係舊 ~298 行檔嘅行號（正確 373 行檔喺 148/207/245/288）
+          # → AAPT2 compile 緊嘅係 Gradle Build Cache 還原返嚟嘅 stale merged.dir。
+          # gradle.properties 有 org.gradle.caching=true；mergeReleaseResources 係
+          # cacheable task；guard 每次寫入逐 byte 相同 master → cache key 永不變 →
+          # 每次 cache HIT，task action / doFirst / source 全部被跳過。
+          # upToDateWhen{false} 只禁 up-to-date，唔禁 build cache lookup；
+          # setup-java cache: gradle 仲令 stale output 跨 run 持久化。
+          # 根治：唔再辯論係 build cache 定 AGP incremental state —— 三層一次過閂死：
+          #   --no-build-cache 覆蓋 org.gradle.caching=true（Gradle 官方優先級）
+          #   --rerun-tasks 忽略所有 task optimization（官方 "any task optimization is ignored"）
+          #   每個 attempt 前清 ~/.gradle build-cache-1 + .gradle/configuration-cache + app/build
+          # 令任何一層都無從復用含 {str} 嘅 stale merged.dir。
+          grep -q -- '--no-build-cache' "$GITHUB_WORKSPACE/.github/workflows/build-apk.yml" || {
+            echo "::error::HKETA_NO_BUILD_CACHE: workflow 漂移，兩條 assemble 必須有 --no-build-cache"; exit 1; }
+          echo "::notice::HKETA_NO_BUILD_CACHE_20261211h — build cache disabled for assemble"
           ok=0
           for attempt in 1 2 3; do
             echo "::group::gradle assembleRelease (attempt $attempt/3)"
+            rm -rf "$HOME/.gradle/caches/build-cache-1" 2>/dev/null || true
+            rm -rf .gradle/configuration-cache 2>/dev/null || true
+            rm -rf app/build 2>/dev/null || true
             : > build-release.log
-            if gradle assembleRelease --no-daemon --console=plain 2>&1 | tee build-release.log; then
+            if gradle assembleRelease --no-daemon --console=plain --no-build-cache --rerun-tasks 2>&1 | tee build-release.log; then
               echo "::endgroup::"
               ok=1
               break
@@ -1670,8 +1691,11 @@ jobs:
           ok=0
           for attempt in 1 2 3; do
             echo "::group::gradle assembleRelease (backfill attempt $attempt/3)"
+            rm -rf "$HOME/.gradle/caches/build-cache-1" 2>/dev/null || true
+            rm -rf .gradle/configuration-cache 2>/dev/null || true
+            rm -rf app/build 2>/dev/null || true
             : > build-release.log
-            if gradle assembleRelease --no-daemon --console=plain 2>&1 | tee build-release.log; then
+            if gradle assembleRelease --no-daemon --console=plain --no-build-cache --rerun-tasks 2>&1 | tee build-release.log; then
               echo "::endgroup::"
               ok=1
               break
