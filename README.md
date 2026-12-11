@@ -13,7 +13,7 @@
 
 ### 簡介
 
-**HK ETA** 用 **Java 17**（HTTPS／JSON／CSV 解析、時間換算）加 **Kotlin 2.2.10（AGP 9.5.3 內置）**（介面、協程並行、自動輪詢）寫成，直接串運輸署、各巴士營運商同港鐵嘅公開實時到站 API，**唔需要申請 API key**，亦**唔依賴 Google Play Services**。
+**HK ETA** 用 **C++17**（HTTPS／JSON／CSV、ETA 決策、SHA-256／檔案狀態；transport 經 JNI reflection 直接行 Android framework TLS）加 **Kotlin 2.2.10（AGP 9.5.3 內置）**（Android UI 框架層、協程並行、自動輪詢）寫成，直接串運輸署、各巴士營運商同港鐵嘅公開實時到站 API，**唔需要申請 API key**，亦**唔依賴 Google Play Services**。app-authored `.java` 檔為 **0**；`app/src/main/java/` 只係 Gradle sourceSet 目錄名，入面係 25 個 `.cpp` ＋ 45 個 `.kt`。
 
 介面由 `v1.0.0` 起採用 **APP1933 風格**：九巴紅色標頭、主頁附近路線卡片、底部三分頁、每條路線顯示未來三班次。**資料層完全冇改**——八種營運商、線路資料更新、App 內更新同簽名一致性全部保留。
 
@@ -270,8 +270,9 @@ hketa/
 │   ├── icon-source.png               # 圖示原始圖
 │   └── src/main/
 │       ├── AndroidManifest.xml
-│       ├── java/hk/eta/app/api/      # Java：HttpJson, EtaRepository, MtrCatalog,
-│       │                            #       RouteDataStore, GeoStops, AppUpdate …
+│       ├── java/hk/eta/app/api/      # C++17：25 個 .cpp（HttpJson / EtaRepository /
+│       │                            #       MtrCatalog / RouteDataStore / GeoStops …），
+│       │                            #       全部由 CMake 編入 libhketa.so；0 個 .java
 │       ├── java/hk/eta/app/ui/       # Kotlin：MainActivity, SettingsActivity,
 │       │                            #   App1933Format, CardAdapters, Adapters,
 │       │                            #   LocationHelper, ApkSignature …
@@ -352,7 +353,7 @@ CI 第一步係**自包含預檢**（唔依賴 repo 入面任何 `.py`），會�
 
 ### Overview
 
-**HK ETA** is written in **Java 17** (HTTPS / JSON / CSV parsing, time conversion) and **Kotlin 2.2.10 (built into AGP 9.5.3)** (UI, coroutines, auto-refresh). It talks directly to the public real-time arrival APIs of the Transport Department, bus operators and MTR — **no API key required** and **no Google Play Services dependency**.
+**HK ETA** is written in **C++17** (HTTPS / JSON / CSV, ETA decisions, SHA-256 / file state; transport calls the Android framework TLS stack directly via JNI reflection) and **Kotlin 2.2.10 (built into AGP 9.5.3)** (Android UI framework layer, coroutines, auto-refresh). It talks directly to the public real-time arrival APIs of the Transport Department, bus operators and MTR — **no API key required** and **no Google Play Services dependency**. There are **0** app-authored `.java` files; `app/src/main/java/` is only the Gradle sourceSet folder name, holding 25 `.cpp` + 45 `.kt`.
 
 Since `v1.0.0` the shell follows the **APP1933** layout: KMB-red header, nearby-route cards, four bottom tabs, and the next three arrivals per route. **The data layer is untouched** — all eight operators, the catalogue updater, the in-app updater and signature consistency remain.
 
@@ -609,8 +610,9 @@ hketa/
 │   ├── icon-source.png               # launcher artwork source
 │   └── src/main/
 │       ├── AndroidManifest.xml
-│       ├── java/hk/eta/app/api/      # Java: HttpJson, EtaRepository, MtrCatalog,
-│       │                            #       RouteDataStore, GeoStops, AppUpdate …
+│       ├── java/hk/eta/app/api/      # C++17: 25 .cpp files (HttpJson / EtaRepository /
+│       │                            #       MtrCatalog / RouteDataStore / GeoStops …),
+│       │                            #       all compiled into libhketa.so; 0 .java
 │       ├── java/hk/eta/app/ui/       # Kotlin: MainActivity, SettingsActivity,
 │       │                            #       LocationHelper, ApkSignature …
 │       └── res/                      # layout / values / mipmap-* / xml

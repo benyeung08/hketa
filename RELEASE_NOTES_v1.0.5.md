@@ -134,7 +134,7 @@
 - 下載 **`hketa-v1.0.5-release.apk`**（對應 Release 嘅正式簽名版，由 CI 組裝）；唯一 Actions Artifact 係 **`hketa-release-apk`**；`RELEASE_NOTES_${TAG}.md` 由 **`v1.0.5` tag build** 自動選為 Release 內文。
 - 發布步驟：`git add . && git commit -m "Bump to 1.0.5" && git push origin main` → `git tag v1.0.5 && git push origin v1.0.5`；tag build 跑 `RELEASE_VERSION_GATE`（tag ↔ gradle ↔ `aapt dump badging`）＋ `apksigner` 驗簽，通過後先附 APK、`VERSION_INFO.txt`、`SIGNING_FINGERPRINT.txt`。
 - `applicationId = hk.eta.app`；簽章指紋 `FE:7B:35:E1…20:02:57`（`SIGNING_FINGERPRINT.txt` 隨 Release 附上）；由舊版升級可直接覆蓋安裝（憑證一致），若曾裝過唔同憑證嘅包要先解除安裝。
-- Java 17 資料層 + Kotlin 2.2.10（AGP 內置）UI／協程｜AGP 9.5.3｜Gradle 9.8.2｜JDK 17｜Android SDK 37 compile platform｜Build Tools 36.0.0｜官方開放數據，免 API key｜**`versionCode = 6`／`versionName = 1.0.5`**。
+- C++17 資料／決策／transport 層（0 個 app-authored .java） + Kotlin 2.2.10（AGP 內置）Android UI 框架／協程｜AGP 9.5.3｜Gradle 9.8.2｜JDK 17｜Android SDK 37 compile platform｜Build Tools 36.0.0｜官方開放數據，免 API key｜**`versionCode = 6`／`versionName = 1.0.5`**。
 
 ### ⚠️ 已知限制
 
@@ -281,7 +281,7 @@
 - Download **`hketa-v1.0.5-release.apk`** (the production signed build assembled by CI for the matching Release); the sole Actions Artifact is **`hketa-release-apk`**; `RELEASE_NOTES_${TAG}.md` is selected automatically by the **`v1.0.5` tag build** as that Release body.
 - To publish: `git add . && git commit -m "Bump to 1.0.5" && git push origin main` → `git tag v1.0.5 && git push origin v1.0.5`; the tag build runs `RELEASE_VERSION_GATE` (tag ↔ gradle ↔ `aapt dump badging`) plus `apksigner` verification, and only then attaches the APK, `VERSION_INFO.txt` and `SIGNING_FINGERPRINT.txt`.
 - `applicationId = hk.eta.app`; signing fingerprint `FE:7B:35:E1…20:02:57` (`SIGNING_FINGERPRINT.txt` is attached to the Release); upgrading from an older build installs over the top (same certificate), while a differently signed build must be uninstalled first.
-- Java 17 data layer + Kotlin 2.2.10 (AGP built-in) UI / coroutines | AGP 9.5.3 | Gradle 9.8.2 | JDK 17 | Android SDK 37 compile platform | Build Tools 36.0.0 | official open data, no API key | **`versionCode = 6` / `versionName = 1.0.5`**.
+- C++17 data / decision / transport layer (0 app-authored .java) + Kotlin 2.2.10 (AGP built-in) Android UI framework / coroutines | AGP 9.5.3 | Gradle 9.8.2 | JDK 17 | Android SDK 37 compile platform | Build Tools 36.0.0 | official open data, no API key | **`versionCode = 6` / `versionName = 1.0.5`**.
 
 ### ⚠️ Known limitations
 
