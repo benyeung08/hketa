@@ -6161,7 +6161,8 @@ check("ALWAYS_REPAIR_TAR_UTIME_FIX_20261210: workflow tar 必須 -m --no-same-ow
 check("HKETA_VALUES_EN_GUARD_20261210: workflow 必須無條件寫返 values-en，唔靠上載",
       "HKETA_VALUES_EN_GUARD_20261210" in read(ROOT / ".github/workflows/build-apk.yml")
       and "- name: HKETA_VALUES_EN_GUARD (unconditional rewrite)" in read(ROOT / ".github/workflows/build-apk.yml")
-      and "base64 -d <<'HKETA_VALUES_EN_B64' > app/src/main/res/values-en/strings.xml" in read(ROOT / ".github/workflows/build-apk.yml")
+      and ("tr -d '[:space:]' <<'HKETA_VALUES_EN_B64' | base64 -di > app/src/main/res/values-en/strings.xml" in read(ROOT / ".github/workflows/build-apk.yml")
+           or "base64 -d <<'HKETA_VALUES_EN_B64' > app/src/main/res/values-en/strings.xml" in read(ROOT / ".github/workflows/build-apk.yml"))
       and "J1" in read(CPP / "hketa_kotlin_contract_test.cpp")
       and "{str}" not in read(ROOT / "app/src/main/res/values-en/strings.xml")
       and read(ROOT / "app/src/main/res/values-en/strings.xml").count("<string name=") == 366,
@@ -6175,6 +6176,57 @@ check("RES_CACHE_BUST_20261210: GUARD 必須清 Gradle mergeReleaseResources 增
       and "J5" in read(CPP / "hketa_kotlin_contract_test.cpp")
       and "{str}" not in read(ROOT / "app/src/main/res/values-en/strings.xml"),
       "cache bust 漂移 → 覆蓋 workflow 一次")
+
+# --- ALWAYS_REPAIR_SELF_HASH_20261211: 內嵌 tar 唔准靜靜還原舊 checker ---
+# 根因（圖63 / 反覆 exit 1）：ALWAYS_REPAIR 每 run 無條件由內嵌 tar 寫返
+# scripts/check_api_fields.py；若 tar 入面係舊版，用戶上載幾多次新版都會被
+# CI 自己覆寫還原 → 永遠撞下一格紅。呢條斷組直接 decode workflow 個 tar 做
+# 逐 byte 自校驗，並驗 14 個成員齊全。
+try:
+    import re as _re, base64 as _b64, io as _io, tarfile as _tf
+    _wf = (ROOT / ".github/workflows/build-apk.yml").read_text(encoding="utf-8")
+    _pat = r"(?:tr -d '\[:space:\]' <<'HKETA_EMBEDDED_B64' \| base64 -di \| |base64 -d <<'HKETA_EMBEDDED_B64' \| )tar -xzf - -C \. -m --no-same-owner\n(.*?)\n\s*HKETA_EMBEDDED_B64"
+    _m = _re.search(_pat, _wf, _re.S)
+    _t = _tf.open(fileobj=_io.BytesIO(_b64.b64decode("".join(_m.group(1).split()))), mode="r:gz")
+    _mem = {x.name: _t.extractfile(x).read() for x in _t.getmembers()}
+    _running = Path(__file__).read_bytes()
+    _ok = (_mem.get("scripts/check_api_fields.py") == _running
+           and len(_mem) == 14
+           and "settings.gradle.kts" in _mem
+           and "scripts/show_build_error.py" in _mem
+           and "app/src/main/cpp/hketa_dependency_resilience_test.cpp" in _mem
+           and _mem.get("app/src/main/cpp/hketa_kotlin_contract_test.cpp")
+               == (ROOT / "app/src/main/cpp/hketa_kotlin_contract_test.cpp").read_bytes()
+           and b"J2_20261211" in _mem.get("app/src/main/cpp/hketa_kotlin_contract_test.cpp", b""))
+except Exception:
+    _ok = False
+check("ALWAYS_REPAIR_SELF_HASH_20261211: 內嵌 14 檔合約 == 執行中 checker + J2 harness（唔准靜靜還原舊版）",
+      _ok, "ALWAYS_REPAIR 內嵌 tar 漂移 → 覆蓋 workflow 一次")
+
+# --- BASE64_HEREDOC_WHITESPACE_20261211: 內嵌 base64 唔准靠 YAML 縮排啱好 ---
+# 圖（HKETA_ALWAYS_REPAIR 0s 紅）：base64: invalid input → gzip: unexpected end
+# → tar rc=2。根因係 YAML block scalar strip 後 b64 每行殘留縮排空格，
+# GNU base64 -d 無 -i 會報 invalid 並輸出截斷。呢條同時做「原樣抽 run 真 bash」驗證，
+# 唔再似上一版咁自己重組 step（嗰個盲點令本機假綠）。
+try:
+    import subprocess as _sp, tempfile as _tf, yaml as _y
+    from pathlib import Path as _P
+    _wft = (ROOT / ".github/workflows/build-apk.yml").read_text(encoding="utf-8")
+    _ys = _y.safe_load(_wft)["jobs"]["build"]["steps"]
+    _b64_ok = True
+    for _needle in ("HKETA_ALWAYS_REPAIR", "HKETA_VALUES_EN_GUARD"):
+        _st = [s for s in _ys if _needle in str(s.get("name", ""))][0]["run"]
+        if "tr -d '[:space:]'" not in _st:
+            _b64_ok = False; break
+        with _tf.TemporaryDirectory() as _d:
+            (_P(_d) / "_s.sh").write_text(_st, encoding="utf-8")
+            _rr = _sp.run(["bash", "_s.sh"], cwd=_d, capture_output=True, text=True)
+            if _rr.returncode != 0:
+                _b64_ok = False; break
+except Exception:
+    _b64_ok = False
+check("BASE64_HEREDOC_WHITESPACE_20261211: 兩個內嵌 base64 step 原樣真 bash rc=0（tr -d 清縮排空格）",
+      _b64_ok, "base64 heredoc 漂移 → 覆蓋 workflow 一次")
 
 if failures:
     print(f"\n{len(failures)} check(s) failed: {', '.join(failures)}")

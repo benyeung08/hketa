@@ -268,8 +268,17 @@ int main(int argc, char** argv) {
     ck(wf.find("HKETA_VALUES_EN_GUARD_20261210") != std::string::npos
        && wf.find("- name: HKETA_VALUES_EN_GUARD (unconditional rewrite)") != std::string::npos,
        "J1 workflow MUST carry unconditional values-en rewrite (A 人手覆蓋未生效嘅根治)");
-    ck(wf.find("base64 -d <<'HKETA_VALUES_EN_B64' > app/src/main/res/values-en/strings.xml") != std::string::npos,
-       "J2 guard writes values-en directly, 唔靠 tar / self-heal payload / 上載");
+     // J2_20261211 — 唔再硬編碼成行（上一版因 tr -d / base64 -di 加固而漂移）。
+     // 改為審「GUARD step 自己直接寫 values-en」嘅語義：段內有 B64 heredoc +
+     // 直接重定向去 values-en/strings.xml，且唔靠 tar / self-heal payload。
+     size_t j2a = wf.find("- name: HKETA_VALUES_EN_GUARD (unconditional rewrite)");
+     size_t j2b = j2a == std::string::npos ? std::string::npos : wf.find("\n      - name:", j2a);
+     std::string j2 = j2a == std::string::npos ? "" : wf.substr(j2a, j2b == std::string::npos ? 40000 : j2b - j2a);
+     ck(j2.find("HKETA_VALUES_EN_B64") != std::string::npos
+        && j2.find("> app/src/main/res/values-en/strings.xml") != std::string::npos
+        && j2.find("tar -xzf") == std::string::npos
+        && j2.find("HKETA_SELF_HEAL") == std::string::npos,
+        "J2 guard writes values-en directly, 唔靠 tar / self-heal payload / 上載");
     ck(wf.find("[ \"$N\" -ne 366 ]") != std::string::npos
        && wf.find("grep -q '{str}'") != std::string::npos,
        "J3 guard self-verifies 366 names + no placeholder before assemble");
