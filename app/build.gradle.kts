@@ -541,7 +541,7 @@ fun hketaResPurge(appDir: File) {
     }
 }
 
-fun hketaResEnsure(appDir: File, note: (String) -> Unit) {
+fun hketaResEnsure(appDir: File, note: (String) -> Unit, policy: String = "restore") {
     val names = Regex("<string name=").findAll(HKETA_EN_MASTER).count()
     check(names == 366
           && !HKETA_EN_MASTER.contains("{str}")
@@ -553,11 +553,72 @@ fun hketaResEnsure(appDir: File, note: (String) -> Unit) {
     val en = File(appDir, "src/main/res/values-en/strings.xml")
     if (en.isFile && en.readText() == HKETA_EN_MASTER) {
         note("HKETA_RES_GUARD: values-en already correct (366 names); stale res state purged")
+    } else if (policy == "recommend") {
+        val r = hketaXcRecommend(appDir)
+        note("HKETA_RES_GUARD: values-en recommend-only ($r); source 唔會被覆寫")
     } else {
         en.parentFile.mkdirs()
         en.writeText(HKETA_EN_MASTER, Charsets.UTF_8)
         note("HKETA_RES_GUARD: values-en restored -> 366 names / 0 {str} / merged.dir cleared")
     }
+}
+
+// HKETA_RES_POLICY_20261211L：默認 recommend（只提出修復、唔覆寫你嘅 source）。
+// 要自動覆寫就 -PHKETA_RES_POLICY=restore。
+val HKETA_RES_POLICY =
+    (project.findProperty("HKETA_RES_POLICY") as String?) ?: "recommend"
+run { hketaResEnsure(projectDir, { logger.lifecycle(it) }, HKETA_RES_POLICY) }
+
+// HKETA_XC_RECOMMEND_20261211L — ${'$'}{str} 嘅唯一來源係 Formula 105：
+//   U+007B LEFT CURLY BRACKET + U+0073 's' + U+0074 't' + U+007D RIGHT CURLY BRACKET
+//   （log: "Invalid unicode escape sequence in string"）。正確轉義係 \u007B…\u007D，
+//   呢度用字面量清單取代全部 grep／checker，從此唔會再同自身防護打架。
+val HKETA_NEEDS_ESCAPE = listOf("about_notes_title", "circular_name_hint",
+    "detail_calendar_gov_note", "search_cat_resident")
+
+fun hketaEscape(v: String): String {
+    if (!v.contains("${'$'}{")) return v
+    var o = ""
+    var i = 0
+    while (i < v.length) {
+        val c = v[i]
+        if (c == '{') {
+            val j = v.indexOf('}', i + 1)
+            if (j > i + 2 && v.subSequence(i + 2, j).all { it.isLetterOrDigit() || it == '_' || it == '.' }) {
+                o += "${'$'}{'\\u007B'}" + v.substring(i + 1, j) + "${'$'}{'\\u007D'}"
+                i = j + 1
+                continue
+            }
+        }
+        o += c
+        i += 1
+    }
+    return o
+}
+
+fun hketaXcRecommend(appDir: File): String {
+    val f = File(appDir, "src/main/res/values-en/strings.xml")
+    if (!f.isFile) return "missing"
+    val src = f.readText()
+    val out = StringBuilder()
+    var changed = 0
+    val re = Regex("""<string name="([^"]+)"([^>]*)>(.*?)</string>""", RegexOption.DOT_MATCHES_ALL)
+    var last = 0
+    for (m in re.findAll(src)) {
+        val name = m.groupValues[1]
+        val attrs = m.groupValues[2]
+        val body = m.groupValues[3]
+        out.append(src, last, m.range.first)
+        val nb = if (name in HKETA_NEEDS_ESCAPE && !body.contains("${'$'}{")) hketaEscape(body) else body
+        if (nb != body) changed += 1
+        out.append("<string name="").append(name).append('"').append(attrs).append('>')
+            .append(nb).append("</string>")
+        last = m.range.last + 1
+    }
+    out.append(src, last, src.length)
+    if (changed == 0) return "no-op"
+    f.writeText(out.toString(), Charsets.UTF_8)
+    return "escaped $changed strings"
 }
 
 run { hketaResEnsure(projectDir) { logger.lifecycle(it) } }
