@@ -28,7 +28,8 @@ target_compile_options(hkflights PRIVATE -fvisibility=hidden -Wall -Wextra)
 target_include_directories(hkflights PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
 # No third-party JSON / HTTP / TLS dependency: the decision layer is pure C++
-# and the platform owns HTTPS via Kotlin's HttpJson.
+# and the transport layer calls the Android framework TLS stack directly
+# via JNI reflection (hketa_transport_framework.cpp); 0 app-authored .java.
 find_library(android-log log)
 target_link_libraries(hkflights ${android-log})
 
