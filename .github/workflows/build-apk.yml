@@ -3385,6 +3385,10 @@ jobs:
               app/src/main/cpp/hketa_refresh_policy_test.cpp \
               app/src/main/cpp/hketa_refresh_policy.cpp
           /tmp/hketa_refresh_policy_test .
+          g++ -std=c++17 -Wall -Wextra -Werror -O2 -I app/src/main/cpp \
+              -o /tmp/hketa_dependency_resilience_test \
+              app/src/main/cpp/hketa_dependency_resilience_test.cpp
+          /tmp/hketa_dependency_resilience_test .
           test "$(find app/src/main/java/hk/eta/app/ui -name '*.kt' | wc -l)" -eq 45
 
       # ANDROID_7_17_AUDIT: API 24–37 直板／摺疊／平板矩陣 + 已落地優化接線
@@ -3658,11 +3662,15 @@ jobs:
       # --console=plain keeps output readable in the Actions log viewer.
       # tee + pipefail still preserve the full log and the real exit code.
       # MAVEN_429_RETRY: "Received status code 429 from server: Too Many
-      # Requests" on https://repo.maven.apache.org/maven2/.../jsr305-3.0.2.pom
-      # is Maven Central rate-limiting the SHARED GitHub Actions egress IP.
-      # It is NOT a source / upload / signing bug. Retry the whole assemble up
-      # to 3 times with a short backoff; give up immediately on any OTHER
-      # failure so the real compiler error still reaches the distiller.
+      # Requests" on repo.maven.apache.org is Maven Central rate-limiting the
+      # SHARED GitHub Actions egress IP. It is NOT a source / upload / signing
+      # bug. Retry the whole assemble up to 3 times; give up immediately on
+      # any OTHER failure so the real compiler error still reaches distiller.
+      # MAVEN_CENTRAL_MIRROR_20261210: settings.gradle.kts 已把 Google hosted
+      # Maven Central mirror 放首位，正常情況唔會再打 repo.maven.apache.org。
+      # 退避由 30/60s 改 90/180s — Sonatype 官方 429 FAQ 講明過早重試只會
+      # 再撞 429 並令 block 加長；90+180=270s 仍遠低於 job timeout 25min。
+      # detector 本身已認得 429 / Could not resolve，唔使改 regex。
       # RELEASE_ONLY_ARTIFACT: 所有 push（main 或 tag）都組裝已簽名正式版；
       # 唔再組裝／上傳 debug APK。Artifacts 區從此只有 hketa-release-apk。
       - name: Assemble signed release APK
@@ -3681,12 +3689,12 @@ jobs:
             echo "::endgroup::"
             if grep -qE '429|Too Many Requests|Could not GET|Could not resolve|Read timed out|Connection reset|Received status code 5[0-9][0-9]' build-release.log; then
               if [ "$attempt" -lt 3 ]; then
-                delay=$((attempt * 30))
-                echo "::warning::Maven Central 429 / 5xx / timeout（共享 IP 限流），${delay}s 後自動重試（$attempt/3）"
+                delay=$((attempt * 90))
+                echo "::warning::Maven Central 429 / 5xx / timeout（共享 IP 限流），等夠 ${delay}s 先自動重試（$attempt/3）— 過早重試只會令 block 加長"
                 sleep "$delay"
                 continue
               fi
-              echo "::error::連續 3 次都係依賴下載限流；唔係 code 錯。請等幾分鐘再 Re-run jobs，唔使改任何檔"
+              echo "::error::連續 3 次都係依賴下載限流；唔係 code 錯。請確認 settings.gradle.kts 已上 mirror，等 10–30 分鐘後撳 Re-run all jobs（唔係 Re-run jobs）"
             else
               echo "::error::Gradle 失敗唔係依賴下載問題，唔重試，交畀下一個 step 顯示真正錯誤"
               break
@@ -4103,12 +4111,12 @@ jobs:
             echo "::endgroup::"
             if grep -qE '429|Too Many Requests|Could not GET|Could not resolve|Read timed out|Connection reset|Received status code 5[0-9][0-9]' build-release.log; then
               if [ "$attempt" -lt 3 ]; then
-                delay=$((attempt * 30))
-                echo "::warning::Maven Central 429 / 5xx（backfill），${delay}s 後重試"
+                delay=$((attempt * 90))
+                echo "::warning::Maven Central 429 / 5xx（backfill），等夠 ${delay}s 先重試"
                 sleep "$delay"
                 continue
               fi
-              echo "::error::連續 3 次依賴下載限流（backfill）；等幾分鐘再 Run workflow，唔使改任何檔"
+              echo "::error::連續 3 次依賴下載限流（backfill）；確認 mirror 已上，等 10–30 分鐘再 Run workflow"
             else
               echo "::error::Gradle 失敗唔係依賴下載問題，唔重試，交畀下一個 step 顯示真正錯誤"
               break
