@@ -144,14 +144,30 @@ jobs:
             echo "::error::VALUES_EN_GUARD: nav_glass_hint formatted flag missing"; exit 1; }
           python3 -c "import xml.etree.ElementTree as E;E.parse('$EN')"
           echo "::notice::VALUES_EN_GUARD OK — 366 names / no {str} / XML well-formed"
-          # RES_CACHE_BUST_20261210 — build-release.log 顯示 AAPT2 compile 嘅係
-          # app/build/intermediates/incremental/release/mergeReleaseResources/merged.dir/values-en/values-en.xml
-          # 即 Gradle 增量合併產物。若 runner 復用 build cache，就算 source 改好仍會拎舊 {str} 去 flatten。
+          # RES_CACHE_BUST_20261210 / HKETA_INPUT_NONCE_20261211g — build-release.log 決定性矛盾：
+          #   gradle guard 印「values-en already correct (366 names)」，但 AAPT2 仍報
+          #   app/src/main/res/values-en/strings.xml:3/36/235/285 四個 {str}。
+          #   3/36/235/285 係 ~298 行舊檔嘅 origin 行號（正確 366-name 檔喺
+          #   148/207/245/288）→ AAPT2 compile 緊嘅係上一次 merge 留低嘅 stale
+          #   merged.dir，入面記低咗舊 source path + 舊行號。
+          # 根治唔靠「清 output」（incremental state / build cache 可以還原），而係令
+          # Gradle input 內容每次 build 都唔同 → incremental key 必變 → AGP 必然重新
+          # merge，冇任何 stale 可以復用。呢個唔依賴 app/build.gradle.kts 嘅版本。
+          NONCE="HKETA_RES_NONCE_$(date +%s%N)_$$_$RANDOM"
+          sed -i "/<!-- HKETA_RES_NONCE_/d" "$EN"
+          sed -i "s|</resources>|<!-- $NONCE -->\n</resources>|" "$EN"
+          grep -q 'HKETA_RES_NONCE_' "$EN" || { echo "::error::HKETA_INPUT_NONCE missing"; exit 1; }
+          python3 -c "import xml.etree.ElementTree as E;E.parse('$EN')"
+          N2=$(grep -c '<string name=' "$EN" || true)
+          [ "$N2" -eq 366 ] || { echo "::error::HKETA_INPUT_NONCE broke names: $N2"; exit 1; }
           rm -rf app/build/intermediates/incremental/release/mergeReleaseResources \
                  app/build/intermediates/merged_res \
                  app/build/intermediates/incremental/release/packageReleaseResources 2>/dev/null || true
           find app/build -type f -name 'values-en.xml' -path '*mergeReleaseResources*' -delete 2>/dev/null || true
-          echo "::notice::RES_CACHE_BUST OK — stale AAPT2 merged.dir cleared"
+          rm -rf app/build 2>/dev/null || true
+          mkdir -p app/build
+          echo "::notice::HKETA_INPUT_NONCE OK — input changed + app/build purged"
+          echo "::notice::RES_CACHE_BUST OK — AAPT2 cannot reuse stale merged.dir"
           echo "::notice::NO_REUPLOAD_NEEDED — values-en 由 workflow 自己寫，唔使再上載任何檔"
 
       - name: HKETA_NO_REUPLOAD_GATE (self-announce)
