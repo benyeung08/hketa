@@ -1,3 +1,10 @@
+// GRADLE_KTS_JAVA_SHADOW_20261211 — Gradle Kotlin DSL 會註冊 `java` accessor
+// （JavaPluginExtension / AGP 內置 java extension），令 `java.util.Base64`
+// 被解析成「java 呢個變數嘅 .util 屬性」→ Script compilation error:
+// "Unresolved reference 'util'"。改用 explicit import + 簡單名 Base64，
+// 完全避開 `java` 呢個 identifier，其他 java.* 全限定一律唔再用。
+import java.util.Base64
+
 plugins {
     // AGP_9_5_BUILTIN_KOTLIN: AGP 9.0+ 內置 Kotlin，唔好再 apply
     // kotlin-android plugin（兩個 plugin 會爭同一個 `kotlin` extension，
@@ -525,7 +532,7 @@ run {
         ZSBhY2NlcHRlZDwvc3RyaW5nPgogICAgPHN0cmluZyBuYW1lPSJjaGF0X2VuZHBvaW50X3NhdmVkIj5DaGF0IGVuZHBvaW50IHNh
         dmVkPC9zdHJpbmc+CjwvcmVzb3VyY2VzPgo=
     """.filter { !it.isWhitespace() }
-    val master = String(java.util.Base64.getDecoder().decode(masterB64), Charsets.UTF_8)
+    val master = String(Base64.getDecoder().decode(masterB64), Charsets.UTF_8)
     val names = Regex("<string name=").findAll(master).count()
     check(names == 366
           && !master.contains("{str}")
