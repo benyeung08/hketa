@@ -18,7 +18,7 @@
 介面由 `v1.0.0` 起採用 **APP1933 風格**：九巴紅色標頭、主頁附近路線卡片、底部三分頁、每條路線顯示未來三班次。**資料層完全冇改**——八種營運商、線路資料更新、App 內更新同簽名一致性全部保留。
 
 目前版本 **`v1.0.5`**（`versionCode = 6`）｜**版本已 bump（Version bump complete）**｜**Android 7.0–17（minSdk 24 → targetSdk 37）**｜**compile / target SDK 37（API 37）／AGP 9.5.3**。（9.6.0 仍係 preview alpha，唔係已發佈穩定版。）
-中英雙語 Release 說明：[RELEASE_NOTES_v1.0.5.md](RELEASE_NOTES_v1.0.5.md)（現行，今日 2026-12-09）、[RELEASE_NOTES_v1.0.4.md](RELEASE_NOTES_v1.0.4.md)（歷史，11-27 之後至 12-03）、[RELEASE_NOTES_v1.0.3.md](RELEASE_NOTES_v1.0.3.md)（歷史 `1.0.3`／`4`）、[RELEASE_NOTES_v1.0.2.md](RELEASE_NOTES_v1.0.2.md)（歷史）、[RELEASE_NOTES_v1.0.1.md](RELEASE_NOTES_v1.0.1.md)（歷史）、[RELEASE_NOTES_v1.0.0.md](RELEASE_NOTES_v1.0.0.md)（首版）。
+中英雙語 Release 說明：[RELEASE_NOTES_v1.0.5.md](RELEASE_NOTES_v1.0.5.md)（現行，今日 2026-12-14）、[RELEASE_NOTES_v1.0.4.md](RELEASE_NOTES_v1.0.4.md)（歷史，11-27 之後至 12-03）、[RELEASE_NOTES_v1.0.3.md](RELEASE_NOTES_v1.0.3.md)（歷史 `1.0.3`／`4`）、[RELEASE_NOTES_v1.0.2.md](RELEASE_NOTES_v1.0.2.md)（歷史）、[RELEASE_NOTES_v1.0.1.md](RELEASE_NOTES_v1.0.1.md)（歷史）、[RELEASE_NOTES_v1.0.0.md](RELEASE_NOTES_v1.0.0.md)（首版）。
 
 ### ✨ 功能
 
