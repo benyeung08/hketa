@@ -621,7 +621,7 @@ fun hketaXcRecommend(appDir: File): String {
     return "escaped $changed strings"
 }
 
-run { hketaResEnsure(projectDir) { logger.lifecycle(it) } }
+run { hketaResEnsure(projectDir, { logger.lifecycle(it) }, HKETA_RES_POLICY) }
 
 // HKETA_MERGED_REWRITE_20261211i — build-release.log 終極矛盾：
 //   gradle guard 印「restored -> 366 names / 0 {str} / merged.dir cleared」，
@@ -656,7 +656,7 @@ tasks.matching { it.name == "mergeReleaseResources" }.configureEach {
     outputs.cacheIf { false }
     // ③ task action 前一刻：寫啱 source + 清 stale output + 直接覆寫合併檔
     doFirst {
-        hketaResEnsure(hketaAppDir) { logger.lifecycle(it) }
+        hketaResEnsure(hketaAppDir, { logger.lifecycle(it) }, HKETA_RES_POLICY)
         hketaRewriteMerged(hketaAppDir) { logger.lifecycle(it) }
     }
 }
