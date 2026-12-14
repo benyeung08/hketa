@@ -176,5 +176,36 @@ int main(){
        "officialStoreRead blocks traversal");
     ok(invoke("RouteDataStore","officialStoreRead",{"external/x"})=="@NULL@",
        "officialStoreRead blocks external");
+    // ---- G. SECURITY_HOST_DIGIT_FIX_20261215：白名單同 isSafeUrl 唔准自相矛盾 ----
+    // 直接調 hketa_batch3.h 導出嘅 isSafeUrl()，真编真跑，唔係文本 needle。
+    const std::vector<std::string> kOfficial = {
+        "data.etabus.gov.hk", "rt.data.gov.hk", "data.etagmb.gov.hk",
+        "opendata.mtr.com.hk", "static.data.gov.hk", "resource.data.one.gov.hk",
+        "www.td.gov.hk", "tdcctv.data.one.gov.hk",
+        "secure1.info.gov.hk", "www.immd.gov.hk",
+        "api.github.com", "github.com", "objects.githubusercontent.com",
+        "www.hongkongairport.com", "flightinfo-rest.hongkongairport.com"
+    };
+    for (const auto& host : kOfficial) {
+        ok(isSafeUrl("https://" + host + "/x"),
+           "G1 official host accepted: " + host);
+    }
+    ok(isSafeUrl("https://secure1.info.gov.hk/immd/mobileapps/2bb9ae17/data/CPQueueTimeV.json"),
+       "G2 real crossing-wait V endpoint accepted");
+    ok(isSafeUrl("https://secure1.info.gov.hk/immd/mobileapps/2bb9ae17/data/CPQueueTimeR.json"),
+       "G3 real crossing-wait R endpoint accepted");
+    // IP literal / 全數字 host 仍然要擋，唔好為咗修好而放寬
+    ok(!isSafeUrl("https://127.0.0.1/x"), "G4 IPv4 loopback rejected");
+    ok(!isSafeUrl("https://192.168.1.1/x"), "G5 IPv4 private rejected");
+    ok(!isSafeUrl("https://2130706433/x"), "G6 all-digit host rejected");
+    ok(!isSafeUrl("https://10.0.0.1:8080/x"), "G7 IPv4 with port rejected");
+    // 其餘既有防線唔准退化
+    ok(!isSafeUrl("https://user@www.td.gov.hk/x"), "G8 userinfo still rejected");
+    ok(!isSafeUrl("http://www.td.gov.hk/x"), "G9 cleartext still rejected");
+    ok(!isSafeUrl("https://evil.example/x"), "G10 foreign host still rejected");
+    ok(!isSafeUrl("https://secure1.info.gov.hk.evil.example/x"),
+       "G11 suffix-spoof host still rejected");
+    ok(!isSafeUrl(""), "G12 empty url rejected");
+
     std::cout<<"hketa_batch3_test OK: "<<n<<" assertions\n";
 }

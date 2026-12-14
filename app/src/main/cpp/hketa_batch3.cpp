@@ -363,8 +363,24 @@ static std::string urlHost(const std::string& u) {
     if (auth.find('@') != std::string::npos) return "";   // 拒 userinfo
     size_t colon = auth.find(':');
     std::string h = colon == std::string::npos ? auth : auth.substr(0, colon);
-    // 拒 IP literal（官方全部係域名）；白名單雙重保險。
-    for (char c : h) if (std::isdigit(static_cast<unsigned char>(c))) return "";
+    // SECURITY_HOST_DIGIT_FIX_20261215: 舊寫法「任何含數字即拒」本意係
+    // 擋 IP literal，但會連白名單入面嘅 secure1.info.gov.hk 一齊擋低，
+    // 令 isSafeUrl() 對自己嘅官方 host 永遠 false（白名單自相矛盾）。
+    // 而家改成同 hketa_chat.cpp 嘅 validEndpoint() 一致：只拒全數字 label
+    // （IPv4／純數字 host），含數字但非全數字嘅合法域名照過。
+    // 白名單本身仍係最終邊界，呢層只做雙重保險。
+    size_t seg = 0;
+    while (seg < h.size()) {
+        size_t dot = h.find('.', seg);
+        size_t end = dot == std::string::npos ? h.size() : dot;
+        bool allDigit = end > seg;
+        for (size_t i = seg; i < end; ++i) {
+            if (!std::isdigit(static_cast<unsigned char>(h[i]))) { allDigit = false; break; }
+        }
+        if (allDigit) return "";
+        if (dot == std::string::npos) break;
+        seg = dot + 1;
+    }
     return h;
 }
 bool isSafeUrl(const std::string& u) {
