@@ -2,6 +2,8 @@
 // 只測純決策層（來源表／排序／去重／report／catalog／plan），零 HTTP。
 #include <cstdio>
 #include <cstdlib>
+#include <fstream>
+#include <sstream>
 #include <string>
 #include <vector>
 #include "hketa_refresh.h"
@@ -99,8 +101,42 @@ int main() {
     ok(p1.substr(0, p1.find('\n')).find("gmb_routes.json") != std::string::npos,
        "A27 首個寫入係 3.5KB 細檔，唔係 1.6MB 大檔");
 
+    // --- F. REFRESH_TIMEOUT_WIRING_20261214：決策真正接落 runtime ---
+    ok(budgetedTimeoutMs(3535, 18000) == 8000, "F1 細檔 8 s 封頂");
+    ok(budgetedTimeoutMs(19181, 18000) == 8000, "F2 19 KB 仍屬細檔 8 s");
+    ok(budgetedTimeoutMs(100 * 1024, 18000) == 10000, "F2b 100 KiB 門檻 -> 10 s（同 policy）");
+    ok(budgetedTimeoutMs(888367, 18000) == 10000, "F3 888 KB 仍 10 s");
+    ok(budgetedTimeoutMs(1657823, 18000) == 12000, "F4 ROUTE_BUS 1.6 MB 12 s");
+    ok(budgetedTimeoutMs(5312400, 18000) == 12000, "F5 5.3 MB 都 12 s 封頂");
+    ok(budgetedTimeoutMs(1657823, 7000) == 7000, "F6 base 較細時尊重 base");
+    ok(budgetedTimeoutMs(0, 0) == 0, "F7 base=0 直接 0");
+    ok(totalBudgetMs() == 60000, "F8 總預算 60 s");
+    ok(withinBudget(59999, totalBudgetMs()), "F9 59.999 s 仍可跑");
+    ok(!withinBudget(60000, totalBudgetMs()), "F10 到 60 s 即停");
+    ok(!withinBudget(-1, totalBudgetMs()), "F11 負數視為失效");
+    // 逐來源對照：所有官方來源 timeout <= 12 s，唔再固定 18 s
+    for (const auto& x : s) {
+        if (x.derived) continue;
+        ok(timeoutFor(x) <= 12000 && timeoutFor(x) >= 8000,
+           "F12 every real source capped 8..12 s");
+    }
+    // 防漂移：runtime 真係讀呢個函式，唔係又一份未接線嘅規格
+    {
+        std::ifstream f("app/src/main/cpp/hketa_batch3.cpp");
+        std::ostringstream b; b << f.rdbuf();
+        const std::string rt = b.str();
+        ok(rt.find("hketa::refresh::timeoutFor(s)") != std::string::npos,
+           "F13 hketa_batch3.cpp 真接線 timeoutFor");
+        ok(rt.find("hketa::refresh::withinBudget(elapsedMs") != std::string::npos,
+           "F14 hketa_batch3.cpp 真接線 60 s 總預算");
+        ok(rt.find("u, kAppUA, 18000") == std::string::npos,
+           "F15 固定 18000 已移除");
+        ok(rt.find("budgetedTimeoutMs(100 * 1024, 18000)") != std::string::npos,
+           "F16 catalogueJson failover 都封頂 10 s");
+    }
+
     std::printf("hketa_refresh_test OK: %d assertions | "
-                "REFRESH_RESTORE / real HTTP plan / small-first / fare dedupe | "
-                "g++ -Werror\n", passed);
+                "REFRESH_RESTORE / real HTTP plan / small-first / fare dedupe / "
+                "REFRESH_TIMEOUT_WIRING | g++ -Werror\n", passed);
     return 0;
 }

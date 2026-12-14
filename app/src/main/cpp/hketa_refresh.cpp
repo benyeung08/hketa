@@ -162,6 +162,29 @@ std::string report(bool busy, bool skipped, const std::string& message,
     return o.str();
 }
 
+// REFRESH_TIMEOUT_WIRING_20261214 — 純決策層，零 HTTP／零 Android，
+// 數值同 hketa_refresh_policy.cpp 嘅 timeoutBudgetMs / totalBudgetMs /
+// withinBudget 逐值一致；兩邊各自被 g++ -Werror harness 真跑對照。
+int budgetedTimeoutMs(int estBytes, int baseMs) {
+    if (baseMs <= 0) return 0;
+    const int KiB = 100 * 1024;
+    const int MiB = 1024 * 1024;
+    int cap;
+    if (estBytes < KiB)      cap = 8000;
+    else if (estBytes < MiB) cap = 10000;
+    else                     cap = 12000;
+    return std::min(baseMs, cap);
+}
+
+int timeoutFor(const Source& s) { return budgetedTimeoutMs(s.estBytes, 18000); }
+
+int totalBudgetMs() { return 60000; }
+
+bool withinBudget(int elapsedMs, int budgetMs) {
+    if (elapsedMs < 0 || budgetMs <= 0) return false;
+    return elapsedMs < budgetMs;
+}
+
 std::string plan(bool fareAlreadyDoneToday, bool gmbAlreadyDoneToday) {
     std::ostringstream o;
     for (const auto& s : sources()) {

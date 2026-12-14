@@ -44,6 +44,27 @@ std::string report(bool busy, bool skipped, const std::string& message,
 std::string plan(bool fareAlreadyDoneToday, bool gmbAlreadyDoneToday = false);
 
 // ===================================================================
+// REFRESH_TIMEOUT_WIRING_20261214 — 把 hketa_refresh_policy.cpp 嘅
+// timeoutBudgetMs(estBytes, base) / totalBudgetMs 決策真正接落 runtime：
+// 之前 hketa_batch3.cpp 嘅 refresh 循環對**每個** URL 都用固定 18000 ms，
+// 而 policy 嘅 8/10/12 s 分級封頂 + 60 s 總預算只係決策規格、從未接線。
+// 實打 2026-12-14：static.data.gov.hk ROUTE_BUS.xml 403、GMB 500、
+// 早期 27–43 s 波動 → 固定 18 s 會令冷啟動白等；分級後細檔 8 s、
+// 中檔 10 s、大檔（1.6 MB / 5.3 MB）12 s，60 s 總預算一到即停，
+// 已落盤嘅快照照舊 serveCacheFirst 顯示（首屏 0 ms）。
+// 平行度刻意維持串行：refreshpolicy::parallelism() 明確
+// 「JNI AttachCurrentThread 未實機驗 → 串行」，唔擅自開並發。
+// ===================================================================
+/** 同 refreshpolicy::timeoutBudgetMs 逐值一致（兩個 harness 交叉驗證）。 */
+int budgetedTimeoutMs(int estBytes, int baseMs);
+/** 單一來源嘅實際 GET timeout；base 沿用既有 18000 ms。 */
+int timeoutFor(const Source& s);
+/** 同 refreshpolicy::totalBudgetMs 一致：60 s。 */
+int totalBudgetMs();
+/** 同 refreshpolicy::withinBudget 一致。 */
+bool withinBudget(int elapsedMs, int budgetMs);
+
+// ===================================================================
 // APP_PRIVATE_STORE_20261209 — 「線路更新下載所有官方東西，落喺任何
 // Android 7–17 (API 24–37) 裝置嘅**本 App 自己儲存**」嘅純決策層。
 // 全部相對路徑以 Application.filesDir 為根（由 nativeInit 設 gRoot），

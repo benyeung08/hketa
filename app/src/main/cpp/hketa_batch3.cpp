@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cctype>
 #include <cstdint>
 #include <cstdio>
@@ -781,7 +782,12 @@ static std::string invoke(const std::string& m, const std::vector<std::string>& 
     if (m == "catalogueJson") {
         for (const auto& u : split(at(a,1), RS)) {
             if (!safeUrl(u)) continue;
-            HttpResponse r = doHttp(baseGet(u, kAppUA, 18000, "application/json, text/plain, */*"));
+            // REFRESH_TIMEOUT_WIRING_20261214: 目錄 JSON failover 以前固定
+            // 18 s／URL，最壞 3 個 URL 白等 54 s；按中檔（100 KiB 門檻）
+            // 封頂 10 s，同 refreshpolicy::timeoutBudgetMs 一致。
+            HttpResponse r = doHttp(baseGet(
+                u, kAppUA, hketa::refresh::budgetedTimeoutMs(100 * 1024, 18000),
+                "application/json, text/plain, */*"));
             std::string body = parseResponse(r, u);
             if (!starts(body, "@ERR@")) { writeFile("route_data/" + at(a,0), body); return body; }
         }
@@ -856,7 +862,15 @@ static std::string invoke(const std::string& m, const std::vector<std::string>& 
         std::ostringstream sources;
         sources << "[";
         bool firstSrc = true;
+        // REFRESH_TIMEOUT_WIRING_20261214: 60 s 總預算，到點即停後續來源；
+        // 已成功落盤嘅快照照舊由 UI cache-first 顯示，首屏唔會被拖住。
+        const auto startedAt = std::chrono::steady_clock::now();
         for (const auto& s : hketa::refresh::sources()) {
+            const int elapsedMs = static_cast<int>(
+                std::chrono::duration_cast<std::chrono::milliseconds>(
+                    std::chrono::steady_clock::now() - startedAt).count());
+            if (!hketa::refresh::withinBudget(elapsedMs,
+                                              hketa::refresh::totalBudgetMs())) break;
             if (s.derived) continue;              // 由單站 API／路線派生，無 HTTP
             if (s.isFare && fareDone) continue;   // 車資同日已成功，慳 2.5MB
             if (s.isGmbGeo && gmbDone) continue;  // 小巴座標同日已成功，慳 0.76MB
@@ -864,7 +878,7 @@ static std::string invoke(const std::string& m, const std::vector<std::string>& 
             for (const auto& u : s.urls) {
                 if (!safeUrl(u)) continue;
                 HttpResponse resp = doHttp(baseGet(
-                    u, kAppUA, 18000,
+                    u, kAppUA, hketa::refresh::timeoutFor(s),
                     (s.isFare || s.isGmbGeo)
                         ? "text/xml, application/xml, */*"
                         : "application/json, text/plain, */*"));
