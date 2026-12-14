@@ -1,4 +1,4 @@
-# HK ETA v1.0.5 — 2026-12-09（今日）中英雙語 Release 說明
+# HK ETA v1.0.5 — 2026-12-14（今日）中英雙語 Release 說明
 
 > `v1.0.5` tag build 會自動用本檔作為該版本 Release 內文（`RELEASE_NOTES_${TAG}.md` → `body_path`），唔會誤用 `v1.0.4` 或更早嘅說明。
 > **版本已 bump（Version bump complete）**：`app/build.gradle.kts` 已係 `versionName = 1.0.5` / `versionCode = 6`；`update_pill.xml` 設計預覽、兩個 drift gate 同版本 checker 斷言已同步。
@@ -9,7 +9,7 @@
 ## 中文（繁體）
 ### 🆕 本版更新重點
 
-#### 📅 2026-12-09（今日）
+#### 📅 2026-12-14（今日）
 
 **① 效能 P0 實測落地（PERF_ETA_REFRESH_SERIAL）**
 
