@@ -19,6 +19,11 @@
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="traffic_news_cache.txt" />
+        <exclude domain="file" path="official_fares_live.txt" />
+        <exclude domain="file" path="stop_eta_cache" />
+        <!-- BACKUP_MIRROR_20261214: 轉機（摺疊／平板換機）都唔帶走
+             官方車資／ETA 快取／APK 更新檔，同 cloud-backup 排除集一致。 -->
+        <exclude domain="external" path="updates/" />
         <!-- getCacheDir() 本身唔喺備份範圍，唔需要額外 exclude domain -->
         <!-- SECURITY_BACKUP: 轉機都唔帶走聊天記錄 -->
         <exclude domain="sharedpref" path="hketa_chat.xml" />
