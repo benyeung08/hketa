@@ -8,6 +8,7 @@ on:
         default: 'hketa-FULL-repo-20261211L.zip'
 permissions:
   contents: write
+  workflows: write
 jobs:
   unzip:
     runs-on: ubuntu-latest
@@ -21,7 +22,7 @@ jobs:
         run: |
           set -e
           test -f "$ZIP" || { echo "::error::搵唔到 $ZIP，請先上載到 repo 根"; exit 1; }
-          unzip -o -q -DD "$ZIP" -d .
+          unzip -o -q -DD "$ZIP" -x '.github/workflows/build-apk.yml' -d .
           rm -f "$ZIP"
           git config user.name "hketa-ci"
           git config user.email "hketa-ci@users.noreply.github.com"
@@ -31,5 +32,5 @@ jobs:
           else
             git commit -m "unzip full repo resync [skip ci]"
             git push
-            echo "::notice::解壓完成，已 commit + push（-DD 唔還原 mtime，避開 utime 權限坑）"
+            echo "::notice::解壓完成，已 commit + push（排除 build-apk.yml；-DD 唔還原 mtime）"
           fi
