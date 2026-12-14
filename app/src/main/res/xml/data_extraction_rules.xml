@@ -12,14 +12,14 @@
         <exclude domain="file" path="traffic_news_cache.txt" />
         <exclude domain="file" path="official_fares_live.txt" />
         <exclude domain="file" path="stop_eta_cache" />
-        <exclude domain="cache" path="." />
+        <!-- getCacheDir() 本身唔喺 Auto Backup 範圍，唔需要額外 exclude domain -->
         <exclude domain="external" path="updates/" />
         <!-- SECURITY_BACKUP: 聊天本機訊息／服務端點唔上雲 -->
         <exclude domain="sharedpref" path="hketa_chat.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="traffic_news_cache.txt" />
-        <exclude domain="cache" path="." />
+        <!-- getCacheDir() 本身唔喺備份範圍，唔需要額外 exclude domain -->
         <!-- SECURITY_BACKUP: 轉機都唔帶走聊天記錄 -->
         <exclude domain="sharedpref" path="hketa_chat.xml" />
     </device-transfer>
