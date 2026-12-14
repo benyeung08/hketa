@@ -611,7 +611,7 @@ fun hketaXcRecommend(appDir: File): String {
         out.append(src, last, m.range.first)
         val nb = if (name in HKETA_NEEDS_ESCAPE && !body.contains("${'$'}{")) hketaEscape(body) else body
         if (nb != body) changed += 1
-        out.append("<string name="").append(name).append('"').append(attrs).append('>')
+        out.append("<string name=").append('"').append(name).append('"').append(attrs).append('>')
             .append(nb).append("</string>")
         last = m.range.last + 1
     }
