@@ -1,0 +1,35 @@
+name: Unzip full repo zip and commit
+on:
+  workflow_dispatch:
+    inputs:
+      zip:
+        description: '要解壓嘅 zip 檔名（放 repo 根）'
+        required: true
+        default: 'hketa-FULL-repo-20261211L.zip'
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Unzip and commit
+        env:
+          ZIP: ${{ inputs.zip }}
+        run: |
+          set -e
+          test -f "$ZIP" || { echo "::error::搵唔到 $ZIP，請先上載到 repo 根"; exit 1; }
+          unzip -o -q -DD "$ZIP" -d .
+          rm -f "$ZIP"
+          git config user.name "hketa-ci"
+          git config user.email "hketa-ci@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "::notice::解壓後同 HEAD 一致，唔使 commit"
+          else
+            git commit -m "unzip full repo resync [skip ci]"
+            git push
+            echo "::notice::解壓完成，已 commit + push（-DD 唔還原 mtime，避開 utime 權限坑）"
+          fi
