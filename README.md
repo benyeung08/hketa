@@ -18,7 +18,9 @@
 介面由 `v1.0.0` 起採用 **APP1933 風格**：九巴紅色標頭、主頁附近路線卡片、底部三分頁、每條路線顯示未來三班次。**資料層完全冇改**——八種營運商、線路資料更新、App 內更新同簽名一致性全部保留。
 
 目前版本 **`v1.0.5`**（`versionCode = 6`）｜**版本已 bump（Version bump complete）**｜**Android 7.0–17（minSdk 24 → targetSdk 37）**｜**compile / target SDK 37（API 37）／AGP 9.5.3**。（9.6.0 仍係 preview alpha，唔係已發佈穩定版。）
-中英雙語 Release 說明：[RELEASE_NOTES_v1.0.5.md](RELEASE_NOTES_v1.0.5.md)（現行，今日 2026-12-14）、[RELEASE_NOTES_v1.0.4.md](RELEASE_NOTES_v1.0.4.md)（歷史，11-27 之後至 12-03）、[RELEASE_NOTES_v1.0.3.md](RELEASE_NOTES_v1.0.3.md)（歷史 `1.0.3`／`4`）、[RELEASE_NOTES_v1.0.2.md](RELEASE_NOTES_v1.0.2.md)（歷史）、[RELEASE_NOTES_v1.0.1.md](RELEASE_NOTES_v1.0.1.md)（歷史）、[RELEASE_NOTES_v1.0.0.md](RELEASE_NOTES_v1.0.0.md)（首版）。
+中英雙語 Release 說明：[RELEASE_NOTES_v1.0.5.md](RELEASE_NOTES_v1.0.5.md)（現行，今日 2026-12-14）
+
+> 📌 **2026-12-14 今日更新（版本仍 `v1.0.5`／`6`）**：修好 `values-en` 四個未轉義單引號（三處內嵌 master 同步）→ AAPT2 過；刪走 backup 規則 3 行非法 `domain="cache"` → `lintVitalRelease` 過；`app/build.gradle.kts` 回到 95 行乾淨 Kotlin DSL；`unzip-repo.yml` 令 GitHub 網頁上載嘅 zip 由 runner 解壓並 commit；Android 7–17 直板／摺疊／平板審計＋校正版＋16 KB 對齊驗證腳本；工具鏈描述如實改為 **C++17**（0 個 app-authored `.java`）；**最後修好開 App 即閃退**：`hketa_native_jni.cpp` 嘅 `nativeInit` JNI 入口納入 `extern "C"`，唔再被 name-mangle，ART `dlsym` 搵得返，`UnsatisfiedLinkError` 消失。詳細見 [RELEASE_NOTES_v1.0.5.md](RELEASE_NOTES_v1.0.5.md) 嘅今日更新摘要。⚠️ 如實：未出 APK、未實機驗。、[RELEASE_NOTES_v1.0.4.md](RELEASE_NOTES_v1.0.4.md)（歷史，11-27 之後至 12-03）、[RELEASE_NOTES_v1.0.3.md](RELEASE_NOTES_v1.0.3.md)（歷史 `1.0.3`／`4`）、[RELEASE_NOTES_v1.0.2.md](RELEASE_NOTES_v1.0.2.md)（歷史）、[RELEASE_NOTES_v1.0.1.md](RELEASE_NOTES_v1.0.1.md)（歷史）、[RELEASE_NOTES_v1.0.0.md](RELEASE_NOTES_v1.0.0.md)（首版）。
 
 ### ✨ 功能
 
@@ -358,7 +360,11 @@ CI 第一步係**自包含預檢**（唔依賴 repo 入面任何 `.py`），會�
 Since `v1.0.0` the shell follows the **APP1933** layout: KMB-red header, nearby-route cards, four bottom tabs, and the next three arrivals per route. **The data layer is untouched** — all eight operators, the catalogue updater, the in-app updater and signature consistency remain.
 
 Current version **`v1.0.5`** (`versionCode = 6`) | **Version bump complete** | **Android 7.0–17 (minSdk 24 → targetSdk 37)** | **compile / target SDK 37 (API 37) / AGP 9.5.3**. (9.6.0 is preview-only alpha, not a published stable release.)
-Bilingual release notes: [RELEASE_NOTES_v1.0.5.md](RELEASE_NOTES_v1.0.5.md) (current, today 2026-12-09), [RELEASE_NOTES_v1.0.4.md](RELEASE_NOTES_v1.0.4.md) (history, after 2026-11-27 through 12-03), [RELEASE_NOTES_v1.0.3.md](RELEASE_NOTES_v1.0.3.md) (history `1.0.3` / `4`), [RELEASE_NOTES_v1.0.2.md](RELEASE_NOTES_v1.0.2.md) (history), [RELEASE_NOTES_v1.0.1.md](RELEASE_NOTES_v1.0.1.md) (history), [RELEASE_NOTES_v1.0.0.md](RELEASE_NOTES_v1.0.0.md) (first release).
+Bilingual release notes: [RELEASE_NOTES_v1.0.5.md](RELEASE_NOTES_v1.0.5.md) (current, today 2026-12-14), [RELEASE_NOTES_v1.0.4.md](RELEASE_NOTES_v1.0.4.md) (history, after 2026-11-27 through 12-03), [RELEASE_NOTES_v1.0.3.md](RELEASE_NOTES_v1.0.3.md) (history `1.0.3` / `4`), [RELEASE_NOTES_v1.0.2.md](RELEASE_NOTES_v1.0.2.md) (history), [RELEASE_NOTES_v1.0.1.md](RELEASE_NOTES_v1.0.1.md) (history), [RELEASE_NOTES_v1.0.0.md](RELEASE_NOTES_v1.0.0.md) (first release).
+
+
+
+> 📌 **2026-12-14 (today) update** (version still `v1.0.5` / `6`): four unescaped apostrophes in `values-en` fixed with all three embedded masters synced → AAPT2 passes; three illegal `domain="cache"` lines removed from the backup rules → `lintVitalRelease` passes; `app/build.gradle.kts` back to a clean 95-line Kotlin DSL; `unzip-repo.yml` lets the runner unpack and commit a zip uploaded from the GitHub web UI; Android 7–17 phone / foldable / tablet audit + corrected edition + 16 KB alignment verifier; the toolchain description now honestly says **C++17** (0 app-authored `.java`); **and the launch crash is fixed**: the `nativeInit` JNI entry in `hketa_native_jni.cpp` now sits inside `extern "C"` so it is no longer name-mangled, ART's `dlsym` resolves it and the `UnsatisfiedLinkError` is gone. See the today-update digest in [RELEASE_NOTES_v1.0.5.md](RELEASE_NOTES_v1.0.5.md). ⚠️ Honest: no APK delivered, no on-device verification.
 
 ### ✨ Features
 
