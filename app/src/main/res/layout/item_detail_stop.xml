@@ -1,0 +1,395 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  One stop in the APP1933 route-detail timeline:
+    ●  1. 海麗邨巴士總站 (SS667)
+    │     車資 $6.7（官方）
+    │        4  分鐘 15:30 預定班次
+    │       29  分鐘 15:55 預定班次
+    │       54  分鐘 16:20 預定班次
+  Only the selected (上車) stop expands the three arrivals.
+
+  PREDICT_LEFT_RAIL / RESTORE_APP1933_LAYOUT / APP1933_NUMBERS_ONLY /
+  APP1933_TRIP_ROW_SIZE / APP1933_STACKED_ROWS: the LEFT rail shows ONLY
+  the arrival text per downstream stop, pinned to the very left screen
+  edge. It keeps the reference "6 分鐘 11:27" sizes / colours EXACTLY
+  (big blue 25sp minutes + black 14sp "分鐘" + black 14sp "××:××", the
+  very same as the three expanded trip rows below), but is now STACKED
+  TOP / BOTTOM: top line = "6 分鐘" (number + unit side by side),
+  bottom line = "11:27". NO chip, NO label, NO surrounding box. The
+  pale "落車" chip in the reference is the alight feature, deliberately
+  NOT restored.
+
+  APP1933_FAR_LEFT: the arrival block touches the very left screen edge
+  (x = 0). The row root carries paddingStart = 0dp; the left rail stays
+  120dp and the right column marginStart stays 12dp, so 120 + 12 = 132dp
+  — exactly the same total as the previous 112 + 20, keeping stop names /
+  fares at exactly the same absolute x. The two stacked lines need less
+  width than the one-line row, so this extra 8dp is harmless (kept to
+  avoid another new/old layout mix). All TextViews carry start gravity.
+  EXCEPT THE ALIGHT FEATURE: the 落車 placeholders (tvAlight / tvAlightTime)
+  keep their exact ids, strings and bind behaviour; they are deliberately
+  NOT replaced, renamed or re-enabled, and no alighting time is invented.
+  No label string is rendered here. The earlier round reused the
+  existing bg_trip_chip drawable; it is no longer referenced by this row.
+  No new drawable, no new colour. NO_PREV_STOP_PREDICTION is enforced in
+  the adapter: rows BEFORE the boarding stop show NO prediction block at
+  all (not even the "暫無預計到站" placeholder).
+  NO_PREDICT_NA_REPEAT: a downstream stop with NO official ETA also hides
+  the whole block (honest empty), instead of repeating a two-line long
+  sentence on every stop.
+  ROUTE_FARES: tvFare still defaults to @string/detail_fare_na for the
+  preview, but the adapter binds the official TD FULL_FARE at runtime
+  (@string/detail_fare_value); a missing route honestly keeps "車資 —".
+
+  DETAIL_STOP_BLACK / DETAIL_ALL_BLACK: this row sits on a fixed WHITE
+  background. ALL text — stop names, fare, alight, minutes unit, clock and
+  tags — is now PURE BLACK (detail_stop_text / detail_aux_text are both
+  #000000). Neither colour flips to a near-white value in values-night, so
+  the whole list stays readable in dark mode too. Do NOT switch these back
+  to the generic theme text / muted colours. Blue detail_minutes numbers are
+  an intentional accent and stay blue.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/detailStopRoot"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:paddingStart="0dp"
+    android:paddingTop="12dp"
+    android:paddingEnd="12dp">
+
+    <!-- APP1933_FAR_LEFT / PREDICT_LEFT_RAIL：root paddingStart 歸零，
+          兩層「預計到站」同細 chip 由畫面 x=0 開始（對照截圖「落車
+          19:31」貼最左邊緣）；右欄 marginStart 補到 20dp，站名／車資
+          絕對位置完全不變。圓點／紅線仍喺左欄右半。
+          tvAlight / tvAlightTime（落車功能）原封不動留喺最頂。 -->
+    <LinearLayout
+        android:layout_width="120dp"
+        android:layout_height="match_parent"
+        android:orientation="horizontal">
+
+        <!-- RESTORE_APP1933_LAYOUT / APP1933_STACKED_ROWS: 左半只放
+             上下兩行「6 分鐘」／「11:27」（同圖字級），
+             右半 20dp 放圓點＋紅線。 -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvAlight"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/detail_alight"
+                android:textColor="@color/detail_aux_text"
+                android:textSize="9sp" />
+
+            <TextView
+                android:id="@+id/tvAlightTime"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@string/detail_na"
+                android:textColor="@color/detail_aux_text"
+                android:textSize="10sp" />
+
+            <!-- PREDICT_LEFT_RAIL / APP1933_STACKED_ROWS：
+                 用戶要求「顯示改上下」：**上下兩行**，字級／顏色沿用
+                 對照圖「6 分鐘 11:27」同下面三班次 trip row ——
+                 上行「6 分鐘」（藍色 25sp 分鐘數 ＋ 黑色 14sp「分鐘」
+                 水平並排），下行黑色 14sp「11:27」。
+                 左側仍**冇任何 chip／標籤／外框**；對照圖粒「落車」
+                 灰 chip 屬落車功能，唔還原。數字係官方即時 ETA，
+                 唔係推算；冇回報就顯示 detail_predict_na「—」。
+                 NO_PREV_STOP_PREDICTION：上車站之前嘅站由 adapter
+                 成個區塊 GONE，連「—」都唔顯示。
+                 ⚠️ tvAlight / tvAlightTime 嘅 id、字串同 bind 行為
+                 完全冇郁，唔捏造落車時間。 -->
+            <LinearLayout
+                android:id="@+id/predictContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="start"
+                android:layout_marginTop="6dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:id="@+id/predictRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="start"
+                    android:gravity="start"
+                    android:orientation="vertical">
+
+                    <!-- 上行：「6 分鐘」 -->
+                    <LinearLayout
+                        android:id="@+id/predictMinRow"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="start"
+                        android:gravity="start|center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/tvPredictMin"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:gravity="start"
+                            android:textColor="@color/detail_minutes"
+                            android:textSize="25sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvPredictUnit"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:gravity="start"
+                            android:text="@string/detail_predict_unit"
+                            android:textColor="@color/detail_aux_text"
+                            android:textSize="14sp" />
+                    </LinearLayout>
+
+                    <!-- 下行：「11:27」 -->
+                    <TextView
+                        android:id="@+id/tvPredictClock"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:gravity="start"
+                        android:textColor="@color/detail_aux_text"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <!-- NO_PREDICT_NA_REPEAT: 後備 view 只留一個細「—」、
+                     wrap_content＋單字元「—」唔會換行；預設 GONE，官方未回報時由
+                     bindPrediction 成個 predictContainer 留空，唔再
+                     逐站顯示兩行長句「暫無預計到站（官方未回報）」。 -->
+                <TextView
+                    android:id="@+id/tvPredictNa"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/detail_na"
+                    android:textColor="@color/detail_aux_text"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <!-- 時間軸圓點＋紅線：唯一嘅 detailDot，adapter 靠 id 切換紅／灰。 -->
+        <LinearLayout
+            android:layout_width="20dp"
+            android:layout_height="match_parent"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <View
+                android:id="@+id/detailDot"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_marginTop="4dp"
+                android:background="@drawable/bg_detail_dot_off" />
+
+            <View
+                android:layout_width="3dp"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:background="@color/brand" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:paddingBottom="12dp">
+
+        <TextView
+            android:id="@+id/tvStopTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="1. 海麗邨巴士總站 (SS667)"
+            android:textColor="@color/detail_stop_text"
+            android:textSize="19sp" />
+
+        <TextView
+            android:id="@+id/tvFare"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="@string/detail_fare_na"
+            android:textColor="@color/detail_aux_text"
+            android:textSize="12sp" />
+
+        <!-- LOOP_TERMINI：循環線第一個站「未開出班次」／最尾一個站
+             「未到站班次」。只係狀態標籤，唔取代官方 ETA 三分鐘／時鐘。 -->
+        <TextView
+            android:id="@+id/tvStopPhase"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:textColor="@color/detail_aux_text"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <!-- 三班次：只喺上車站展開 -->
+        <LinearLayout
+            android:id="@+id/tripContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/tripRow1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingTop="5dp"
+                android:paddingBottom="5dp">
+
+                <TextView
+                    android:id="@+id/tripMin1"
+                    android:layout_width="52dp"
+                    android:layout_height="wrap_content"
+                    android:text="4"
+                    android:textColor="@color/detail_minutes"
+                    android:textSize="25sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/unit_minutes"
+                    android:textColor="@color/detail_aux_text"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/tripClock1"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:textColor="@color/detail_aux_text"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/tripTag1"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="10dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:textColor="@color/detail_aux_text"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/tripRow2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingTop="5dp"
+                android:paddingBottom="5dp">
+
+                <TextView
+                    android:id="@+id/tripMin2"
+                    android:layout_width="52dp"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/detail_minutes"
+                    android:textSize="25sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/unit_minutes"
+                    android:textColor="@color/detail_aux_text"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/tripClock2"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:textColor="@color/detail_aux_text"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/tripTag2"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="10dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:textColor="@color/detail_aux_text"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/tripRow3"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingTop="5dp"
+                android:paddingBottom="5dp">
+
+                <TextView
+                    android:id="@+id/tripMin3"
+                    android:layout_width="52dp"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/detail_minutes"
+                    android:textSize="25sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/unit_minutes"
+                    android:textColor="@color/detail_aux_text"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/tripClock3"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:textColor="@color/detail_aux_text"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/tripTag3"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="10dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:textColor="@color/detail_aux_text"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvNoEta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="6dp"
+                android:text="@string/detail_no_eta"
+                android:textColor="@color/detail_aux_text"
+                android:textSize="12sp"
+                android:visibility="gone" />
+        </LinearLayout>
+    </LinearLayout>
+
+</LinearLayout>

@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- NO_NETWORK_GATE：網絡能力由系統權限宣告，App 內唔會再用
+         ConnectivityManager / NetworkCapabilities 預先檢查「有冇網」、
+         Wi-Fi 或流動數據去擋低任何功能；請求成敗交畀實際連線如實回報。 -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- In-app APK update: user-initiated install via the system installer. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- APP_UPDATE_NOTIFY: Android 13+ (API 33) 起發通知要 runtime permission。
+         未授予時 App 只保留設定頁 badge，唔彈權限對話框、唔 crash；
+         用戶喺「更新應用程式」區撳開關／狀態列先至主動請求。 -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- VULKAN_FIRST: 用户改口 —— 有 Vulkan 嘅裝置直接用 Vulkan，
+         只有無 Vulkan 嘅裝置先用 Android OpenGL ES。
+         ⚠️ 必須 required="false"：上一輪 required="true" 會令無 Vulkan
+         裝置根本裝唔到，咁就冇得 fallback。API 24 (Android 7.0) 起有 Vulkan。 -->
+    <uses-feature android:name="android.hardware.vulkan.version"
+                  android:version="0x400000"
+                  android:required="false" />
+    <uses-feature android:name="android.hardware.vulkan.level"
+                  android:version="0"
+                  android:required="false" />
+
+    <application
+        android:name=".ui.HkEtaApp"
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.HkEta"
+        android:usesCleartextTraffic="false">
+
+        <activity
+            android:name=".ui.MainActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|touchscreen|colorMode|density|fontScale|uiMode"
+            android:resizeableActivity="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".ui.SettingsActivity"
+            android:exported="false"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:label="@string/settings_title"
+            android:parentActivityName=".ui.MainActivity" />
+
+        <!-- Home nearby-route card -> APP1933 route detail, NO map view. -->
+        <activity
+            android:name=".ui.RouteDetailActivity"
+            android:exported="false"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:label="@string/detail_title"
+            android:parentActivityName=".ui.MainActivity" />
+
+        <!-- FLIGHT_PAGE: 獨立航班資料頁（官方機場管理局開放數據）。
+             唔係第 6 粒導航 tab；由「關於應用程式」頁按鈕進入。 -->
+        <activity
+            android:name=".ui.FlightActivity"
+            android:exported="false"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:label="@string/flight_title"
+            android:parentActivityName=".ui.MainActivity" />
+
+        <!-- ONLINE_CHAT: 玻璃欄第 7 粒「聊天」嘅獨立頁；鍵盤 adjustResize。 -->
+        <activity
+            android:name=".ui.ChatActivity"
+            android:exported="false"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:label="@string/chat_title"
+            android:parentActivityName=".ui.MainActivity"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- VULKAN_FIRST: 獨立 Android Vulkan / GLES 自繪入口。
+             framework 嘅 android.app.NativeActivity 會 dlopen libhketa_vulkan.so
+             並呼叫 ANativeActivity_onCreate；App 側零 Java。有 Vulkan 行
+             VK_KHR_android_surface + VK_KHR_swapchain；無 Vulkan 先降級
+             EGL + OpenGL ES 2.0（同一個 ANativeWindow）。
+             刻意唔搶 launcher：現有六頁 View UI 仍由 MainActivity 啟動。 -->
+        <activity
+            android:name="android.app.NativeActivity"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density|uiMode">
+            <meta-data
+                android:name="android.app.lib_name"
+                android:value="hketa_vulkan" />
+        </activity>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="hk.eta.app.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+    </application>
+
+</manifest>

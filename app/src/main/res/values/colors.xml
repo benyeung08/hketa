@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- APP1933-style KMB red (data layer still covers all 8 operators). -->
+    <color name="brand">#D2232A</color>
+    <color name="brand_dark">#A5181E</color>
+    <color name="accent">#FFB020</color>
+    <color name="eta_number">#D2232A</color>
+    <color name="route_badge">#FDECEC</color>
+    <color name="divider">#E3E8EF</color>
+    <color name="surface">#F4F7FB</color>
+    <color name="card">#FFFFFF</color>
+    <color name="text">#1A2230</color>
+    <color name="muted">#6B7787</color>
+    <color name="kmb">#C62828</color>
+    <color name="ctb">#0B5FA5</color>
+    <color name="nlb">#D96A2B</color>
+    <color name="gmb">#2E7D4F</color>
+    <color name="mtr">#B81C2B</color>
+    <color name="lrt">#7A4B9E</color>
+    <color name="mtrb">#136C8C</color>
+    <color name="arriving">#1B8A4B</color>
+    <color name="input_bg">#EEF2F7</color>
+    <!-- APP1933 route-search keypad -->
+    <color name="keypad_bg">#4C7284</color>
+    <color name="keypad_key">#FFFFFF</color>
+    <color name="keypad_text">#26333D</color>
+    <color name="keypad_muted">#C7D7DE</color>
+    <color name="search_result_hint">#9AA6B2</color>
+    <!-- 設定頁「更新應用程式」深色版本膠囊 -->
+    <color name="pill_bg">#252A31</color>
+    <color name="pill_text">#FFFFFF</color>
+    <color name="pill_muted">#AEB7C2</color>
+    <!-- 設定頁免責聲明卡（對照截圖）／懸浮液態玻璃導航欄 -->
+    <color name="disclaimer_text">#9AA9BC</color>
+    <color name="glass_tab_text">#FFFFFF</color>
+    <color name="glass_tab_muted">#C3CEDA</color>
+    <!-- 對照截圖：選中藍字／圖示，未選中淺灰 -->
+    <color name="nav_tab_active">#4A9EFF</color>
+    <color name="nav_tab_muted">#A8B0BA</color>
+    <!-- 路線詳情頁三班次分鐘（對照截圖深藍） -->
+    <color name="detail_minutes">#1A4E8C</color>
+    <!-- DETAIL_STOP_BLACK / DETAIL_ALL_BLACK: the route-detail screen has a
+         fixed WHITE background. Generic @color/text / @color/muted flip to
+         near-white in values-night, which made stop names AND every auxiliary
+         label (fare / alight / minutes / clock / map label) invisible on white.
+         BOTH colours are now PURE BLACK and are deliberately duplicated in
+         values-night with the SAME value, so the whole detail screen stays
+         black-on-white in EVERY system theme. -->
+    <color name="detail_stop_text">#000000</color>
+    <color name="detail_aux_text">#000000</color>
+    <!-- SEARCH_UI_2026-11-23: 對照截圖嘅固定深色搜尋頁。
+         刻意唔喺 values-night 覆寫：呢頁要同截圖一樣深灰黑＋綠色，
+         其餘分頁仍然跟隨系統深色／淺色。 -->
+    <color name="search_bg">#1D1D1F</color>
+    <color name="search_field_bg">#2C2C2E</color>
+    <color name="search_green">#3DDC84</color>
+    <color name="search_green_soft">#DDF5E7</color>
+    <color name="search_green_text">#1B6B3A</color>
+    <color name="search_text">#F2F2F7</color>
+    <color name="search_muted">#AEAEB2</color>
+    <color name="search_hint">#8E8E93</color>
+    <color name="search_divider">#48484A</color>
+    <color name="search_chip_border">#D9DEE4</color>
+</resources>
