@@ -124,8 +124,10 @@ Java_hk_eta_app_api_HketaNative_adapterCount(JNIEnv*, jclass) {
     return hketa::adapterCount();
 }
 
-}  // extern "C"
-
+// HKETA_JNI_NATIVEINIT_FIX_20261214: nativeInit 必須留喺 extern "C" 入面。
+// C++ 唔喺 extern "C" 會 name-mangle 成 _Z42Java_..._nativeInit...，
+// ART 用 dlsym 搵 Java_hk_eta_app_api_HketaNative_nativeInit 會搵唔到，
+// HkEtaApp.onCreate() 第一句就 UnsatisfiedLinkError -> 一開 App 即閃退。
 JNIEXPORT void JNICALL
 Java_hk_eta_app_api_HketaNative_nativeInit(JNIEnv* env, jclass, jstring root) {
     // UTF-16 round-trip, same convention as hk_flights_jni.cpp: never use
@@ -163,3 +165,5 @@ Java_hk_eta_app_api_HketaNative_nativeInit(JNIEnv* env, jclass, jstring root) {
     }
     hketa::batch3::setJniEnv(env);
 }
+
+}  // extern "C"
