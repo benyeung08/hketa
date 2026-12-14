@@ -156,11 +156,11 @@
 
 ### 🆕 Highlights
 
-#### 📅 2026-12-09 (today)
+#### 📅 2026-12-14 (today)
 
 **① Perf P0 landed (PERF_ETA_REFRESH_SERIAL)**
 
-- **📌 Scope: 2026-12-06 (after v1.0.4) through 2026-12-09 (today)**: this file covers the **twelve groups** finished on 2026-12-06 plus the version bump, after `v1.0.4` (`1.0.4` / `5`, the thirteen groups from after 2026-11-27 through 2026-12-02); the Version boundary is defined here (V105_VERSION_BUMP). Groups ④, ⑤, ⑥, ⑦, ⑧, ⑨, ⑩, ⑪ and ⑫ are the same-day fixes for your image 60, the fare issue, the automatic fare sync, the auto-download timing, the two official open-data tabs, app-update notifications, the About-page download stats, the English + Simplified Chinese option and the standalone flight-information page — since `v1.0.5` has no tag and no APK yet, it is folded into this release rather than bumping again.
+- **📌 Scope: 2026-12-3 (after v1.0.4) through 2026-12-14 (today)**: this file covers the **twelve groups** finished on 2026-12-06 plus the version bump, after `v1.0.4` (`1.0.4` / `5`, the thirteen groups from after 2026-11-27 through 2026-12-02); the Version boundary is defined here (V105_VERSION_BUMP). Groups ④, ⑤, ⑥, ⑦, ⑧, ⑨, ⑩, ⑪ and ⑫ are the same-day fixes for your image 60, the fare issue, the automatic fare sync, the auto-download timing, the two official open-data tabs, app-update notifications, the About-page download stats, the English + Simplified Chinese option and the standalone flight-information page — since `v1.0.5` has no tag and no APK yet, it is folded into this release rather than bumping again.
 - **🔗 Hand-off**: [RELEASE_NOTES_v1.0.4.md](RELEASE_NOTES_v1.0.4.md) was later synced through 12-03 as a "then-current" historical snapshot — not one of its bullets was edited, only an opening hand-off note was added; [RELEASE_NOTES_v1.0.3.md](RELEASE_NOTES_v1.0.3.md) and older notes keep their original wording too.
 - **🧵 One ETA refresh chain**: `etaRefreshJob` keeps **exactly one** foreground auto-refresh alive; the old 30s tick started a new round while the 2000 m radius round (~524 stop aliases, 44 batches × 1.73 s ≈ 81 s) was still running — 3 overlapping rounds / 1572 in-flight HTTP calls, 429s and stale results overwriting fresh ones. Now `refreshVisibleEta()` skips a tick when `running.isActive`, and `launchEtaRefresh()` cancels the previous job.
 - **🛡 Cancellation propagates correctly**: four `catch(Exception)` blocks now do `if (e is CancellationException) throw e`, so a superseded chain no longer patches "load failed" over the newer result; `onBackground()` / `onCleared()` cancel it too.
