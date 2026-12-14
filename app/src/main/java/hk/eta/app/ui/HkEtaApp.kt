@@ -24,23 +24,70 @@ import kotlinx.coroutines.launch
 class HkEtaApp : Application() {
     override fun onCreate() {
         super.onCreate()
-        hk.eta.app.api.HketaNative.nativeInit(filesDir.absolutePath)
-        // LANGUAGE_SWITCH: 先決定語言，再啟動任何會顯示字串嘅工作。
-        LocaleHelper.init(this)
-        RouteDataStore.init(this)
-        // COLD_START_NO_MAIN_THREAD_IO / GMB_NEARBY: 舊版喺 Application.onCreate
-        // 主線程同步複製 4,777 站目錄（StrictMode diskRead + 冷啟動第一幀延遲）。
-        // 而家連同官方目錄 refresh 一齊落 IO；EtaViewModel.gmbStopOptions()
-        // 喺真正查 GeoStops 之前會喺 IO 線程冪等 ensure() 一次，無競態。
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            try {
-                GmbNearbyCatalog.ensure(this@HkEtaApp)
-                CatalogueRefreshRunner.runOnce(this@HkEtaApp)
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                // Silent: a failed catalogue update must never disturb startup.
+        // STARTUP_CRASH_GUARD_20261215: 之前十幾輪只做靜態符號對帳，從未喺
+        // runtime 證實 dlopen 成功。UnsatisfiedLinkError / ExceptionInInitializerError
+        // / ClassNotFoundException 全部係 Error 而唔係 Exception，catch(Exception)
+        // 接唔住 -> Application.onCreate 拋 Error -> 一開 App 即黑屏閃退。
+        // 呢度捕 Throwable：唔再閃退，並把完整堆疊落盤 + 顯示可讀原因，
+        // 等真因可以被讀走，唔使再估第 N 個根因。
+        installStartupCrashGuard()
+        try {
+            hk.eta.app.api.HketaNative.nativeInit(filesDir.absolutePath)
+            // LANGUAGE_SWITCH: 先決定語言，再啟動任何會顯示字串嘅工作。
+            LocaleHelper.init(this)
+            RouteDataStore.init(this)
+            // COLD_START_NO_MAIN_THREAD_IO / GMB_NEARBY: 舊版喺 Application.onCreate
+            // 主線程同步複製 4,777 站目錄（StrictMode diskRead + 冷啟動第一幀延遲）。
+            // 而家連同官方目錄 refresh 一齊落 IO；EtaViewModel.gmbStopOptions()
+            // 喺真正查 GeoStops 之前會喺 IO 線程冪等 ensure() 一次，無競態。
+            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                try {
+                    GmbNearbyCatalog.ensure(this@HkEtaApp)
+                    CatalogueRefreshRunner.runOnce(this@HkEtaApp)
+                } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    // Silent: a failed catalogue update must never disturb startup.
+                }
             }
+        } catch (t: Throwable) {
+            reportStartupFailure("onCreate", t)
         }
+    }
+
+    /** 任何漏出 onCreate 嘅 Throwable 都寫入本 App 私有檔，下次開可讀。 */
+    private fun installStartupCrashGuard() {
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+            try { reportStartupFailure("uncaught:" + thread.name, throwable) } catch (_: Throwable) {}
+            previous?.uncaughtException(thread, throwable)
+        }
+    }
+
+    /** 完整堆疊落 filesDir/hketa_startup_crash.txt；同時 Toast 一個可讀原因。 */
+    private fun reportStartupFailure(stage: String, t: Throwable) {
+        val detail = buildString {
+            append("HKETA_STARTUP_FAILURE\n")
+            append("stage=").append(stage).append('\n')
+            append("class=").append(t.javaClass.name).append('\n')
+            append("message=").append(t.message ?: "(null)").append('\n')
+            append(t.stackTraceToString())
+        }
+        try {
+            java.io.File(filesDir, "hketa_startup_crash.txt").writeText(detail)
+        } catch (_: Throwable) {}
+        try {
+            android.util.Log.e("HKETA_STARTUP", detail)
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                try {
+                    android.widget.Toast.makeText(
+                        applicationContext,
+                        "HK ETA 啟動失敗：" + t.javaClass.simpleName +
+                            "（詳情已存 hketa_startup_crash.txt）",
+                        android.widget.Toast.LENGTH_LONG
+                    ).show()
+                } catch (_: Throwable) {}
+            }
+        } catch (_: Throwable) {}
     }
 }
 
