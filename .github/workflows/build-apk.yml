@@ -762,6 +762,17 @@ jobs:
             cp "$APK" "hketa-${GITHUB_REF_NAME}-release.apk"
           fi
           ls -l hketa-release.apk
+          # HKETA_APK_RUNTIME_AUDIT_20261215: 「CI 全綠但真機一開即死」唯一
+          # 剩低嘅打包層候選，而家每個 run 實證，唔使 adb／唔使估。
+          # 官方要求兩層：未壓縮 .so 嘅 ZIP entry 16 KB 對齊 +
+          # 64-bit ELF 每個 PT_LOAD p_align >= 0x4000（2**14）。
+          python3 scripts/verify_16kb_alignment.py hketa-release.apk
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          if [ -x "$SDK/build-tools/36.0.0/zipalign" ]; then
+            set -o pipefail
+            "$SDK/build-tools/36.0.0/zipalign" -c -P 16 -v 4 hketa-release.apk | tail -3
+          fi
+          echo "HKETA_APK_16KB_AUDIT_OK" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Show real Gradle error (release)
         if: failure() && steps.assemble_release.outcome == 'failure'
