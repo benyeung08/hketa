@@ -29,6 +29,16 @@ import java.util.Locale
  */
 object LocaleHelper {
 
+    /**
+     * NO_CONSTRUCTION_NATIVE_20261215：attachBaseContext 係 Activity **構造期**、
+     * 早過 super.onCreate、亦喺 Application 任何 try 之外。舊版 wrap() 行
+     * init() -> L10n.setTag -> HketaNative.invoke，再行 L10n.tag() 又 invoke 一次；
+     * native 一失敗就喺第一幀之前拋 Error（連診斷頁都來不及 show）。
+     * 而家語言 tag 完全由純 Kotlin 本地狀態決定，構造期 0 個 native 呼叫；
+     * 對 native 嘅同步只喺 HkEtaApp.onCreate 確認 nativeInit 成功之後做。
+     */
+    @Volatile private var currentTag: String = "zh-Hant"
+
     const val MODE_SYSTEM = "system"
     const val MODE_ZH = "zh-Hant"
     const val MODE_ZH_HANS = "zh-Hans"
@@ -82,20 +92,26 @@ object LocaleHelper {
         else -> Locale.TRADITIONAL_CHINESE
     }
 
-    /** Called by HkEtaApp.onCreate and by every Activity#attachBaseContext. */
+    /** Pure decision only — NO native call. Safe in attachBaseContext. */
     fun init(c: Context) {
-        L10n.setTag(resolve(c, mode(c)))
+        currentTag = resolve(c, mode(c))
+    }
+
+    /** 唯一對 native 嘅同步點；只在 nativeInit 成功後／runCatching 內呼叫。 */
+    fun syncL10n() {
+        try { L10n.setTag(currentTag) } catch (_: Throwable) {}
     }
 
     fun setMode(c: Context, m: String) {
         val safe = if (m in MODES) m else MODE_SYSTEM
         prefs(c).edit().putString(KEY, safe).apply()
-        L10n.setTag(resolve(c, safe))
+        currentTag = resolve(c, safe)
+        syncL10n()
     }
 
     fun wrap(base: Context): Context {
         init(base)
-        val loc = localeFor(L10n.tag())
+        val loc = localeFor(currentTag)
         val cfg = Configuration(base.resources.configuration)
         cfg.setLocale(loc)
         cfg.setLayoutDirection(loc)

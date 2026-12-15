@@ -59,7 +59,10 @@ class HkEtaApp : Application() {
                 return
             }
             // LANGUAGE_SWITCH: 先決定語言，再啟動任何會顯示字串嘅工作。
+            // NO_CONSTRUCTION_NATIVE_20261215: init 只計純 Kotlin tag（零 native），
+            // syncL10n 先至喺確認 nativeInit 成功之後同步去 C++ 層。
             LocaleHelper.init(this)
+            LocaleHelper.syncL10n()
             RouteDataStore.init(this)
             // COLD_START_NO_MAIN_THREAD_IO / GMB_NEARBY: 舊版喺 Application.onCreate
             // 主線程同步複製 4,777 站目錄（StrictMode diskRead + 冷啟動第一幀延遲）。
@@ -75,6 +78,12 @@ class HkEtaApp : Application() {
                 }
             }
         } catch (t: Throwable) {
+            // NO_CONSTRUCTION_NATIVE_20261215: 舊版呢度只 report 唔降 flag ->
+            // MainActivity 仍以為 native 就緒，attachBaseContext 再撞一次已失敗嘅
+            // HketaNative，喺 super.onCreate 之前拋 Error = 無頁面。而家任何
+            // Application 階段失敗都即刻降級去診斷頁。
+            nativeReady = false
+            nativeFailure = "onCreate: " + t.javaClass.name + ": " + (t.message ?: "(null)")
             reportStartupFailure("onCreate", t)
         }
     }

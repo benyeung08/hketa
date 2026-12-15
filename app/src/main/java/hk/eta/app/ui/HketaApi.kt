@@ -9,7 +9,7 @@ import org.json.*
  * HKETA_API_MERGED / HKETA_API_CLEAN / KOTLINC_VERIFIED — 零決策 JVM 符號殼（由 C++ 重建）。
  *
  * 25 個 object 同名同 package，844 個呼叫點一個都冇改。
- * 每個 public fun 都係一行 delegate：HketaNative.invoke() ->
+ * 每個 public fun 都係一行 delegate：HketaNative.safe() ->
  * libhketa.so（C++17 決策）-> HketaCodec 解回型別。業務決策 100% 喺 C++。
  * 舊轉譯器損壞嘅 4,548 行已歸檔到 api 資料夾 .cpp 嘅
  * HKETA_DELEGATE raw string，只供 static needle 對照，唔會編譯。
@@ -19,6 +19,16 @@ import org.json.*
 // ===== HketaNative.kt =====
 object HketaNative {
     init { System.loadLibrary("hketa") }
+
+    /**
+     * GRACEFUL_NATIVE_20261215：任何 UI 層嘅 native 呼叫都唔准變成未捕獲 Error。
+     * 改名會破壞 8 個 Java_hk_eta_app_api_HketaNative_* JNI 符號，所以保留
+     * external invoke 原名，只喺 Kotlin 側加一層 Throwable 守衛；失敗回 ""，
+     * 由各 object 既有嘅空值／fallback 路徑如實顯示「暫無資料」，唔殺進程。
+     */
+    fun safe(cls: String, method: String, args: Array<out String>): String = try {
+        invoke(cls, method, args)
+    } catch (t: Throwable) { "" }
 
     @JvmStatic external fun status(cls: String): String
     @JvmStatic external fun invoke(cls: String, method: String, args: Array<out String>): String
@@ -133,7 +143,7 @@ object HketaCodec {
 // ===== AppUpdate.kt =====
 object AppUpdate {
 
-    private fun call(m: String, vararg a: String): String = HketaNative.invoke("AppUpdate", m, a)
+    private fun call(m: String, vararg a: String): String = HketaNative.safe("AppUpdate", m, a)
 
     data class Release(
         val tag: String,
@@ -181,7 +191,7 @@ object AppUpdate {
 // ===== AuditFixes.kt =====
 object AuditFixes {
 
-    private fun call(m: String, vararg a: String): String = HketaNative.invoke("AuditFixes", m, a)
+    private fun call(m: String, vararg a: String): String = HketaNative.safe("AuditFixes", m, a)
 
     // HKETA_MEMBER_PATCH — 補齊 844 呼叫點用到嘅常數／nested 符號
     object SelectedIndex {
@@ -197,7 +207,7 @@ object AuditFixes {
 // ===== CircularRoutes.kt =====
 object CircularRoutes {
 
-    private fun call(m: String, vararg a: String): String = HketaNative.invoke("CircularRoutes", m, a)
+    private fun call(m: String, vararg a: String): String = HketaNative.safe("CircularRoutes", m, a)
 
     data class Issue(
         val stopId: String,
@@ -271,7 +281,7 @@ object CircularRoutes {
 // ===== CrossingWait.kt =====
 object CrossingWait {
 
-    private fun call(m: String, vararg a: String): String = HketaNative.invoke("CrossingWait", m, a)
+    private fun call(m: String, vararg a: String): String = HketaNative.safe("CrossingWait", m, a)
 
     // CONTRACT_REBUILD: from hketa_batch1.cpp crossing::Row
     // {code,nameZh,nameEn,arrival,departure,reported} + Row::worst().
@@ -318,7 +328,7 @@ object CrossingWait {
 // ===== EtaModels.kt =====
 object EtaModels {
 
-    private fun call(m: String, vararg a: String): String = HketaNative.invoke("EtaModels", m, a)
+    private fun call(m: String, vararg a: String): String = HketaNative.safe("EtaModels", m, a)
 
     data class StopOption(
         val company: String,
@@ -389,7 +399,7 @@ object EtaModels {
 // ===== EtaRepository.kt =====
 object EtaRepository {
 
-    private fun call(m: String, vararg a: String): String = HketaNative.invoke("EtaRepository", m, a)
+    private fun call(m: String, vararg a: String): String = HketaNative.safe("EtaRepository", m, a)
 
     data class GmbVariant(
         val routeId: String,
@@ -446,7 +456,7 @@ object EtaRepository {
 // ===== GeoStops.kt =====
 object GeoStops {
 
-    private fun call(m: String, vararg a: String): String = HketaNative.invoke("GeoStops", m, a)
+    private fun call(m: String, vararg a: String): String = HketaNative.safe("GeoStops", m, a)
 
     data class NearStop(
         val company: String,
@@ -496,7 +506,7 @@ object GeoStops {
 // ===== GithubInstallStats.kt =====
 object GithubInstallStats {
 
-    private fun call(m: String, vararg a: String): String = HketaNative.invoke("GithubInstallStats", m, a)
+    private fun call(m: String, vararg a: String): String = HketaNative.safe("GithubInstallStats", m, a)
 
     data class Result(
         val count: Long,
@@ -541,7 +551,7 @@ object GithubInstallStats {
 // ===== GmbCircularEta.kt =====
 object GmbCircularEta {
 
-    private fun call(m: String, vararg a: String): String = HketaNative.invoke("GmbCircularEta", m, a)
+    private fun call(m: String, vararg a: String): String = HketaNative.safe("GmbCircularEta", m, a)
 
     data class Raw(
         val group: String,
@@ -574,7 +584,7 @@ object GmbCircularEta {
 // ===== GovServiceHours.kt =====
 object GovServiceHours {
 
-    private fun call(m: String, vararg a: String): String = HketaNative.invoke("GovServiceHours", m, a)
+    private fun call(m: String, vararg a: String): String = HketaNative.safe("GovServiceHours", m, a)
 
     data class Headway(
         val start: String,
@@ -673,7 +683,7 @@ object HkFlightsNative {
 
     init { System.loadLibrary("hkflights") }
 
-    private fun call(m: String, vararg a: String): String = HketaNative.invoke("HkFlightsNative", m, a)
+    private fun call(m: String, vararg a: String): String = HketaNative.safe("HkFlightsNative", m, a)
 
     // HKETA_MEMBER_PATCH — 補齊 844 呼叫點用到嘅常數／nested 符號
     @JvmStatic external fun dateBack(nowMs: Long, daysBack: Int): String
@@ -690,13 +700,13 @@ object HkFlightsNative {
 // ===== HttpJson.kt =====
 object HttpJson {
 
-    private fun call(m: String, vararg a: String): String = HketaNative.invoke("HttpJson", m, a)
+    private fun call(m: String, vararg a: String): String = HketaNative.safe("HttpJson", m, a)
 
     fun get(url: String): String = call("get", url.toString())
     /** UI 有 4 參形式：get(url, userAgent, timeoutMs, accept)。
      *  參數 packed 後交 C++ HttpJson 模組，唔喺 Kotlin 做決策。 */
     fun get(url: String, vararg extra: Any): String =
-        HketaNative.invoke("HttpJson", "get",
+        HketaNative.safe("HttpJson", "get",
             arrayOf(url) + extra.map { it.toString() }.toTypedArray())
     /** ONLINE_CHAT: POST + JSON body；傳輸／TLS 由 C++17 postJson 承接。 */
     fun postJson(url: String, body: String): String = call("postJson", url, body)
@@ -706,7 +716,7 @@ object HttpJson {
 // ===== JointRoutes.kt =====
 object JointRoutes {
 
-    private fun call(m: String, vararg a: String): String = HketaNative.invoke("JointRoutes", m, a)
+    private fun call(m: String, vararg a: String): String = HketaNative.safe("JointRoutes", m, a)
 
     fun isJointCompany(company: String): Boolean = HketaCodec.asBool(call("isJointCompany", company.toString()))
     fun preferKmbStops(stops: List<EtaModels.StopOption>): MutableList<EtaModels.StopOption> = HketaCodec.listOf<EtaModels.StopOption>(call("preferKmbStops", stops.toString()))
@@ -722,7 +732,7 @@ object JointRoutes {
 // ===== L10n.kt =====
 object L10n {
 
-    private fun call(m: String, vararg a: String): String = HketaNative.invoke("L10n", m, a)
+    private fun call(m: String, vararg a: String): String = HketaNative.safe("L10n", m, a)
 
     fun setTag(t: String): Unit = call("setTag", t.toString()).let { }
     fun tag(): String = call("tag")
@@ -739,7 +749,7 @@ object L10n {
 // ===== LocalServiceHours.kt =====
 object LocalServiceHours {
 
-    private fun call(m: String, vararg a: String): String = HketaNative.invoke("LocalServiceHours", m, a)
+    private fun call(m: String, vararg a: String): String = HketaNative.safe("LocalServiceHours", m, a)
 
     // CONTRACT_REBUILD: from HKETA_LEGACY LocalServiceHours.java
     data class Row(
@@ -801,7 +811,7 @@ object LocalServiceHours {
 // ===== LoopTermini.kt =====
 object LoopTermini {
 
-    private fun call(m: String, vararg a: String): String = HketaNative.invoke("LoopTermini", m, a)
+    private fun call(m: String, vararg a: String): String = HketaNative.safe("LoopTermini", m, a)
 
     fun isBusOrMinibus(company: String): Boolean = HketaCodec.asBool(call("isBusOrMinibus", company.toString()))
     fun isLoop(stops: List<EtaModels.StopOption> , dest : String?, company: String?): Boolean = HketaCodec.asBool(call("isLoop", stops.toString(), dest.toString(), company.toString()))
@@ -817,7 +827,7 @@ object LoopTermini {
 // ===== MtrCatalog.kt =====
 object MtrCatalog {
 
-    private fun call(m: String, vararg a: String): String = HketaNative.invoke("MtrCatalog", m, a)
+    private fun call(m: String, vararg a: String): String = HketaNative.safe("MtrCatalog", m, a)
 
     data class Station(
         val code: String,
@@ -867,7 +877,7 @@ object MtrCatalog {
 // ===== PredictedArrivals.kt =====
 object PredictedArrivals {
 
-    private fun call(m: String, vararg a: String): String = HketaNative.invoke("PredictedArrivals", m, a)
+    private fun call(m: String, vararg a: String): String = HketaNative.safe("PredictedArrivals", m, a)
 
     fun targets(stopCount: Int, selectedIndex: Int, max: Int): Array<Int> = HketaCodec.intArray(call("targets", stopCount.toString(), selectedIndex.toString(), max.toString()))
     fun firstForRoute(etas: List<EtaModels.EtaItem> , route : String?): EtaModels.EtaItem = HketaCodec.native<EtaModels.EtaItem>(call("firstForRoute", etas.toString(), route.toString()))
@@ -882,7 +892,7 @@ object PredictedArrivals {
 // ===== RouteDataStore.kt =====
 object RouteDataStore {
 
-    private fun call(m: String, vararg a: String): String = HketaNative.invoke("RouteDataStore", m, a)
+    private fun call(m: String, vararg a: String): String = HketaNative.safe("RouteDataStore", m, a)
 
     data class SourceStatus(
         val file: String,
@@ -992,7 +1002,7 @@ object RouteDataStore {
 // ===== RouteFares.kt =====
 object RouteFares {
 
-    private fun call(m: String, vararg a: String): String = HketaNative.invoke("RouteFares", m, a)
+    private fun call(m: String, vararg a: String): String = HketaNative.safe("RouteFares", m, a)
 
     fun parseCatalog(text: String): MutableMap<String,String> = HketaCodec.map(call("parseCatalog", text.toString()))
     fun fareFor(catalog: Map<String,String> , company : String?, route: String?, bound: String?): String = call("fareFor", catalog.toString(), company.toString(), route.toString(), bound.toString())
@@ -1005,7 +1015,7 @@ object RouteFares {
 // ===== RouteSearch.kt =====
 object RouteSearch {
 
-    private fun call(m: String, vararg a: String): String = HketaNative.invoke("RouteSearch", m, a)
+    private fun call(m: String, vararg a: String): String = HketaNative.safe("RouteSearch", m, a)
 
     data class Result(
         val company: String,
@@ -1046,7 +1056,7 @@ object RouteSearch {
 // ===== TimeUtils.kt =====
 object TimeUtils {
 
-    private fun call(m: String, vararg a: String): String = HketaNative.invoke("TimeUtils", m, a)
+    private fun call(m: String, vararg a: String): String = HketaNative.safe("TimeUtils", m, a)
 
     fun parseHkIso(iso: String): Long = HketaCodec.asLong(call("parseHkIso", iso.toString()))
     fun parseHkCompact(value: String): Long = HketaCodec.asLong(call("parseHkCompact", value.toString()))
@@ -1057,7 +1067,7 @@ object TimeUtils {
 // ===== TrafficSnapshots.kt =====
 object TrafficSnapshots {
 
-    private fun call(m: String, vararg a: String): String = HketaNative.invoke("TrafficSnapshots", m, a)
+    private fun call(m: String, vararg a: String): String = HketaNative.safe("TrafficSnapshots", m, a)
 
     data class Camera(
         val key: String,

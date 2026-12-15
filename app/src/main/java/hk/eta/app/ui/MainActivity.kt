@@ -148,34 +148,34 @@ class MainActivity : AppCompatActivity() {
      *  呢度嘅 LocaleHelper.wrap → L10n.setTag → HketaNative.invoke 會拋 Error，
      *  連第一幀都冇、Toast 都來不及 post。所以失敗時直接短路，零 native 呼叫。 */
     override fun attachBaseContext(newBase: android.content.Context) {
+        // NO_CONSTRUCTION_NATIVE_20261215: super.attachBaseContext 只可以調一次
+        // （第二次會 IllegalStateException），所以先算 base、最後一次過 attach。
+        // 舊版喺 nativeReady=true 時直接 LocaleHelper.wrap 而無 try -> 任何
+        // wrap 失敗都喺第一幀之前拋 Error，診斷頁永遠 show 唔到。而家全包。
+        var base: android.content.Context = newBase
         if (!HkEtaApp.nativeReady) {
             startupFallback = true
-            super.attachBaseContext(newBase)
-            return
+        } else {
+            try {
+                base = LocaleHelper.wrap(newBase)
+            } catch (t: Throwable) {
+                startupFallback = true
+                HkEtaApp.nativeFailure = "attachBaseContext: " +
+                    t.javaClass.name + ": " + (t.message ?: "(null)")
+                try { android.util.Log.e("HKETA_STARTUP", HkEtaApp.nativeFailure, t) }
+                catch (_: Throwable) {}
+            }
         }
-        super.attachBaseContext(LocaleHelper.wrap(newBase))
+        super.attachBaseContext(base)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (startupFallback) {
-            // 純 framework TextView：唔 inflate 任何 layout、唔讀任何 @string、
-            // 唔 inflate 任何 layout、唔讀任何 @string、唔用任何自訂 View 或資料層 object。
-            val tv = TextView(this)
-            tv.text = "HK ETA 啟動異常（已避免黑屏閃退）\n\n" +
-                "native 層未就緒，主介面暫停載入。\n\n原因：\n" +
-                (HkEtaApp.nativeFailure ?: "(無記錄)") +
-                "\n\n詳細報告：\n" +
-                "Android/data/hk.eta.app/files/hketa_startup_crash.txt\n" +
-                "（可用檔案管理器直接開）\n\n" +
-                "sdk=" + android.os.Build.VERSION.SDK_INT +
-                "  abis=" + android.os.Build.SUPPORTED_ABIS.joinToString(",")
-            tv.textSize = 15f
-            tv.setPadding(40, 96, 40, 40)
-            tv.setTextIsSelectable(true)
-            setContentView(tv)
+            showStartupFallbackPage(null)
             return
         }
+        try {
         setContentView(R.layout.activity_main)
         // TRAFFIC_NEWS_TICKER: 呢個 Activity 都顯示交通快訊（官方即時 XML）
         trafficNewsBar = TrafficNewsBar(this, findViewById(R.id.trafficNewsBar))
@@ -401,6 +401,36 @@ class MainActivity : AppCompatActivity() {
         // 唔使撳掣：已有權限就自動定位；未有就先彈系統權限對話框，
         // 授權結果返嚟先自動定位。未授權期間唔會靜默用中環假定位。
         autoLocateIfAllowed()
+           /**
+     * NO_CONSTRUCTION_NATIVE_20261215：最後一道保險頁。只用 framework TextView，
+     * 唔 inflate 任何 layout、唔讀任何 @string、唔用任何自訂 View 或資料層 object。
+     * 邊層壞都畫得出，並把真因 + 設備環境直接印喺頁上（可選取文字）。
+     */
+    private fun showStartupFallbackPage(t: Throwable?) {
+        val tv = TextView(this)
+        val extra = if (t == null) "" else "\n首次載入失敗：" +
+            t.javaClass.name + ": " + (t.message ?: "(null)")
+        tv.text = "HK ETA 啟動異常（已避免黑屏閃退）\n\n" +
+            "主介面資料層未就緒，已切換診斷頁。\n\n原因：\n" +
+            (HkEtaApp.nativeFailure ?: "(無記錄)") + extra +
+            "\n\n詳細報告：\n" +
+            "Android/data/hk.eta.app/files/hketa_startup_crash.txt\n" +
+            "（可用檔案管理器直接開）\n\n" +
+            "sdk=" + android.os.Build.VERSION.SDK_INT +
+            "  abis=" + android.os.Build.SUPPORTED_ABIS.joinToString(",")
+        tv.textSize = 15f
+        tv.setPadding(40, 96, 40, 40)
+        tv.setTextIsSelectable(true)
+        setContentView(tv)
+    }
+
+ } catch (t: Throwable) {
+            // 第一幀建立期間任何 Throwable（包括附帶 UI 入面嘅 native 呼叫）
+            // 都改行診斷頁，唔再「無顯示任何頁面」。
+            startupFallback = true
+            showStartupFallbackPage(t)
+            return
+        }
     }
 
     override fun onResume() {
