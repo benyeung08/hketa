@@ -34,6 +34,23 @@ class HkEtaApp : Application() {
         @Volatile var nativeFailure: String? = null
     }
 
+    /**
+     * PRE_ONCREATE_GUARD_20261215：Android 真正嘅啟動次序係
+     *   Application.attachBaseContext  →  installContentProviders(FileProvider)
+     *   →  Application.onCreate  →  Activity.attachBaseContext  →  onCreate
+     * 舊版把 crash guard 放喺 onCreate，即係**ContentProvider 之後**。
+     * 若 FileProvider.onCreate 或任何由 dependency merge 入嚟嘅 provider
+     * 拋 Throwable，進程喺 guard 安裝之前已死 → 冇報告、冇頁、冇 Toast，
+     * 正正係「仍然是個 app 開啟就閃退與無顯示任何頁面」最後一個盲區。
+     * 呢度係最早可覆寫嘅 Java 入口；super 先行確保 mBase 已設，
+     * 之後先至用 filesDir／getExternalFilesDir／packageManager。
+     */
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(base)
+        installStartupCrashGuard()
+        writeStartupHealth()
+    }
+
     override fun onCreate() {
         super.onCreate()
         // STARTUP_CRASH_GUARD_20261215: 之前十幾輪只做靜態符號對帳，從未喺
@@ -42,8 +59,7 @@ class HkEtaApp : Application() {
         // 接唔住 -> Application.onCreate 拋 Error -> 一開 App 即黑屏閃退。
         // 呢度捕 Throwable：唔再閃退，並把完整堆疊落盤 + 顯示可讀原因，
         // 等真因可以被讀走，唔使再估第 N 個根因。
-        installStartupCrashGuard()
-        writeStartupHealth()
+        // guard 已移去 attachBaseContext（更早、覆蓋 ContentProvider 階段）。
         try {
             // STARTUP_NATIVE_STAGE_20261215: HketaNative.<clinit> 喺呢句觸發
             // System.loadLibrary("hketa")。獨立分一段 stage，等 crash 報告可以
@@ -116,6 +132,7 @@ class HkEtaApp : Application() {
 
     /** 設備環境落盤：pageSize / ABI / SDK，直接判定係咪 16KB 頁或 ABI 缺檔。 */
     private fun deviceHealth(): String = buildString {
+        append("guard=PRE_ONCREATE_GUARD_20261215\n")
         append("sdk=").append(android.os.Build.VERSION.SDK_INT).append('\n')
         append("abis=").append(android.os.Build.SUPPORTED_ABIS.joinToString(",")).append('\n')
         append("device=").append(android.os.Build.MANUFACTURER).append('/')
@@ -129,6 +146,14 @@ class HkEtaApp : Application() {
         try {
             append("externalFiles=").append(getExternalFilesDir(null)?.absolutePath ?: "null").append('\n')
         } catch (_: Throwable) { append("externalFiles=unknown\n") }
+        // APK_INSTALL_FINGERPRINT_20261215：一眼分辦「裝咗新 APK」定
+        // 「仍係 12-14 舊 Release asset」，唔使 adb、唔使估。
+        try {
+            val pi = packageManager.getPackageInfo(packageName, 0)
+            append("version=").append(pi.versionName ?: "?").append('\n')
+            append("firstInstall=").append(pi.firstInstallTime).append('\n')
+            append("lastUpdate=").append(pi.lastUpdateTime).append('\n')
+        } catch (_: Throwable) { append("installFingerprint=unknown\n") }
     }
 
     /** 每次冷啟動都寫一份環境快照，正常機都可讀，用嚟對照失敗機。 */
