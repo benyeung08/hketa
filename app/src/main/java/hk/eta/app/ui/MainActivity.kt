@@ -150,8 +150,7 @@ class MainActivity : AppCompatActivity() {
     override fun attachBaseContext(newBase: android.content.Context) {
         // NO_CONSTRUCTION_NATIVE_20261215: super.attachBaseContext 只可以調一次
         // （第二次會 IllegalStateException），所以先算 base、最後一次過 attach。
-        // 舊版喺 nativeReady=true 時直接 LocaleHelper.wrap 而無 try -> 任何
-        // wrap 失敗都喺第一幀之前拋 Error，診斷頁永遠 show 唔到。而家全包。
+        // wrap 全包 try：任何失敗都行診斷頁，唔再喺第一幀之前拋 Error。
         var base: android.content.Context = newBase
         if (!HkEtaApp.nativeReady) {
             startupFallback = true
@@ -401,7 +400,15 @@ class MainActivity : AppCompatActivity() {
         // 唔使撳掣：已有權限就自動定位；未有就先彈系統權限對話框，
         // 授權結果返嚟先自動定位。未授權期間唔會靜默用中環假定位。
         autoLocateIfAllowed()
-           /**
+        } catch (t: Throwable) {
+            // 第一幀建立期間任何 Throwable 都改行診斷頁，唔再「無顯示任何頁面」。
+            startupFallback = true
+            showStartupFallbackPage(t)
+            return
+        }
+    }
+
+    /**
      * NO_CONSTRUCTION_NATIVE_20261215：最後一道保險頁。只用 framework TextView，
      * 唔 inflate 任何 layout、唔讀任何 @string、唔用任何自訂 View 或資料層 object。
      * 邊層壞都畫得出，並把真因 + 設備環境直接印喺頁上（可選取文字）。
@@ -422,15 +429,6 @@ class MainActivity : AppCompatActivity() {
         tv.setPadding(40, 96, 40, 40)
         tv.setTextIsSelectable(true)
         setContentView(tv)
-    }
-
- } catch (t: Throwable) {
-            // 第一幀建立期間任何 Throwable（包括附帶 UI 入面嘅 native 呼叫）
-            // 都改行診斷頁，唔再「無顯示任何頁面」。
-            startupFallback = true
-            showStartupFallbackPage(t)
-            return
-        }
     }
 
     override fun onResume() {
