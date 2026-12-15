@@ -6,6 +6,7 @@ package hk.eta.app.ui
 
 import android.app.Application
 import hk.eta.app.api.RouteDataStore
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -84,13 +85,27 @@ class HkEtaApp : Application() {
             // 主線程同步複製 4,777 站目錄（StrictMode diskRead + 冷啟動第一幀延遲）。
             // 而家連同官方目錄 refresh 一齊落 IO；EtaViewModel.gmbStopOptions()
             // 喺真正查 GeoStops 之前會喺 IO 線程冪等 ensure() 一次，無競態。
-            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            // STARTUP_BACKGROUND_ERROR_SURVIVE_20261215：呢個協程喺
+            // Application.onCreate 開，早過 Activity 第一幀。舊版 catch(Exception)
+            // 接唔住 Error（UnsatisfiedLinkError／ExceptionInInitializerError／
+            // NoClassDefFoundError），一漏出去就經 DefaultUncaughtExceptionHandler
+            // 由 Android kill 個 process -> 真機「一開就閃退、零頁面」，CI 永遠
+            // 唔會遇到（CI 唔執行 runtime 網絡／native 路徑）。
+            // 而家兩層：CoroutineExceptionHandler 食咗子協程嘅漏網之魚，
+            // launch 本體改 catch(Throwable)，兩者都只記錄、唔 rethrow。
+            val startupErrorHandler = CoroutineExceptionHandler { _, t ->
+                try { reportStartupFailure("startupCoroutine", t) }
+                catch (_: Throwable) {}
+            }
+            CoroutineScope(SupervisorJob() + Dispatchers.IO + startupErrorHandler).launch {
                 try {
                     GmbNearbyCatalog.ensure(this@HkEtaApp)
                     CatalogueRefreshRunner.runOnce(this@HkEtaApp)
-                } catch (e: Exception) {
-                    if (e is kotlinx.coroutines.CancellationException) throw e
-                    // Silent: a failed catalogue update must never disturb startup.
+                } catch (t: Throwable) {
+                    if (t is kotlinx.coroutines.CancellationException) throw t
+                    // 只記錄，唔殺進程：Activity 仍然畫得出第一幀。
+                    try { reportStartupFailure("startupCatalogue", t) }
+                    catch (_: Throwable) {}
                 }
             }
         } catch (t: Throwable) {
@@ -109,7 +124,20 @@ class HkEtaApp : Application() {
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             try { reportStartupFailure("uncaught:" + thread.name, throwable) } catch (_: Throwable) {}
-            previous?.uncaughtException(thread, throwable)
+            // STARTUP_BACKGROUND_ERROR_SURVIVE_20261215：舊版無條件 rethrow
+            // 去 Android 預設 kill handler。背景線程（Dispatchers.IO／
+            // LocationTracker／transport）一個 Error 就即刻殺成個進程，
+            // 而 Activity 可能仲未 setContentView -> 閃退 + 無任何頁面。
+            // 背景線程而家只記錄、唔 kill；主線程保持原行為，避免吞咗令 App 卡死。
+            val isMain = thread == android.os.Looper.getMainLooper().thread
+            if (isMain) {
+                previous?.uncaughtException(thread, throwable)
+            } else {
+                try {
+                    android.util.Log.e("HKETA_STARTUP",
+                        "background error contained: " + thread.name, throwable)
+                } catch (_: Throwable) {}
+            }
         }
     }
 
