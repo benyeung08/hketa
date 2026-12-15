@@ -39,6 +39,10 @@ import hk.eta.app.api.TimeUtils
  */
 class MainActivity : AppCompatActivity() {
 
+    // NO_BLANK_SCREEN_20261215: native 未就緒時，完全行一條唔依賴任何
+    // native / 自訂 View / res layout / 字串資源嘅極簡路徑，保證有頁面顯示。
+    private var startupFallback = false
+
     // TRAFFIC_NEWS_TICKER: 全部頁面共用嘅官方特別交通消息快訊條
     private var trafficNewsBar: TrafficNewsBar? = null
 
@@ -138,13 +142,40 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** LANGUAGE_SWITCH: 每個 Activity 都用同一個 wrap，API 24–37 一致。 */
+    /** LANGUAGE_SWITCH: 每個 Activity 都用同一個 wrap，API 24–37 一致。
+     *  NO_BLANK_SCREEN_20261215: attachBaseContext 喺 Activity **構造期**行，
+     *  早過 super.onCreate，亦唔喺 Application 個 try 入面。若 native 未就緒，
+     *  呢度嘅 LocaleHelper.wrap → L10n.setTag → HketaNative.invoke 會拋 Error，
+     *  連第一幀都冇、Toast 都來不及 post。所以失敗時直接短路，零 native 呼叫。 */
     override fun attachBaseContext(newBase: android.content.Context) {
+        if (!HkEtaApp.nativeReady) {
+            startupFallback = true
+            super.attachBaseContext(newBase)
+            return
+        }
         super.attachBaseContext(LocaleHelper.wrap(newBase))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (startupFallback) {
+            // 純 framework TextView：唔 inflate 任何 layout、唔讀任何 @string、
+            // 唔 inflate 任何 layout、唔讀任何 @string、唔用任何自訂 View 或資料層 object。
+            val tv = TextView(this)
+            tv.text = "HK ETA 啟動異常（已避免黑屏閃退）\n\n" +
+                "native 層未就緒，主介面暫停載入。\n\n原因：\n" +
+                (HkEtaApp.nativeFailure ?: "(無記錄)") +
+                "\n\n詳細報告：\n" +
+                "Android/data/hk.eta.app/files/hketa_startup_crash.txt\n" +
+                "（可用檔案管理器直接開）\n\n" +
+                "sdk=" + android.os.Build.VERSION.SDK_INT +
+                "  abis=" + android.os.Build.SUPPORTED_ABIS.joinToString(",")
+            tv.textSize = 15f
+            tv.setPadding(40, 96, 40, 40)
+            tv.setTextIsSelectable(true)
+            setContentView(tv)
+            return
+        }
         setContentView(R.layout.activity_main)
         // TRAFFIC_NEWS_TICKER: 呢個 Activity 都顯示交通快訊（官方即時 XML）
         trafficNewsBar = TrafficNewsBar(this, findViewById(R.id.trafficNewsBar))
@@ -373,6 +404,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onResume() {
+        if (startupFallback) { super.onResume(); return }
         trafficNewsBar?.onResume()
         super.onResume()
         // 由系統設定改深／高對比／動畫，或由設定頁改「跟隨系統」返嚟：即時重算
@@ -410,6 +442,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
+        if (startupFallback) { super.onPause(); return }
         trafficNewsBar?.onPause()  // TRAFFIC_NEWS_PERF: 停本地跑馬燈，唔燒背景 tick
         // 唔做背景靜默定位／輪詢：離開 App 即刻移除 LocationListener，
         // 返嚟 onResume 先重新註冊（LOCATION_AUTO_UPDATE 前景生命週期 only）。
@@ -422,6 +455,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        if (startupFallback) { super.onDestroy(); return }
         trafficNewsBar?.close()
         stopLocationUpdates()
         crossingPage.close()
@@ -437,6 +471,7 @@ class MainActivity : AppCompatActivity() {
     private var lastFontScale: Float = resources.configuration.fontScale
 
     override fun onConfigurationChanged(newConfig: Configuration) {
+        if (startupFallback) { super.onConfigurationChanged(newConfig); return }
         val scaleChanged = kotlin.math.abs(newConfig.fontScale - lastFontScale) > 0.001f
         lastFontScale = newConfig.fontScale
         if (scaleChanged) {

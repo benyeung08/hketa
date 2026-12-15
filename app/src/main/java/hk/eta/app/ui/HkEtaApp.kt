@@ -22,6 +22,18 @@ import kotlinx.coroutines.launch
  * 設定頁手動「立即更新線路資料」唔受呢個 gate 限制，用戶隨時撳隨時更新。
  */
 class HkEtaApp : Application() {
+    /**
+     * NO_BLANK_SCREEN_20261215：Activity 嘅 attachBaseContext → LocaleHelper.wrap
+     * → L10n.setTag → HketaNative.invoke 係**構造期** native 呼叫，唔喺任何 try 入面。
+     * native 一失敗，Application 個 catch(Throwable) 靜默吞咗，但 Activity 喺
+     * super.onCreate 之前就拋 Error → 進程死、Toast 來不及 post → 「無顯示任何頁面」。
+     * 呢個 flag 係跨 Application→Activity 嘅唯一可靠通道，等 UI 層可以短路。
+     */
+    companion object {
+        @Volatile var nativeReady = false
+        @Volatile var nativeFailure: String? = null
+    }
+
     override fun onCreate() {
         super.onCreate()
         // STARTUP_CRASH_GUARD_20261215: 之前十幾輪只做靜態符號對帳，從未喺
@@ -31,8 +43,21 @@ class HkEtaApp : Application() {
         // 呢度捕 Throwable：唔再閃退，並把完整堆疊落盤 + 顯示可讀原因，
         // 等真因可以被讀走，唔使再估第 N 個根因。
         installStartupCrashGuard()
+        writeStartupHealth()
         try {
-            hk.eta.app.api.HketaNative.nativeInit(filesDir.absolutePath)
+            // STARTUP_NATIVE_STAGE_20261215: HketaNative.<clinit> 喺呢句觸發
+            // System.loadLibrary("hketa")。獨立分一段 stage，等 crash 報告可以
+            // 一眼分開「dlopen 失敗」定「dlopen 成功後 invoke 崩」。
+            try {
+                hk.eta.app.api.HketaNative.nativeInit(filesDir.absolutePath)
+                nativeReady = true
+                nativeFailure = null
+            } catch (t: Throwable) {
+                nativeReady = false
+                nativeFailure = t.javaClass.name + ": " + (t.message ?: "(null)")
+                reportStartupFailure("loadLibrary+nativeInit", t)
+                return
+            }
             // LANGUAGE_SWITCH: 先決定語言，再啟動任何會顯示字串嘅工作。
             LocaleHelper.init(this)
             RouteDataStore.init(this)
@@ -63,27 +88,73 @@ class HkEtaApp : Application() {
         }
     }
 
-    /** 完整堆疊落 filesDir/hketa_startup_crash.txt；同時 Toast 一個可讀原因。 */
+    /**
+     * STARTUP_EVIDENCE_FIX_20261215：上一版只寫 filesDir（/data/data/...），
+     * 無 root／無 adb 嘅普通手機根本讀唔到，所以「取證」其實攞唔到；
+     * Toast 亦只印 class 名，而 dlopen failed 嘅真正原因全部喺 message 入面。
+     * 而家：私有檔 + getExternalFilesDir（檔案管理器可直接開）+ message 上屏。
+     */
+    private fun writeStartupReport(detail: String, name: String = "hketa_startup_crash.txt") {
+        try { java.io.File(filesDir, name).writeText(detail) } catch (_: Throwable) {}
+        try {
+            val ext = getExternalFilesDir(null)
+            if (ext != null) {
+                ext.mkdirs()
+                java.io.File(ext, name).writeText(detail)
+            }
+        } catch (_: Throwable) {}
+    }
+
+    /** 設備環境落盤：pageSize / ABI / SDK，直接判定係咪 16KB 頁或 ABI 缺檔。 */
+    private fun deviceHealth(): String = buildString {
+        append("sdk=").append(android.os.Build.VERSION.SDK_INT).append('\n')
+        append("abis=").append(android.os.Build.SUPPORTED_ABIS.joinToString(",")).append('\n')
+        append("device=").append(android.os.Build.MANUFACTURER).append('/')
+            .append(android.os.Build.MODEL).append('\n')
+        try {
+            // android.system.Os 由 API 21 起有，minSdk 24 安全。
+            append("pageSize=")
+                .append(android.system.Os.sysconf(android.system.OsConstants._SC_PAGESIZE))
+                .append('\n')
+        } catch (_: Throwable) { append("pageSize=unknown\n") }
+        try {
+            append("externalFiles=").append(getExternalFilesDir(null)?.absolutePath ?: "null").append('\n')
+        } catch (_: Throwable) { append("externalFiles=unknown\n") }
+    }
+
+    /** 每次冷啟動都寫一份環境快照，正常機都可讀，用嚟對照失敗機。 */
+    private fun writeStartupHealth() {
+        // 必須用另一個檔名：否則第二次開 App 會覆蓋返上一次嘅 crash 報告。
+        try { writeStartupReport("HKETA_STARTUP_HEALTH (no crash)\n" + deviceHealth(),
+                                 "hketa_startup_health.txt") }
+        catch (_: Throwable) {}
+    }
+
+    /** 完整堆疊 + 設備環境；message 直接上屏，唔使 adb 都睇到真因。 */
     private fun reportStartupFailure(stage: String, t: Throwable) {
+        val msg = t.message ?: "(null)"
         val detail = buildString {
             append("HKETA_STARTUP_FAILURE\n")
+            append(deviceHealth())
             append("stage=").append(stage).append('\n')
             append("class=").append(t.javaClass.name).append('\n')
-            append("message=").append(t.message ?: "(null)").append('\n')
+            append("message=").append(msg).append('\n')
             append(t.stackTraceToString())
         }
-        try {
-            java.io.File(filesDir, "hketa_startup_crash.txt").writeText(detail)
-        } catch (_: Throwable) {}
+        writeStartupReport(detail)
         try {
             android.util.Log.e("HKETA_STARTUP", detail)
+            // Toast 最多幾行，揀最有診斷力嘅：class + message（含 dlopen failed 全文）
+            // + 堆疊頭 3 幀。上一版只有 class 名，等於冇講原因。
+            val head = t.stackTrace.take(3).joinToString("\n") { "  at $it" }
+            val shown = "HK ETA 啟動失敗 [$stage]\n" +
+                t.javaClass.simpleName + ": " + msg.take(300) +
+                (if (head.isNotEmpty()) "\n" + head else "") +
+                "\n報告：Android/data/hk.eta.app/files/hketa_startup_crash.txt"
             android.os.Handler(android.os.Looper.getMainLooper()).post {
                 try {
                     android.widget.Toast.makeText(
-                        applicationContext,
-                        "HK ETA 啟動失敗：" + t.javaClass.simpleName +
-                            "（詳情已存 hketa_startup_crash.txt）",
-                        android.widget.Toast.LENGTH_LONG
+                        applicationContext, shown, android.widget.Toast.LENGTH_LONG
                     ).show()
                 } catch (_: Throwable) {}
             }
