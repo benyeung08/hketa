@@ -21,6 +21,13 @@ jobs:
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
+    # HKETA_GH_REPO_FIX_20261215：呢個 job 刻意唔 checkout，
+    # 冇 .git 目錄。gh 會靠 git 推斷 repo -> "failed to run git: fatal:
+    # not a git repository (or any of the parent directories): .git"。
+    # GH_REPO + 每個 gh 呼叫嘅 --repo 雙保險，跳過 git 推斷。
+    env:
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - name: Resolve successful build run id
         run: |
@@ -28,7 +35,7 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_run" ]; then
             RUN_ID="${{ github.event.workflow_run.id }}"
           else
-            RUN_ID=$(gh run list -w build-apk.yml -s success -L 1 --json databaseId -q '.[0].databaseId')
+            RUN_ID=$(gh run list -w build-apk.yml -s success -L 1 --repo "$GITHUB_REPOSITORY" --json databaseId -q '.[0].databaseId')
           fi
           if [ -z "$RUN_ID" ]; then echo "::error::冇搵到成功嘅 Build run"; exit 1; fi
           echo "TARGET_RUN_ID=$RUN_ID" >> "$GITHUB_ENV"
@@ -49,8 +56,8 @@ jobs:
           [ -s hketa-release.apk ] || { echo "::error::artifact 入面冇 hketa-release.apk"; exit 1; }
           cp hketa-release.apk "$APK"
           ls -l "$APK"
-          gh release upload "$TAG" "$APK" --clobber
+          gh release upload "$TAG" "$APK" --clobber --repo "$GITHUB_REPOSITORY"
           echo "::notice::HKETA_RELEASE_ASSET_SYNC_OK: $TAG/$APK 已換成最新成功 build"
-          gh release view "$TAG" --json assets -q '.assets[].name'
+          gh release view "$TAG" --json assets -q '.assets[].name' --repo "$GITHUB_REPOSITORY"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
