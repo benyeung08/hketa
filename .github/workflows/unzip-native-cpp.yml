@@ -1,0 +1,88 @@
+name: Unzip pure-C++ rewrite zip and commit
+
+# HKETA_GITHUB_UNZIP_20261225 — 用户唔想逐個上載 72 個檔。
+# 網頁上載 1 個大 zip 去 repo 根 + 本檔去 .github/workflows/，
+# 然後 Run workflow：runner 自己解壓、驗證、commit、push，再觸發 build。
+#
+# 完全獨立於 build-apk.yml / sync-release-asset.yml / build-native-apk.yml：
+# 唔改任何既有 workflow，唔郁 app/。
+on:
+  workflow_dispatch:
+    inputs:
+      zip:
+        description: '要解壓嘅 zip（放喺 repo 根）'
+        required: true
+        default: 'hketa-20261224-純C++重寫第一期.zip'
+        type: string
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Unzip, verify, commit and push
+        env:
+          ZIP: ${{ inputs.zip }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          [ -f "$ZIP" ] || { echo "::error::ZIP_MISSING repo 根搵唔到 $ZIP"; exit 1; }
+          echo "zip bytes: $(stat -c%s "$ZIP")"
+          unzip -tq "$ZIP"
+
+          # -DD 唔還原 mtime，避開 tar/Cannot utime 同類坑；-o 容許覆寫同名新檔。
+          unzip -o -q -DD "$ZIP" -d .
+          rm -f "$ZIP"
+
+          echo "::group::解壓後結構審計"
+          python3 scripts/verify_native_ui_phase1.py .
+          echo "::endgroup::"
+
+          echo "::group::純 C++ UI 決策層 harness（真 g++ -Werror）"
+          g++ -std=c++17 -Wall -Wextra -Werror -O0 \
+            -I native_app/app/src/main/cpp \
+            scripts/hketa_ui_core_test.cpp \
+            native_app/app/src/main/cpp/hketa_ui_core.cpp -o /tmp/ui_test
+          /tmp/ui_test
+          echo "::endgroup::"
+
+          git config user.name  "hketa-ci"
+          git config user.email "hketa-ci@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "::notice::解壓後檔案同 HEAD 完全一致，無嘢 commit"
+          else
+            # [skip ci] 避免呢次 push 即刻觸發 build（下面顯式 gh workflow run）。
+            git commit -m "chore: unzip pure-C++ rewrite phase 1 via runner [skip ci]"
+            git push
+            echo "::notice::HKETA_UNZIP_OK 解壓完成，已 commit + push"
+          fi
+
+          git status --short | head -20 || true
+          echo "### Unzip OK: $ZIP" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Trigger pure-C++ APK build
+        # GITHUB_TOKEN 做嘅 push 唔會再觸發 workflow，加上 [skip ci]
+        # → 必須顯式 dispatch，唔係等佢自動出 APK。
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          for i in 1 2 3 4 5; do
+            if gh workflow run build-native-apk.yml --repo "$GH_REPO" --ref main; then
+              echo "::notice::HKETA_NATIVE_BUILD_DISPATCHED build-native-apk.yml"
+              exit 0
+            fi
+            echo "retry $i/5 ..."
+            sleep 3
+          done
+          echo "::error::DISPATCH_FAILED 去 Actions 手動 Run「Build HK ETA pure-C++ APK」"
+          exit 1
