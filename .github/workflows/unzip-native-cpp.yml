@@ -1,11 +1,18 @@
-name: Unzip pure-C++ rewrite zip and commit
+name: Unzip pure-C++ rewrite zip and build APK
 
 # HKETA_GITHUB_UNZIP_20261225 — 用户唔想逐個上載 72 個檔。
 # 網頁上載 1 個大 zip 去 repo 根 + 本檔去 .github/workflows/，
-# 然後 Run workflow：runner 自己解壓、驗證、commit、push，再觸發 build。
+# 然後 Run workflow：runner 自己解壓、驗證、commit、push，並喺同一工作區出 APK。
 #
-# 完全獨立於 build-apk.yml / sync-release-asset.yml / build-native-apk.yml：
-# 唔改任何既有 workflow，唔郁 app/。
+# WORKFLOWS_PERMISSION_FIX_20261225：GITHUB_TOKEN（GitHub App 身份）唔可以 push
+# 任何 create/update .github/workflows/*.yml 嘅 commit（"refusing to allow a
+# GitHub App to create or update workflow ... without `workflows` permission"），
+# 而 `workflows` 唔係 workflow `permissions:` 嘅合法 key，加唔到。
+# 所以：zip 入面嗰份 build-native-apk.yml 用 -x 排除，唔入 commit；
+# build 邏輯直接縫入本 workflow（本檔係用户自己身份上載，唔受此限）。
+# 唔再 dispatch 第二條 workflow。
+#
+# 完全獨立於 build-apk.yml / sync-release-asset.yml：唔改任何既有 workflow，唔郁 app/。
 on:
   workflow_dispatch:
     inputs:
@@ -20,7 +27,7 @@ permissions:
   actions: write
 
 jobs:
-  unzip:
+  unzip_and_build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -38,10 +45,11 @@ jobs:
           unzip -tq "$ZIP"
 
           # -DD 唔還原 mtime，避開 tar/Cannot utime 同類坑；-o 容許覆寫同名新檔。
-          unzip -o -q -DD "$ZIP" -d .
+          # -x 排除 workflow 檔：GITHUB_TOKEN push 唔准 create/update workflow。
+          unzip -o -q -DD "$ZIP" -d . -x '.github/workflows/*'
           rm -f "$ZIP"
 
-          echo "::group::解壓後結構審計"
+          echo "::group::解壓後結構審計（排除 workflow 檔後仍成立）"
           python3 scripts/verify_native_ui_phase1.py .
           echo "::endgroup::"
 
@@ -56,33 +64,131 @@ jobs:
           git config user.name  "hketa-ci"
           git config user.email "hketa-ci@users.noreply.github.com"
           git add -A
+          # 硬閘：commit 入面唔准有任何 .github/workflows/ 檔，否則 push 必被拒。
+          if git diff --cached --name-only | grep -q '^\.github/workflows/'; then
+            echo "::error::WORKFLOW_FILE_IN_COMMIT GITHUB_TOKEN 唔准 push workflow 檔"
+            git diff --cached --name-only | grep '^\.github/workflows/' || true
+            exit 1
+          fi
           if git diff --cached --quiet; then
             echo "::notice::解壓後檔案同 HEAD 完全一致，無嘢 commit"
           else
-            # [skip ci] 避免呢次 push 即刻觸發 build（下面顯式 gh workflow run）。
+            # [skip ci] 避免呢次 push 即刻觸發其他 workflow；本 job 繼續直接 build。
             git commit -m "chore: unzip pure-C++ rewrite phase 1 via runner [skip ci]"
             git push
-            echo "::notice::HKETA_UNZIP_OK 解壓完成，已 commit + push"
+            echo "::notice::HKETA_UNZIP_OK 解壓完成，已 commit + push（0 個 workflow 檔）"
           fi
-
-          git status --short | head -20 || true
           echo "### Unzip OK: $ZIP" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Trigger pure-C++ APK build
-        # GITHUB_TOKEN 做嘅 push 唔會再觸發 workflow，加上 [skip ci]
-        # → 必須顯式 dispatch，唔係等佢自動出 APK。
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+      # ---- 以下同原本 build-native-apk.yml，縫入同一 job 嘅同一工作區 ----
+      - name: JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Locate Android SDK
         run: |
-          set -euo pipefail
-          for i in 1 2 3 4 5; do
-            if gh workflow run build-native-apk.yml --repo "$GH_REPO" --ref main; then
-              echo "::notice::HKETA_NATIVE_BUILD_DISPATCHED build-native-apk.yml"
-              exit 0
-            fi
-            echo "retry $i/5 ..."
-            sleep 3
-          done
-          echo "::error::DISPATCH_FAILED 去 Actions 手動 Run「Build HK ETA pure-C++ APK」"
-          exit 1
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          if [ -z "$SDK" ] || [ ! -d "$SDK" ]; then
+            for c in /usr/local/lib/android/sdk /usr/lib/android-sdk "$HOME/Android/Sdk"; do
+              [ -d "$c" ] && SDK="$c" && break
+            done
+          fi
+          [ -d "$SDK" ] || { echo "::error::搵唔到 Android SDK"; exit 1; }
+          if command -v sdkmanager >/dev/null 2>&1; then
+            SDKMANAGER="$(command -v sdkmanager)"
+          else
+            for c in "$SDK/cmdline-tools/latest/bin/sdkmanager" \
+                     "$SDK/cmdline-tools/bin/sdkmanager" "$SDK/tools/bin/sdkmanager"; do
+              [ -x "$c" ] && SDKMANAGER="$c" && break
+            done
+          fi
+          [ -n "${SDKMANAGER:-}" ] || { echo "::error::搵唔到 sdkmanager"; exit 1; }
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          echo "SDKMANAGER=$SDKMANAGER" >> "$GITHUB_ENV"
+          echo "SDK=$SDK" >> "$GITHUB_ENV"
+
+      - name: Install SDK 37 / NDK / CMake
+        run: |
+          yes | "$SDKMANAGER" --sdk_root="$SDK" --licenses > /dev/null || true
+          "$SDKMANAGER" --sdk_root="$SDK" "build-tools;36.0.0" "platform-tools" \
+            "ndk;28.2.13676358" "cmake;3.22.1"
+          PLAT="$SDK/platforms/android-37"
+          find37() {
+            for c in "$SDK/platforms/android-37.2" "$SDK/platforms/android-37.1" \
+                     "$SDK/platforms/android-37.0"; do
+              [ -f "$c/android.jar" ] && echo "$c" && return 0
+            done
+            for c in "$SDK/platforms"/android-37*; do
+              [ -d "$c" ] || continue
+              [ "$c" = "$PLAT" ] && continue
+              case "$c" in *beta*) continue ;; esac
+              [ -f "$c/android.jar" ] && echo "$c" && return 0
+            done
+            return 1
+          }
+          materialise() {
+            rm -rf "$PLAT"; cp -a "$1" "$PLAT" || return 1
+            sed -i 's/platforms;android-37[.0-9]*/platforms;android-37/g' \
+              "$PLAT/package.xml" 2>/dev/null || true
+            sed -i 's/^AndroidVersion\.ApiLevel=37[.0-9]*/AndroidVersion.ApiLevel=37/' \
+              "$PLAT/source.properties" 2>/dev/null || true
+            [ -f "$PLAT/android.jar" ]
+          }
+          if [ ! -f "$PLAT/android.jar" ]; then
+            if SRC=$(find37); then materialise "$SRC" || true; fi
+          fi
+          if [ ! -f "$PLAT/android.jar" ]; then
+            "$SDKMANAGER" --sdk_root="$SDK" "platforms;android-37" || true
+            for ID in "platforms;android-37.2" "platforms;android-37.1" "platforms;android-37.0"; do
+              [ -f "$PLAT/android.jar" ] && break
+              "$SDKMANAGER" --sdk_root="$SDK" "$ID" || true
+              [ -f "$PLAT/android.jar" ] || { SRC=$(find37) && materialise "$SRC" || true; }
+            done
+          fi
+          [ -f "$PLAT/android.jar" ] || { echo "::error::compileSdk 37 需要 android-37/android.jar"; exit 1; }
+          echo "### SDK: \`$PLAT/android.jar\` + NDK 28.2 + CMake 3.22.1" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Assemble release APK (gradle, system Gradle)
+        run: |
+          cd native_app
+          gradle assembleRelease --no-daemon --console=plain --no-build-cache --rerun-tasks \
+            2>&1 | tee build-native.log
+          APK=$(find app/build/outputs/apk/release -name '*.apk' | head -1)
+          [ -n "$APK" ] || { echo "::error::冇產出 APK"; exit 1; }
+          cp "$APK" ../hketa-native-cpp.apk
+          echo "APK_SIZE=$(stat -c%s ../hketa-native-cpp.apk)" >> "$GITHUB_ENV"
+
+      - name: Assert APK contains no app bytecode
+        run: |
+          python3 - <<'PY'
+          import zipfile, sys
+          z = zipfile.ZipFile('hketa-native-cpp.apk')
+          names = z.namelist()
+          dex = [n for n in names if n.endswith('.dex')]
+          kt  = [n for n in names if n.endswith('.kt') or n.endswith('.java')]
+          sos = [n for n in names if n.endswith('libhketa_native_ui.so')]
+          if dex: print('::error::PURE_CPP_VIOLATION dex:', dex); sys.exit(1)
+          if kt:  print('::error::PURE_CPP_VIOLATION java/kt:', kt); sys.exit(1)
+          if len(sos) != 4: print('::error::EXPECTED_4_ABI_SO', sos); sys.exit(1)
+          print('PURE_CPP_APK_OK: 0 dex, 0 .java/.kt, 4 ABI .so')
+          for s in sos: print('  ', s)
+          PY
+
+      - name: Verify 16 KB alignment and signing
+        run: |
+          BT="$SDK/build-tools/36.0.0"
+          if [ -x "$BT/zipalign" ]; then
+            "$BT/zipalign" -c -P 16 -v 4 hketa-native-cpp.apk | tail -3 || true
+          fi
+          "$BT/apksigner" verify --print-certs hketa-native-cpp.apk | tee apksigner-output.txt
+          grep -m1 'SHA-256 digest' apksigner-output.txt >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Upload pure-C++ APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: hketa-native-cpp-apk
+          path: hketa-native-cpp.apk
+          if-no-files-found: error
