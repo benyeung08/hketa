@@ -153,13 +153,25 @@ jobs:
 
       - name: Assemble release APK (gradle, system Gradle)
         run: |
+          set -euo pipefail
+          gradle --version
           cd native_app
+          # set -o pipefail 關鍵：之前 gradle | tee 嘅退出碼係 tee 嘅 0，
+          # 會掩蓋真 error 並把失敗推去下一個 step，只見 "exit code 1"。
           gradle assembleRelease --no-daemon --console=plain --no-build-cache --rerun-tasks \
-            2>&1 | tee build-native.log
+            2>&1 | tee ../build-native.log
           APK=$(find app/build/outputs/apk/release -name '*.apk' | head -1)
           [ -n "$APK" ] || { echo "::error::冇產出 APK"; exit 1; }
           cp "$APK" ../hketa-native-cpp.apk
           echo "APK_SIZE=$(stat -c%s ../hketa-native-cpp.apk)" >> "$GITHUB_ENV"
+
+      - name: Upload gradle log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hketa-native-gradle-log
+          path: build-native.log
+          if-no-files-found: warn
 
       - name: Assert APK contains no app bytecode
         run: |
