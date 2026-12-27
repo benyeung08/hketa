@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
+    <!-- PURE_CPP: android:hasCode="false" = 本 APK 唔帶任何 app bytecode
+         (0 個 .java / 0 個 .kt / 0 個 classes.dex)。
+         唯一入口係 framework 嘅 android.app.NativeActivity，佢會 dlopen
+         meta-data 指定嘅 libhketa_native_ui.so 並呼叫 ANativeActivity_onCreate。 -->
+    <application
+        android:hasCode="false"
+        android:allowBackup="false"
+        android:label="HK ETA C++"
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="false"
+        android:theme="@android:style/Theme.NoTitleBar">
+
+        <activity
+            android:name="android.app.NativeActivity"
+            android:exported="true"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboardHidden|navigation|uiMode|colorMode|fontScale">
+            <meta-data
+                android:name="android.app.lib_name"
+                android:value="hketa_native_ui" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
