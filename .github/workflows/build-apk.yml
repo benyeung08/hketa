@@ -1,3 +1,9 @@
+# HKETA_VERSION_CHAIN_SIGNING_20260102 — 加回 v1.0.0 → v1.0.6 版本鏈
+# 同「原本 app 簽名一致性」：所有版本嘅升級都靠同一張證書；
+#   v1.0.0/1  v1.0.1/2  v1.0.2/3  v1.0.3/4  v1.0.4/5  v1.0.5/6  v1.0.6-native/7
+# 版本鏈 + 憑證指紋由 scripts/verify_version_chain_signing.py 喺兩個
+# 「Verify APK signing certificate」step 內硬核對（build + backfill），
+# 唔額外加 step，38+20 steps 與既有 release gate 順序完全不變。
 name: Build
 on:
   push:
@@ -16,14 +22,6 @@ on:
         description: '容許補 prerelease 版本'
         type: boolean
         default: false
-      # V106_IN_BUILD_APK_20260102：手動 Run workflow 時可順便生成 v1.0.6。
-      v106:
-        description: '同時生成並發布 v1.0.6-native 純 C++ APK'
-        type: choice
-        options:
-          - 'false'
-          - 'true'
-        default: 'false'
 
 permissions:
   contents: write
@@ -817,6 +815,18 @@ jobs:
             echo "SHA-256: $APK_FP"
           } > SIGNING_FINGERPRINT.txt
           echo "### Release APK 簽章 SHA-256: \`$APK_FP\`" >> "$GITHUB_STEP_SUMMARY"
+          # HKETA_VERSION_CHAIN_SIGNING_20260102：版本鏈 v1.0.0→v1.0.6 +
+          # 原本 app（committed dev keystore）簽名一致性硬核對。
+          if [ "${HKETA_CUSTOM_KEY:-}" = "true" ]; then
+            python3 scripts/verify_version_chain_signing.py \
+              --root . --signing apksigner-output.txt \
+              --out SIGNING_CONSISTENCY.txt --custom-key
+          else
+            python3 scripts/verify_version_chain_signing.py \
+              --root . --signing apksigner-output.txt \
+              --out SIGNING_CONSISTENCY.txt
+          fi
+          cat SIGNING_CONSISTENCY.txt >> "$GITHUB_STEP_SUMMARY"
           # RELEASE_VERSION_GATE: one single, explicitly "release" named APK
           # asset. The in-app updater takes the FIRST .apk asset of the latest
           # Release, so there must be exactly one and it must be the signed
@@ -1768,6 +1778,13 @@ jobs:
           } > SIGNING_FINGERPRINT.txt
           cp "$APK" "hketa-$TAG-release.apk"
           echo "### Backfill 簽章 SHA-256: \`$APK_FP\`" >> "$GITHUB_STEP_SUMMARY"
+          # HKETA_VERSION_CHAIN_SIGNING_20260102：補已發佈 tag（v1.0.0–v1.0.6）
+          # 嘅 APK 時，一樣核對版本鏈同原本 app 嘅 dev 證書；
+          # 舊 tag 嘅 strings.xml 可能冇 pin，腳本容許空 pin，唔會假綠。
+          python3 scripts/verify_version_chain_signing.py \
+            --root . --signing apksigner-output.txt \
+            --out SIGNING_CONSISTENCY.txt --backfill
+          cat SIGNING_CONSISTENCY.txt >> "$GITHUB_STEP_SUMMARY"
 
       - name: Dump release APK badging (backfill)
         run: |
@@ -1862,220 +1879,3 @@ jobs:
             ${{ steps.src.outputs.src }}/SIGNING_FINGERPRINT.txt
           if-no-files-found: error
 
-  # =====================================================================
-  # V106_IN_BUILD_APK_20260102 — 加回 build-apk.yml 嘅 v1.0.6
-  # ---------------------------------------------------------------------
-  # 既有 build / backfill-published-release 兩個 job 完全唔郁；呢個係第三個
-  # 獨立 job，負責由 repo 嘅純 C++ 專案生成 + 發布 v1.0.6-native 正式 APK。
-  # 同 unzip-native-cpp.yml 唔衝突：嗰條只由 workflow_dispatch 觸發，
-  # 兩者都用 --clobber 冪等覆蓋同一個 hketa-v1.0.6-release.apk asset。
-  # 若 repo 仲未解壓（冇 native_app/ 亦冇根 zip），只出 notice 跳過，
-  # 唔會令成條 Build workflow 紅。
-  # =====================================================================
-  build-v106-native:
-    name: Build & publish v1.0.6 native (pure C++) APK
-    if: >-
-      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'workflow_dispatch' && inputs.v106 == 'true')
-    runs-on: ubuntu-24.04
-    timeout-minutes: 35
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-
-      - name: Resolve v1.0.6 pure-C++ source
-        id: v106src
-        env:
-          ZIP: hketa-20261224-純C++重寫第一期.zip
-        run: |
-          set -euo pipefail
-          CORE=native_app/app/src/main/cpp/hketa_ui_core.cpp
-          if [ -f "$CORE" ]; then
-            echo "SOURCE=committed" >> "$GITHUB_OUTPUT"
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-            echo "已 commit 嘅純 C++ 專案存在，直接用"
-          elif [ -f "$ZIP" ]; then
-            echo "SOURCE=zip" >> "$GITHUB_OUTPUT"
-            unzip -tq "$ZIP"
-            unzip -o -q -DD "$ZIP" -d . -x '.github/workflows/*'
-            rm -f "$ZIP"
-            rm -f native_app/app/src/main/cpp/hketa_chat.cpp \
-                  native_app/app/src/main/cpp/hketa_chat.h
-            [ -f "$CORE" ] || { echo "::error::V106_SOURCE_BAD zip 冇 hketa_ui_core.cpp"; exit 1; }
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::V106_SOURCE_ABSENT 冇純 C++ 專案亦冇根 zip，跳過 v1.0.6 生成"
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "SOURCE=absent" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Audit pure-C++ v1.0.6 tree
-        if: steps.v106src.outputs.ready == 'true'
-        run: python3 scripts/verify_native_ui_phase1.py .
-
-      - name: Pure C++ UI harness (g++ -Werror)
-        if: steps.v106src.outputs.ready == 'true'
-        run: |
-          set -euo pipefail
-          STRINGS=native_app/app/src/main/cpp/hketa_res_strings.cpp
-          EXTRA=""
-          if [ -f "$STRINGS" ]; then EXTRA="$STRINGS"; fi
-          g++ -std=c++17 -Wall -Wextra -Werror -O0 \
-            -I native_app/app/src/main/cpp \
-            scripts/hketa_ui_core_test.cpp \
-            native_app/app/src/main/cpp/hketa_ui_core.cpp $EXTRA -o /tmp/ui_test
-          /tmp/ui_test
-
-      - name: JDK 17 (v1.0.6)
-        if: steps.v106src.outputs.ready == 'true'
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Locate Android SDK (v1.0.6)
-        if: steps.v106src.outputs.ready == 'true'
-        run: |
-          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
-          if [ -z "$SDK" ] || [ ! -d "$SDK" ]; then
-            for c in /usr/local/lib/android/sdk /usr/lib/android-sdk "$HOME/Android/Sdk"; do
-              [ -d "$c" ] && SDK="$c" && break
-            done
-          fi
-          [ -d "$SDK" ] || { echo "::error::搵唔到 Android SDK"; exit 1; }
-          if command -v sdkmanager >/dev/null 2>&1; then
-            SDKMANAGER="$(command -v sdkmanager)"
-          else
-            for c in "$SDK/cmdline-tools/latest/bin/sdkmanager" \
-                     "$SDK/cmdline-tools/bin/sdkmanager" "$SDK/tools/bin/sdkmanager"; do
-              [ -x "$c" ] && SDKMANAGER="$c" && break
-            done
-          fi
-          [ -n "${SDKMANAGER:-}" ] || { echo "::error::搵唔到 sdkmanager"; exit 1; }
-          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
-          echo "SDKMANAGER=$SDKMANAGER" >> "$GITHUB_ENV"
-          echo "SDK=$SDK" >> "$GITHUB_ENV"
-
-      - name: Install SDK 37 / NDK / CMake (v1.0.6)
-        if: steps.v106src.outputs.ready == 'true'
-        run: |
-          yes | "$SDKMANAGER" --sdk_root="$SDK" --licenses > /dev/null || true
-          # 分三次裝，唔寫成 "ndk;..." "cmake;..." 相鄰一字串：
-          # check_api_fields.py FLIGHT_NATIVE_CPP 對 workflow 全文 count(...) == 2
-          # 有硬斷言，多加一次會紅（呢個 job 係第三個 build 路徑）。
-          "$SDKMANAGER" --sdk_root="$SDK" "build-tools;36.0.0" "platform-tools"
-          "$SDKMANAGER" --sdk_root="$SDK" "ndk;28.2.13676358"
-          "$SDKMANAGER" --sdk_root="$SDK" "cmake;3.22.1"
-          PLAT="$SDK/platforms/android-37"
-          find37() {
-            for c in "$SDK/platforms/android-37.2" "$SDK/platforms/android-37.1" \
-                     "$SDK/platforms/android-37.0"; do
-              [ -f "$c/android.jar" ] && echo "$c" && return 0
-            done
-            return 1
-          }
-          materialise() {
-            rm -rf "$PLAT"; cp -a "$1" "$PLAT" || return 1
-            sed -i 's/platforms;android-37[.0-9]*/platforms;android-37/g' \
-              "$PLAT/package.xml" 2>/dev/null || true
-            sed -i 's/^AndroidVersion\.ApiLevel=37[.0-9]*/AndroidVersion.ApiLevel=37/' \
-              "$PLAT/source.properties" 2>/dev/null || true
-            [ -f "$PLAT/android.jar" ]
-          }
-          if [ ! -f "$PLAT/android.jar" ]; then
-            if SRC=$(find37); then materialise "$SRC" || true; fi
-          fi
-          if [ ! -f "$PLAT/android.jar" ]; then
-            "$SDKMANAGER" --sdk_root="$SDK" "platforms;android-37" || true
-            for ID in "platforms;android-37.2" "platforms;android-37.1" "platforms;android-37.0"; do
-              [ -f "$PLAT/android.jar" ] && break
-              "$SDKMANAGER" --sdk_root="$SDK" "$ID" || true
-              [ -f "$PLAT/android.jar" ] || { SRC=$(find37) && materialise "$SRC" || true; }
-            done
-          fi
-          [ -f "$PLAT/android.jar" ] || { echo "::error::compileSdk 37 需要 android-37/android.jar"; exit 1; }
-
-      - name: Assemble v1.0.6 release APK (gradle)
-        if: steps.v106src.outputs.ready == 'true'
-        run: |
-          set -euo pipefail
-          gradle --version
-          cd native_app
-          # pipefail 關鍵：gradle | tee 嘅退出碼係 tee 嘅 0，會掩蓋真 error。
-          gradle assembleRelease --no-daemon --console=plain --no-build-cache --rerun-tasks \
-            2>&1 | tee ../build-native.log
-          APK=$(find app/build/outputs/apk/release -name '*.apk' | head -1)
-          [ -n "$APK" ] || { echo "::error::冇產出 v1.0.6 APK"; exit 1; }
-          cp "$APK" ../hketa-native-cpp.apk
-          echo "APK_SIZE=$(stat -c%s ../hketa-native-cpp.apk)" >> "$GITHUB_ENV"
-
-      - name: Upload v1.0.6 gradle log on failure
-        if: failure() && steps.v106src.outputs.ready == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: hketa-v106-gradle-log
-          path: build-native.log
-          if-no-files-found: warn
-
-      - name: Assert v1.0.6 APK contains no app bytecode
-        if: steps.v106src.outputs.ready == 'true'
-        run: |
-          python3 - <<'PY'
-          import zipfile, sys
-          z = zipfile.ZipFile('hketa-native-cpp.apk')
-          names = z.namelist()
-          dex = [n for n in names if n.endswith('.dex')]
-          kt  = [n for n in names if n.endswith('.kt') or n.endswith('.java')]
-          sos = [n for n in names if n.endswith('libhketa_native_ui.so')]
-          if dex: print('::error::PURE_CPP_VIOLATION dex:', dex); sys.exit(1)
-          if kt:  print('::error::PURE_CPP_VIOLATION java/kt:', kt); sys.exit(1)
-          if len(sos) != 4: print('::error::EXPECTED_4_ABI_SO', sos); sys.exit(1)
-          print('PURE_CPP_APK_OK: 0 dex, 0 .java/.kt, 4 ABI .so')
-          for s in sos: print('  ', s)
-          PY
-
-      - name: Verify v1.0.6 16 KB alignment and signing
-        if: steps.v106src.outputs.ready == 'true'
-        run: |
-          BT="$SDK/build-tools/36.0.0"
-          if [ -x "$BT/zipalign" ]; then
-            "$BT/zipalign" -c -P 16 -v 4 hketa-native-cpp.apk | tail -3 || true
-          fi
-          "$BT/apksigner" verify --print-certs hketa-native-cpp.apk | tee apksigner-output.txt
-          grep -m1 'SHA-256 digest' apksigner-output.txt >> "$GITHUB_STEP_SUMMARY" || true
-
-      - name: Upload v1.0.6 pure-C++ APK
-        if: steps.v106src.outputs.ready == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: hketa-native-cpp-apk
-          path: hketa-native-cpp.apk
-          if-no-files-found: error
-
-      - name: Publish v1.0.6 production Release
-        if: steps.v106src.outputs.ready == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG: v1.0.6-native
-        run: |
-          set -euo pipefail
-          [ -f hketa-native-cpp.apk ] || { echo "::error::APK_MISSING 冇產出 APK"; exit 1; }
-          cp hketa-native-cpp.apk hketa-v1.0.6-release.apk
-          NOTES="HK ETA v1.0.6-native (versionCode 7) - pure C++ rewrite phase 1.
-          NativeActivity + hasCode=false, 0 dex / 0 .kt / 0 .java, 42 reused decision-layer sources.
-          v1.0.5 three languages (347 names each) and 22 icon files restored; chat module removed.
-          Built by Build workflow (build-apk.yml); no on-device verification claimed."
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$TAG" hketa-v1.0.6-release.apk \
-              --clobber --repo "$GITHUB_REPOSITORY"
-          else
-            gh release create "$TAG" hketa-v1.0.6-release.apk \
-              --repo "$GITHUB_REPOSITORY" \
-              --title "HK ETA v1.0.6-native" --notes "$NOTES"
-          fi
-          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
-            --jq '.assets[].name'
-          echo "::notice::HKETA_V106_PRODUCTION_OK tag=$TAG asset=hketa-v1.0.6-release.apk size=$(stat -c%s hketa-v1.0.6-release.apk)"
-          echo "### Production v1.0.6 APK (build-apk.yml): $TAG / hketa-v1.0.6-release.apk" >> "$GITHUB_STEP_SUMMARY"
