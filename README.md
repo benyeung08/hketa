@@ -24,13 +24,15 @@
 
 ### 📜 版本歷史（v1.0.0 → v1.0.6）
 
-- **`v1.0.0`／`1`**（2026-11-19，首版）：APP1933 版面、無地圖路線詳情、定位授權、懸浮導航欄、ETA 自動刷新 → [RELEASE_NOTES_v1.0.0.md](RELEASE_NOTES_v1.0.0.md)
-- **`v1.0.1`／`2`**（2026-11-20 起，歷史）：聯營／站名規則、正式版對應、backfill、CI 修正、GMB 循環線班次 → [RELEASE_NOTES_v1.0.1.md](RELEASE_NOTES_v1.0.1.md)（另附 `_day1_2026-11-19.md`／`_day2_2026-11-20.md` 單日說明）
-- **`v1.0.2`／`3`**（2026-11-24，歷史）：截圖式搜尋頁、只出正式版 APK、前景位置更新、同站更多路線、同號分卡、取消進階＋導航欄移位、恢復本地資料 → [RELEASE_NOTES_v1.0.2.md](RELEASE_NOTES_v1.0.2.md)
-- **`v1.0.3`／`4`**（11-25 至 11-27，歷史）：開 App 更新線路資料一次、還原香港出行易式分類 → [RELEASE_NOTES_v1.0.3.md](RELEASE_NOTES_v1.0.3.md)
-- **`v1.0.4`／`5`**（11-27 之後至 12-03，歷史快照）→ [RELEASE_NOTES_v1.0.4.md](RELEASE_NOTES_v1.0.4.md)
-- **`v1.0.5`／`6`**（12-06 至 12-15，**現行正式版**）：HKETA_NATIVE 統一 C++ 框架、交通快訊、口岸／路況分頁、官方車資、三語、閃退與 CI 全鏈修復 → [RELEASE_NOTES_v1.0.5.md](RELEASE_NOTES_v1.0.5.md)
-- **`v1.0.6-native`／`7`**（2026-12-25，**純 C++ 重寫第一期**）：`android.app.NativeActivity`＋`hasCode="false"`、0 dex／0 `.kt`／0 `.java`，重用 42 個既有決策層；恢復 v1.0.5 三語（各 347 names）與 22 檔圖標、取消整個聊天功能 → [RELEASE_NOTES_v1.0.6.md](RELEASE_NOTES_v1.0.6.md)、分期見 [NATIVE_CPP_REWRITE_ROADMAP.md](docs/NATIVE_CPP_REWRITE_ROADMAP.md)
+> **各獨立版本說明（`README_NOTES`）已恢復**：`v1.0.0`–`v1.0.6` 每版一份 [README_NOTES_v1.0.0.md](README_NOTES_v1.0.0.md) 系列（版本指紋／收錄範圍／相鄰邊界），完整內文仍係各自嘅 `RELEASE_NOTES_v1.0.x.md`；七份互不覆蓋。索引：[README_NOTES_INDEX.md](README_NOTES_INDEX.md)。
+
+- **`v1.0.0`／`1`**（2026-11-19，首版）：APP1933 版面、無地圖路線詳情、定位授權、懸浮導航欄、ETA 自動刷新 → [RELEASE_NOTES_v1.0.0.md](RELEASE_NOTES_v1.0.0.md) ／ [README_NOTES_v1.0.0.md](README_NOTES_v1.0.0.md)
+- **`v1.0.1`／`2`**（2026-11-20 起，歷史）：聯營／站名規則、正式版對應、backfill、CI 修正、GMB 循環線班次 → [RELEASE_NOTES_v1.0.1.md](RELEASE_NOTES_v1.0.1.md) ／ [README_NOTES_v1.0.1.md](README_NOTES_v1.0.1.md)（另附 `_day1_2026-11-19.md`／`_day2_2026-11-20.md` 單日說明）
+- **`v1.0.2`／`3`**（2026-11-24，歷史）：截圖式搜尋頁、只出正式版 APK、前景位置更新、同站更多路線、同號分卡、取消進階＋導航欄移位、恢復本地資料 → [RELEASE_NOTES_v1.0.2.md](RELEASE_NOTES_v1.0.2.md) ／ [README_NOTES_v1.0.2.md](README_NOTES_v1.0.2.md)
+- **`v1.0.3`／`4`**（11-25 至 11-27，歷史）：開 App 更新線路資料一次、還原香港出行易式分類 → [RELEASE_NOTES_v1.0.3.md](RELEASE_NOTES_v1.0.3.md) ／ [README_NOTES_v1.0.3.md](README_NOTES_v1.0.3.md)
+- **`v1.0.4`／`5`**（11-27 之後至 12-03，歷史快照）→ [RELEASE_NOTES_v1.0.4.md](RELEASE_NOTES_v1.0.4.md) ／ [README_NOTES_v1.0.4.md](README_NOTES_v1.0.4.md)
+- **`v1.0.5`／`6`**（12-06 至 12-15，**現行正式版**）：HKETA_NATIVE 統一 C++ 框架、交通快訊、口岸／路況分頁、官方車資、三語、閃退與 CI 全鏈修復 → [RELEASE_NOTES_v1.0.5.md](RELEASE_NOTES_v1.0.5.md) ／ [README_NOTES_v1.0.5.md](README_NOTES_v1.0.5.md)
+- **`v1.0.6-native`／`7`**（2026-12-25，**純 C++ 重寫第一期**）：`android.app.NativeActivity`＋`hasCode="false"`、0 dex／0 `.kt`／0 `.java`，重用 42 個既有決策層；恢復 v1.0.5 三語（各 347 names）與 22 檔圖標、取消整個聊天功能 → [RELEASE_NOTES_v1.0.6.md](RELEASE_NOTES_v1.0.6.md) ／ [README_NOTES_v1.0.6.md](README_NOTES_v1.0.6.md)、分期見 [NATIVE_CPP_REWRITE_ROADMAP.md](docs/NATIVE_CPP_REWRITE_ROADMAP.md)
 
 > 主線**六份說明互補、舊檔保留歷史**（見功能章節）嘅講法維持不變：`v1.0.6` 係獨立 `hk.eta.app.native` 專線、唔覆蓋已裝嘅 `v1.0.5`；`RELEASE_NOTES_${TAG}.md` 仍按 tag 各自選用。⚠️ 如實：`v1.0.6` 嘅 APK 由 CI 生成，未實機驗。
 
@@ -380,13 +382,15 @@ Bilingual release notes: [RELEASE_NOTES_v1.0.6.md](RELEASE_NOTES_v1.0.6.md) (pur
 
 ### 📜 Version history (v1.0.0 → v1.0.6)
 
-- **`v1.0.0` / `1`** (2026-11-19, first release): APP1933 layout, map-free route detail, location permission, floating nav bar, ETA auto-refresh → [RELEASE_NOTES_v1.0.0.md](RELEASE_NOTES_v1.0.0.md)
-- **`v1.0.1` / `2`** (from 2026-11-20, history): joint-route / stop-name rules, release-to-APK mapping, backfill, CI fixes, GMB circular trips → [RELEASE_NOTES_v1.0.1.md](RELEASE_NOTES_v1.0.1.md) (plus the `_day1_2026-11-19.md` / `_day2_2026-11-20.md` single-day notes)
-- **`v1.0.2` / `3`** (2026-11-24, history): screenshot-style search, release-only APK artifacts, foreground location updates, same-route operator split, no Advanced mode, local-data status → [RELEASE_NOTES_v1.0.2.md](RELEASE_NOTES_v1.0.2.md)
-- **`v1.0.3` / `4`** (11-25 through 11-27, history): one catalogue refresh per launch, restored HKeMobility-style categories → [RELEASE_NOTES_v1.0.3.md](RELEASE_NOTES_v1.0.3.md)
-- **`v1.0.4` / `5`** (after 11-27 through 12-03, historical snapshot) → [RELEASE_NOTES_v1.0.4.md](RELEASE_NOTES_v1.0.4.md)
-- **`v1.0.5` / `6`** (12-06 through 12-15, **current stable**): HKETA_NATIVE unified C++ framework, traffic-news ticker, crossing / snapshot tabs, official fares, three languages, launch-crash and full CI-chain fixes → [RELEASE_NOTES_v1.0.5.md](RELEASE_NOTES_v1.0.5.md)
-- **`v1.0.6-native` / `7`** (2026-12-25, **pure-C++ rewrite phase 1**): `android.app.NativeActivity` + `hasCode="false"`, 0 dex / 0 `.kt` / 0 `.java`, reusing 42 existing decision-layer sources; v1.0.5 three languages (347 names each) and all 22 icon files restored, chat removed → [RELEASE_NOTES_v1.0.6.md](RELEASE_NOTES_v1.0.6.md), phases in [NATIVE_CPP_REWRITE_ROADMAP.md](docs/NATIVE_CPP_REWRITE_ROADMAP.md)
+> **Standalone version notes (`README_NOTES`) restored**: one [README_NOTES_v1.0.0.md](README_NOTES_v1.0.0.md)-series file per version from `v1.0.0` through `v1.0.6` (fingerprint / scope / neighbour boundary), while the full body stays in each `RELEASE_NOTES_v1.0.x.md`. The seven never overwrite each other. Index: [README_NOTES_INDEX.md](README_NOTES_INDEX.md).
+
+- **`v1.0.0` / `1`** (2026-11-19, first release): APP1933 layout, map-free route detail, location permission, floating nav bar, ETA auto-refresh → [RELEASE_NOTES_v1.0.0.md](RELEASE_NOTES_v1.0.0.md) ／ [README_NOTES_v1.0.0.md](README_NOTES_v1.0.0.md)
+- **`v1.0.1` / `2`** (from 2026-11-20, history): joint-route / stop-name rules, release-to-APK mapping, backfill, CI fixes, GMB circular trips → [RELEASE_NOTES_v1.0.1.md](RELEASE_NOTES_v1.0.1.md) ／ [README_NOTES_v1.0.1.md](README_NOTES_v1.0.1.md) (plus the `_day1_2026-11-19.md` / `_day2_2026-11-20.md` single-day notes)
+- **`v1.0.2` / `3`** (2026-11-24, history): screenshot-style search, release-only APK artifacts, foreground location updates, same-route operator split, no Advanced mode, local-data status → [RELEASE_NOTES_v1.0.2.md](RELEASE_NOTES_v1.0.2.md) ／ [README_NOTES_v1.0.2.md](README_NOTES_v1.0.2.md)
+- **`v1.0.3` / `4`** (11-25 through 11-27, history): one catalogue refresh per launch, restored HKeMobility-style categories → [RELEASE_NOTES_v1.0.3.md](RELEASE_NOTES_v1.0.3.md) ／ [README_NOTES_v1.0.3.md](README_NOTES_v1.0.3.md)
+- **`v1.0.4` / `5`** (after 11-27 through 12-03, historical snapshot) → [RELEASE_NOTES_v1.0.4.md](RELEASE_NOTES_v1.0.4.md) ／ [README_NOTES_v1.0.4.md](README_NOTES_v1.0.4.md)
+- **`v1.0.5` / `6`** (12-06 through 12-15, **current stable**): HKETA_NATIVE unified C++ framework, traffic-news ticker, crossing / snapshot tabs, official fares, three languages, launch-crash and full CI-chain fixes → [RELEASE_NOTES_v1.0.5.md](RELEASE_NOTES_v1.0.5.md) ／ [README_NOTES_v1.0.5.md](README_NOTES_v1.0.5.md)
+- **`v1.0.6-native` / `7`** (2026-12-25, **pure-C++ rewrite phase 1**): `android.app.NativeActivity` + `hasCode="false"`, 0 dex / 0 `.kt` / 0 `.java`, reusing 42 existing decision-layer sources; v1.0.5 three languages (347 names each) and all 22 icon files restored, chat removed → [RELEASE_NOTES_v1.0.6.md](RELEASE_NOTES_v1.0.6.md) ／ [README_NOTES_v1.0.6.md](README_NOTES_v1.0.6.md), phases in [NATIVE_CPP_REWRITE_ROADMAP.md](docs/NATIVE_CPP_REWRITE_ROADMAP.md)
 
 > The mainline **"Six notes, old ones kept as history"** wording (in Features) still stands: `v1.0.6` is a separate `hk.eta.app.native` track that does not replace an installed `v1.0.5`, and `RELEASE_NOTES_${TAG}.md` is still chosen per tag. ⚠️ Honest: the `v1.0.6` APK is produced by CI, with no on-device verification yet.
 
