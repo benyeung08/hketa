@@ -189,19 +189,56 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
-      # 只由根目錄大 zip 還原純 C++ source；唔 commit、唔 push、唔掂 workflow 檔。
+      # 只由大 zip 還原純 C++ source；唔 commit、唔 push、唔掂 workflow 檔。
       # 舊 unzip-native-cpp.yml 第一個 step 會 commit + push，會撞
       # GITHUB_TOKEN 唔准 push workflow 檔嘅限制；本版唔需要。
+      # ZIP_DISCOVERY_20260102：上一版寫死中文檔名，runner checkout 出嚟
+      # 對唔上就 V106_SOURCE_ZIP_MISSING（網頁上載可能改名／空格／
+      # 檔被移走）。而家自動掃描並驗證內容，同時列出根目錄做診斷。
       - name: Materialise pure-C++ source from root zip
         run: |
           set -euo pipefail
-          ZIP='hketa-20261224-純C++重寫第一期.zip'
-          [ -f "$ZIP" ] || { echo "::error::V106_SOURCE_ZIP_MISSING $ZIP"; exit 1; }
+          echo '::group::Repo root diagnostics'
+          ls -la
+          echo 'Tracked zip files:'
+          git ls-files '*.zip' || true
+          echo '::endgroup::'
+          ZIP="$(python3 - <<'PY' || exit 1
+          import glob, os, sys, zipfile
+          cands = sorted(set(glob.glob('*.zip') + glob.glob('*/*.zip') + glob.glob('*/*/*.zip')))
+          cands = [p for p in cands if not p.startswith(('.git/', '.github/'))]
+          print('ZIP_CANDIDATES ' + repr(cands), file=sys.stderr)
+          if not cands:
+              print('::error::V106_NO_ZIP_IN_ROOT 根目錄（連 2 層）冇任何 .zip；'
+                    '實際檔案：' + ', '.join(repr(x) for x in sorted(os.listdir('.'))), file=sys.stderr)
+              sys.exit(1)
+          ok = []
+          for p in cands:
+              try:
+                  z = zipfile.ZipFile(p)
+                  names = [n for n in z.namelist() if not n.endswith('/')]
+                  if ('native_app/app/build.gradle.kts' in names and
+                      'native_app/app/hketa-debug.keystore' in names and
+                      len(names) == 99):
+                      ok.append(p)
+                  else:
+                      print('ZIP_REJECT %r: %d 檔／缺 native_app source' % (p, len(names)), file=sys.stderr)
+              except Exception as e:
+                  print('ZIP_REJECT %r: %s' % (p, e), file=sys.stderr)
+          if not ok:
+              print('::error::V106_SOURCE_ZIP_INVALID 冇任何 zip 含 99 檔 native_app source + v1.0.5 dev key',
+                    file=sys.stderr)
+              sys.exit(1)
+          print('ZIP_SELECTED ' + ok[0], file=sys.stderr)
+          print(ok[0])
+          PY
+          )"
+          echo "ZIP=$ZIP"
           unzip -tq "$ZIP"
           unzip -o -q -DD "$ZIP" -d . -x '.github/workflows/*'
           [ -f native_app/app/build.gradle.kts ] || { echo "::error::V106_GRADLE_MISSING"; exit 1; }
           [ -f native_app/app/hketa-debug.keystore ] || { echo "::error::V105_DEV_KEY_MISSING"; exit 1; }
-          echo "HKETA_ONLY_V106_SOURCE_OK: native_app 99 檔 + v1.0.5 dev key"
+          echo "HKETA_ONLY_V106_SOURCE_OK: native_app 99 檔 + v1.0.5 dev key (from $ZIP)"
           echo "### v1.0.6 source: \`$ZIP\` (99 檔，零 commit / 零 push)" >> "$GITHUB_STEP_SUMMARY"
 
 """
