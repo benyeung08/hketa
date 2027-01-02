@@ -21,10 +21,14 @@ android {
 
     signingConfigs {
         create("hketaDev") {
-            storeFile = file("hketa-debug.keystore")
-            storePassword = "hketa-dev-2026"
-            keyAlias = "hketa"
-            keyPassword = "hketa-dev-2026"
+            // HKETA_V106_SIGNING_PARITY_20260102：預設仍用隨包 dev key；
+            // build-apk.yml 注入 env 後改用同主線 app 完全相同嘅 keystore /
+            // alias / 密碼，令 v1.0.6 同原本 app 嘅簽章憑證一致。
+            storeFile = file(System.getenv("HKETA_NATIVE_KEYSTORE") ?: "hketa-debug.keystore")
+            storePassword = System.getenv("HKETA_KEYSTORE_PASSWORD") ?: "hketa-dev-2026"
+            keyAlias = System.getenv("HKETA_KEY_ALIAS") ?: "hketa"
+            keyPassword = System.getenv("HKETA_KEY_PASSWORD")
+                ?: (System.getenv("HKETA_KEYSTORE_PASSWORD") ?: "hketa-dev-2026")
         }
     }
 
