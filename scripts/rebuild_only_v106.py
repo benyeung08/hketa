@@ -193,8 +193,12 @@ jobs:
       # 舊 unzip-native-cpp.yml 第一個 step 會 commit + push，會撞
       # GITHUB_TOKEN 唔准 push workflow 檔嘅限制；本版唔需要。
       # ZIP_DISCOVERY_20260102：上一版寫死中文檔名，runner checkout 出嚟
-      # 對唔上就 V106_SOURCE_ZIP_MISSING（網頁上載可能改名／空格／
-      # 檔被移走）。而家自動掃描並驗證內容，同時列出根目錄做診斷。
+      # 對唔上就 V106_SOURCE_ZIP_MISSING。
+      # ALREADY_MATERIALISED_20260102：再上一版只識搵 zip，但真實 repo
+      # 已經由 unzip workflow 解壓晒（根目錄有 native_app／scripts／docs／
+      # README_NOTES，且 zip 已被刪走），結果報 V106_NO_ZIP_IN_ROOT。
+      # 而家次序：已解壓 source 合格 → 直接跳過；否則先至自動搵 zip 解壓。
+      # 兩條路都用同一套完整性條件，唔假綠。
       - name: Materialise pure-C++ source from root zip
         run: |
           set -euo pipefail
@@ -203,13 +207,27 @@ jobs:
           echo 'Tracked zip files:'
           git ls-files '*.zip' || true
           echo '::endgroup::'
-          ZIP="$(python3 - <<'PY' || exit 1
+          # 完整性條件（zip 同已解壓樹共用）：gradle + v1.0.5 dev key +
+          # versionName + native_app 下至少 90 個檔案（zip 本身恰好 99 檔）。
+          check_source() {
+            [ -f native_app/app/build.gradle.kts ] || return 1
+            [ -f native_app/app/hketa-debug.keystore ] || return 1
+            grep -q 'versionName = "1.0.6-native"' native_app/app/build.gradle.kts || return 1
+            [ "$(find native_app -type f | wc -l)" -ge 90 ] || return 1
+          }
+          SOURCE_FROM=''
+          if check_source; then
+            SOURCE_FROM='already-materialised'
+            echo "NATIVE_APP_ALREADY_MATERIALISED files=$(find native_app -type f | wc -l)"
+          else
+            ZIP="$(python3 - <<'PY' || exit 1
           import glob, os, sys, zipfile
           cands = sorted(set(glob.glob('*.zip') + glob.glob('*/*.zip') + glob.glob('*/*/*.zip')))
           cands = [p for p in cands if not p.startswith(('.git/', '.github/'))]
           print('ZIP_CANDIDATES ' + repr(cands), file=sys.stderr)
           if not cands:
-              print('::error::V106_NO_ZIP_IN_ROOT 根目錄（連 2 層）冇任何 .zip；'
+              print('::error::V106_NO_SOURCE_AND_NO_ZIP 根目錄（連 2 層）冇「合格」已解壓 native_app'
+                    '（可能殘缺／缺 gradle／缺 dev key／少過 90 檔），亦冇任何 .zip；'
                     '實際檔案：' + ', '.join(repr(x) for x in sorted(os.listdir('.'))), file=sys.stderr)
               sys.exit(1)
           ok = []
@@ -233,13 +251,16 @@ jobs:
           print(ok[0])
           PY
           )"
-          echo "ZIP=$ZIP"
-          unzip -tq "$ZIP"
-          unzip -o -q -DD "$ZIP" -d . -x '.github/workflows/*'
+            echo "ZIP=$ZIP"
+            unzip -tq "$ZIP"
+            unzip -o -q -DD "$ZIP" -d . -x '.github/workflows/*'
+            SOURCE_FROM="$ZIP"
+          fi
+          check_source || { echo "::error::V106_SOURCE_INCOMPLETE 解壓／已存在嘅 native_app 唔完整"; exit 1; }
           [ -f native_app/app/build.gradle.kts ] || { echo "::error::V106_GRADLE_MISSING"; exit 1; }
           [ -f native_app/app/hketa-debug.keystore ] || { echo "::error::V105_DEV_KEY_MISSING"; exit 1; }
-          echo "HKETA_ONLY_V106_SOURCE_OK: native_app 99 檔 + v1.0.5 dev key (from $ZIP)"
-          echo "### v1.0.6 source: \`$ZIP\` (99 檔，零 commit / 零 push)" >> "$GITHUB_STEP_SUMMARY"
+          echo "HKETA_ONLY_V106_SOURCE_OK: native_app $(find native_app -type f | wc -l) 檔 + v1.0.5 dev key (from $SOURCE_FROM)"
+          echo "### v1.0.6 source: \`$SOURCE_FROM\` (零 commit / 零 push)" >> "$GITHUB_STEP_SUMMARY"
 
 """
 

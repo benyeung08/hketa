@@ -59,10 +59,16 @@ chk("unzip -tq" in m and "-x '.github/workflows/*'" in m, "SOURCE_MATERIALISE_BA
 chk("native_app/app/hketa-debug.keystore" in m, "NO_V105_DEV_KEY_GUARD")
 # ZIP_DISCOVERY_20260102：唔准再寫死中文檔名（runner 上 V106_SOURCE_ZIP_MISSING）
 chk("V106_SOURCE_ZIP_MISSING" not in m, "HARDCODED_ZIP_NAME_RETURNED")
-for k in ["ZIP_CANDIDATES", "ZIP_SELECTED", "V106_NO_ZIP_IN_ROOT",
+for k in ["ZIP_CANDIDATES", "ZIP_SELECTED", "V106_NO_SOURCE_AND_NO_ZIP",
           "V106_SOURCE_ZIP_INVALID", "git ls-files '*.zip'", "ZIP_REJECT"]:
     chk(k in m, "ZIP_DISCOVERY_GATE_LOST " + k)
 chk("len(names) == 99" in m, "ZIP_CONTENT_GUARD_LOST")
+# ALREADY_MATERIALISED_20260102：圖 39 情境（已解壓樹、冇 zip）必須 rc=0
+for k in ["check_source()", "NATIVE_APP_ALREADY_MATERIALISED",
+          "already-materialised", "V106_SOURCE_INCOMPLETE",
+          'versionName = "1.0.6-native"', "find native_app -type f"]:
+    chk(k in m, "ALREADY_MATERIALISED_GATE_LOST " + k)
+chk("if check_source; then" in m, "ALREADY_MATERIALISED_SHORTCUT_NOT_WIRED")
 
 # gradle env 名對齊 native_app/app/build.gradle.kts
 ks = next(st for st in steps if st["name"].startswith("Resolve shared"))["run"]
